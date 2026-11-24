@@ -11,6 +11,7 @@ from graphow.kernel.ancora_do_artifact import validar_ancora_do_artifact
 from graphow.kernel.estrutura_apos_lote import EstruturaAposLote
 from graphow.kernel.fechamento_do_goal import validar_fechamento_do_goal
 from graphow.kernel.livro_do_aceite import validar_livro_do_aceite
+from graphow.kernel.pares_da_contencao import TIPOS_QUE_PENDEM_DO_GOAL
 from graphow.kernel.localizacao import EvidenciaNoLote, diagnosticar_localizacao, projetar_evidencias_do_lote
 from graphow.kernel.veredito_de_fechamento import tarefas_sem_veredito_aprovado
 from graphow.kernel.patch_models import (
@@ -39,10 +40,13 @@ ARESTAS_QUE_REDEFINEM_A_TAREFA: frozenset[TipoAresta] = frozenset(
 # A aresta que pendura cada tipo, dita na recusa. Os pares valem o que o
 # SchemaGate aceita; aqui só se escolhe o que sugerir.
 VINCULO_DE_TRABALHO: str = "'produz' vinda de uma Sessao"
+VINCULO_DO_LIVRO_RAZAO: str = f"{VINCULO_DE_TRABALHO} ou 'contem' vinda de um Goal"
 VINCULO_ESPERADO: Mapping[TipoNo, str] = {
     TipoNo.SETOR: "'contem' vinda de um Projeto",
-    TipoNo.SESSAO: "'contem' vinda de um Setor",
-    TipoNo.TASK: "'produz' vinda de uma Sessao ou 'decompoe' vinda de um Goal ou Task",
+    TipoNo.SESSAO: "'contem' vinda de um Setor ou de um Projeto",
+    TipoNo.GOAL: "'contem' vinda de um Projeto ou 'produz' vinda de uma Sessao",
+    TipoNo.TASK: f"{VINCULO_DO_LIVRO_RAZAO}, ou 'decompoe' vinda de um Goal ou Task",
+    **{tipo: VINCULO_DO_LIVRO_RAZAO for tipo in TIPOS_QUE_PENDEM_DO_GOAL if tipo != TipoNo.TASK},
 }
 
 

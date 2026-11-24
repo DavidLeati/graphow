@@ -21,6 +21,7 @@ from graphow.kernel.forma_e_identidade import (
     validar_caminho,
     validar_identidade,
 )
+from graphow.kernel.pares_da_contencao import PARES_DA_CONTENCAO
 from graphow.kernel.pares_do_aceite import PARES_DO_ACEITE, juntar_pares
 from graphow.kernel.patch_models import (
     ItemPatch,
@@ -44,8 +45,9 @@ class SchemaGate:
     entrada nas duas, e o teste de estrutura recusa qualquer tipo sem dono.
     """
 
-    # Os pares do aceite no centro (Criterio, Achado e `fere`) vêm de kernel/pares_do_aceite.py.
-    PARES_ARESTAS_PERMITIDOS: Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]] = juntar_pares({
+    # Os pares do aceite no centro (Criterio, Achado e `fere`) vêm de kernel/pares_do_aceite.py,
+    # e os da contenção pelo Goal e pelo Projeto, de kernel/pares_da_contencao.py.
+    PARES_ARESTAS_PERMITIDOS: Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]] = juntar_pares(juntar_pares({
         TipoAresta.CONTEM: frozenset({(TipoNo.PROJETO, TipoNo.SETOR), (TipoNo.SETOR, TipoNo.SESSAO)}),
         TipoAresta.PRODUZ: frozenset({
             (TipoNo.SESSAO, TipoNo.GOAL),
@@ -115,7 +117,7 @@ class SchemaGate:
             (TipoNo.APRENDIZADO, TipoNo.ARTIFACT),
             (TipoNo.APRENDIZADO, TipoNo.TASK),
         }),
-    }, PARES_DO_ACEITE)
+    }, PARES_DO_ACEITE), PARES_DA_CONTENCAO)
 
     def validar(self, proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao:
         """Avalia todas as operações do patch contra o schema da ontologia."""

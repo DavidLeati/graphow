@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-20 módulos · 2685 linhas · 30 classes
+20 módulos · 2718 linhas · 30 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -24,10 +24,10 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
-| [`context/politicas.py`](#contextpoliticas) | 316 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
+| [`context/politicas.py`](#contextpoliticas) | 328 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
 | [`context/protocolo.py`](#contextprotocolo) | 135 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
-| [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 56 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
+| [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 77 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
 | [`context/secoes.py`](#contextsecoes) | 280 | Seções que compõem uma vista de contexto e sua ordem de descarte. |
 | [`context/substituicao.py`](#contextsubstituicao) | 51 | Marcação de proveniência e de decisões substituídas nas linhas da vista. |
 | [`context/token_counter.py`](#contexttokencounter) | 40 | Fachada de contagem de tokens sobre o estimador calibrado corrente. |
@@ -298,6 +298,7 @@ Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disc
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `ARESTAS_DE_HIERARQUIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ})` |
+| `ARESTAS_DE_ASCENDENCIA` | `frozenset[TipoAresta]` | `ARESTAS_DE_HIERARQUIA | frozenset({TipoAresta.CONTEM})` |
 | `ARESTAS_DE_PROVENIENCIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTI…` |
 | `ARESTAS_DE_ORIENTACAO` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.ORIENTA})` |
 | `ARESTAS_DO_TRABALHO` | `frozenset[TipoAresta]` | `ARESTAS_DE_PROVENIENCIA | ARESTAS_DE_ORIENTACAO | frozenset({TipoAresta…` |
@@ -389,6 +390,7 @@ A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceit
 ### Funções do módulo
 
 - `tipo_da_restricao(no: NoGrafo) -> str` — O `tipo` declarado na Constraint, sem espaços; vazio quando ela não declara.
+- `decisoes_que_restringem(id_no: str, explorador: ExploradorSubgrafo) -> tuple[NoGrafo, ...]` — As Decisions `tipo: restricao` vigentes que valem para o nó: as que o orientam e as que ele contém.
 - `ordenar_restricoes(restricoes: Sequence[NoGrafo]) -> tuple[NoGrafo, ...]` — Critérios de aceite, depois a fronteira, depois as demais; a ordem de descoberta se mantém dentro de cada faixa.
 - `formatar_restricao(no: NoGrafo) -> str` — A restrição com id, `tipo` e as propriedades que sobram, em uma linha.
 - `formatar_restricao_curta(no: NoGrafo) -> str` — A forma resumida, que ainda carrega o id e o `tipo` para a citação.

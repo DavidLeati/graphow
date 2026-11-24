@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-30 módulos · 5456 linhas · 32 classes
+31 módulos · 5491 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -24,12 +24,13 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
 | [`kernel/gestos_de_no.py`](#kernelgestosdeno) | 242 | Gestos de governança que o RoleGate aplica aos nós: quem os faz é decidido pela política do projeto. |
-| [`kernel/invariant_gate.py`](#kernelinvariantgate) | 369 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
+| [`kernel/invariant_gate.py`](#kernelinvariantgate) | 373 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
 | [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 394 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
 | [`kernel/localizacao.py`](#kernellocalizacao) | 200 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 260 | Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
 | [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 324 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
+| [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
 | [`kernel/permissao_de_aresta.py`](#kernelpermissaodearesta) | 292 | Permissão por papel na camada de arestas: quem cria e remove cada aresta, conforme o que ela liga. |
@@ -38,7 +39,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
 | [`kernel/role_gate.py`](#kernelrolegate) | 375 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
-| [`kernel/schema_gate.py`](#kernelschemagate) | 386 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
+| [`kernel/schema_gate.py`](#kernelschemagate) | 388 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
 | [`kernel/telemetria.py`](#kerneltelemetria) | 102 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
 | [`kernel/veredito_de_fechamento.py`](#kernelvereditodefechamento) | 123 | Quem fecha uma Task precisa de revisão aprovada: a regra do kernel, fora da política. |
 | [`kernel/veredito_reservado.py`](#kernelvereditoreservado) | 56 | A propriedade `veredito` de uma Evidence é de quem julga: revisor, humano ou árbitro. |
@@ -267,6 +268,7 @@ Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invari
 | `PAPEIS_SEM_POSSE_DE_TAREFA` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO, PapelAutor.ORQUESTRADOR})` |
 | `ARESTAS_QUE_REDEFINEM_A_TAREFA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DEPENDE_DE, TipoAresta.DECOMPOE, TipoAresta.ORIEN…` |
 | `VINCULO_DE_TRABALHO` | `str` | `"'produz' vinda de uma Sessao"` |
+| `VINCULO_DO_LIVRO_RAZAO` | `str` | `f"{VINCULO_DE_TRABALHO} ou 'contem' vinda de um Goal"` |
 | `VINCULO_ESPERADO` | `Mapping[TipoNo, str]` | `{TipoNo.SETOR: "'contem' vinda de um Projeto", TipoNo.SESSAO: "'contem'…` |
 
 ### `InvariantGate`
@@ -446,6 +448,15 @@ O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que 
 
 - `sessao_do_goal(id_goal: str) -> str` — A Sessao do orquestrador que produz o que ele grava do Goal.
 - `validar_escrita_do_orquestrador(proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao` — Aprova o lote do orquestrador, salvo a primeira operação fora do Goal que ele conduz ou numa reserva do humano.
+
+## `kernel/pares_da_contencao.py`
+
+Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `TIPOS_QUE_PENDEM_DO_GOAL` | `frozenset[TipoNo]` | `frozenset({TipoNo.CRITERIO, TipoNo.DECISION, TipoNo.TASK, TipoNo.ARTIFA…` |
+| `PARES_DA_CONTENCAO` | `Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]]` | `{TipoAresta.CONTEM: frozenset({(TipoNo.PROJETO, TipoNo.GOAL), (TipoNo.P…` |
 
 ## `kernel/pares_do_aceite.py`
 

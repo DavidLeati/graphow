@@ -77,7 +77,7 @@ def test_par_invalido_de_contencao_recusa_o_no_junto_edge_case() -> None:
     ctrl = CanvasWebController(WriteKernel(InMemoryEventStore()))
     ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"))
 
-    recibo = ctrl.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao", id_no="sess", contido_em="proj"))
+    recibo = ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task", id_no="tarefa", contido_em="proj"))
 
     assert recibo.sucesso is False
     assert {no.id for no in ctrl.obter_canvas().nos} == {"proj"}

@@ -65,6 +65,15 @@ PROPRIEDADES_DERIVADAS_DO_CRITERIO: frozenset[str] = frozenset(
     {CAMPO_ESTADO, CAMPO_TESTES_DE_ACEITE, CAMPO_CHECAGEM, CAMPO_JA_ATENDIDO, CAMPO_COMMIT_DO_ACEITE, CAMPO_RETIRADO}
 )
 
+# A Decision: o `tipo` diz se ela é uma decisão ou uma restrição, e a Decision sem
+# `tipo` é decisão. A restrição é o papel que era da Constraint: a spec do Goal e
+# a vista a leem ao lado da Constraint antiga, que segue legível. O SchemaGate
+# não valida propriedade: o `tipo` é convenção, lida por quem monta a spec e a vista.
+CAMPO_TIPO_DA_DECISION: str = "tipo"
+TIPO_DECISAO: str = "decisao"
+TIPO_RESTRICAO: str = "restricao"
+TIPOS_DA_DECISION: tuple[str, ...] = (TIPO_DECISAO, TIPO_RESTRICAO)
+
 # O Achado: a gravidade que o código decide, e o estado. O bloqueante nasce
 # aberto, fica corrigido quando a fatia de correção entrega e resolvido quando
 # uma conferência o dá por corrigido e a verificação do marco sai limpa (o que

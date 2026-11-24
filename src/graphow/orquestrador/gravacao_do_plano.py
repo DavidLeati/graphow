@@ -78,7 +78,7 @@ def _operacoes_da_decisao(livro: LivroRazaoDoGoal, decisao: Decisao, id_no: str)
     """A Decision da decisão nova, que orienta o Goal; nada para a que o Goal já trazia."""
     if livro.view().contem_no(id_no):
         return []
-    propriedades = {"codigo": decisao.id, "texto": decisao.texto, "motivo": decisao.motivo}
+    propriedades = {"codigo": decisao.id, "texto": decisao.texto, "motivo": decisao.motivo, a.CAMPO_TIPO_DA_DECISION: a.TIPO_DECISAO}
     return [
         *livro.produzido(id_no, TipoNo.DECISION, decisao.texto, propriedades=propriedades),
         aresta(id_no, livro.id_goal, TipoAresta.ORIENTA),

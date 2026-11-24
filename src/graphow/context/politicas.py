@@ -28,7 +28,12 @@ from graphow.context.secoes import (
     SecaoContexto,
     montar_secao_de_nos,
 )
-from graphow.context.restricoes_de_escopo import formatar_restricao, formatar_restricao_curta, ordenar_restricoes
+from graphow.context.restricoes_de_escopo import (
+    decisoes_que_restringem,
+    formatar_restricao,
+    formatar_restricao_curta,
+    ordenar_restricoes,
+)
 from graphow.context.vizinhanca import montar_secao_de_vizinhos
 from graphow.orquestrador.conferencia_da_evidencia import ConferenciaDaEvidencia
 from graphow.orquestrador.conferencia_na_leitura import LeituraPorGoal
@@ -36,6 +41,10 @@ from graphow.projection.graph_view import GrafoView
 from graphow.projection.working_set import EscopoAtivo
 
 ARESTAS_DE_HIERARQUIA: frozenset[TipoAresta] = frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ})
+# Quem herda a restrição: a hierarquia de antes e a contenção da forma nova, em que
+# a Task pende do Goal por `contem`. Nenhuma `escopa` ou `orienta` chega ao Setor ou
+# ao Projeto, então o grafo antigo lê as mesmas restrições de sempre.
+ARESTAS_DE_ASCENDENCIA: frozenset[TipoAresta] = ARESTAS_DE_HIERARQUIA | frozenset({TipoAresta.CONTEM})
 ARESTAS_DE_PROVENIENCIA: frozenset[TipoAresta] = frozenset(
     {TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTIFICA}
 )
@@ -185,11 +194,11 @@ class PoliticaBase(PoliticaContexto):
         )
 
     def _coletar_restricoes(self, alvo: NoGrafo, explorador: ExploradorSubgrafo) -> tuple[NoGrafo, ...]:
-        """Reúne as constraints do alvo e as herdadas dos ancestrais."""
+        """Reúne as constraints do alvo e as herdadas dos ancestrais, com as Decisions `tipo: restricao`."""
         ancestrais = explorador.coletar_alcancaveis(
             PedidoExploracao(
                 id_alvo=alvo.id,
-                tipos_de_aresta=ARESTAS_DE_HIERARQUIA,
+                tipos_de_aresta=ARESTAS_DE_ASCENDENCIA,
                 direcao=DirecaoTravessia.ENTRADA,
             )
         )
@@ -197,7 +206,10 @@ class PoliticaBase(PoliticaContexto):
         encontradas = [
             restricao
             for no in alvos_de_escopo
-            for restricao in explorador.coletar_origens_diretas(no.id, TipoAresta.ESCOPA)
+            for restricao in (
+                *explorador.coletar_origens_diretas(no.id, TipoAresta.ESCOPA),
+                *decisoes_que_restringem(no.id, explorador),
+            )
         ]
         return self._sem_repeticao(encontradas)
 

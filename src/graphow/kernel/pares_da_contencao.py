@@ -1,0 +1,29 @@
+"""Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo.
+
+O Goal pende do Projeto, e o livro-razão pende do Goal: o Criterio, a Decision,
+a Task, o Artifact, a Evidence, o Achado e a Question. A Sessao do humano, que
+guarda a memória, também pende direto do Projeto. A forma antiga (Projeto, Setor,
+Sessao e `produz`) segue aceita: aqui só se somam pares, e nenhum é retirado.
+"""
+
+from collections.abc import Mapping, Set
+
+from graphow.core.types import TipoAresta, TipoNo
+
+TIPOS_QUE_PENDEM_DO_GOAL: frozenset[TipoNo] = frozenset({
+    TipoNo.CRITERIO,
+    TipoNo.DECISION,
+    TipoNo.TASK,
+    TipoNo.ARTIFACT,
+    TipoNo.EVIDENCE,
+    TipoNo.ACHADO,
+    TipoNo.QUESTION,
+})
+
+PARES_DA_CONTENCAO: Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]] = {
+    TipoAresta.CONTEM: frozenset({
+        (TipoNo.PROJETO, TipoNo.GOAL),
+        (TipoNo.PROJETO, TipoNo.SESSAO),
+        *((TipoNo.GOAL, tipo) for tipo in TIPOS_QUE_PENDEM_DO_GOAL),
+    }),
+}

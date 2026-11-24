@@ -9,6 +9,7 @@ restrições segue a ordem em que foi descoberto.
 
 from collections.abc import Sequence
 
+from graphow.context.exploracao import DirecaoTravessia, ExploradorSubgrafo, PedidoExploracao
 from graphow.context.secoes import (
     anotar_ordem,
     anotar_proveniencia,
@@ -18,7 +19,9 @@ from graphow.context.secoes import (
     marcar_nao_confiavel,
 )
 from graphow.core.escopo import CAMPO_TIPO_CONSTRAINT, CONSTRAINT_CRITERIO_ACEITE, CONSTRAINT_FRONTEIRA
+from graphow.core import aceite as a
 from graphow.core.models import NoGrafo
+from graphow.core.types import TipoAresta, TipoNo
 
 _POSICAO_POR_TIPO: dict[str, int] = {CONSTRAINT_CRITERIO_ACEITE: 0, CONSTRAINT_FRONTEIRA: 1}
 _POSICAO_DAS_DEMAIS: int = 2
@@ -27,6 +30,24 @@ _POSICAO_DAS_DEMAIS: int = 2
 def tipo_da_restricao(no: NoGrafo) -> str:
     """O `tipo` declarado na Constraint, sem espaços; vazio quando ela não declara."""
     return em_uma_linha(no.obter_propriedade(CAMPO_TIPO_CONSTRAINT, "") or "")
+
+
+def decisoes_que_restringem(id_no: str, explorador: ExploradorSubgrafo) -> tuple[NoGrafo, ...]:
+    """As Decisions `tipo: restricao` vigentes que valem para o nó: as que o orientam e as que ele contém.
+
+    É o papel que era da Constraint, com a regra da Decision: a substituída
+    deixa de valer, e a Decision sem `tipo` é decisão, não restrição.
+    """
+    contidas = explorador.coletar_alcancaveis(
+        PedidoExploracao(id_alvo=id_no, tipos_de_aresta=frozenset({TipoAresta.CONTEM}), saltos_maximos=1)
+    )
+    candidatas = (*explorador.coletar_origens_diretas(id_no, TipoAresta.ORIENTA), *contidas)
+    return tuple(
+        no for no in candidatas
+        if no.tipo == TipoNo.DECISION
+        and no.obter_propriedade(a.CAMPO_TIPO_DA_DECISION) == a.TIPO_RESTRICAO
+        and not explorador.coletar_origens_diretas(no.id, TipoAresta.SUBSTITUI)
+    )
 
 
 def ordenar_restricoes(restricoes: Sequence[NoGrafo]) -> tuple[NoGrafo, ...]:

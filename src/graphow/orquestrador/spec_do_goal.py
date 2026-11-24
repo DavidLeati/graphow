@@ -50,8 +50,9 @@ def montar_spec_do_goal(view: GrafoView, id_goal: str) -> SpecDoGoal:
         return SpecDoGoal("")
     restricoes = _ordenados(view.obter_no(a.origem_id) for a in view.obter_arestas_entrada(id_goal, TipoAresta.ESCOPA))
     criterios = [no for no in restricoes if no.tipo == TipoNo.CRITERIO or _tipo_da_restricao(no) == CONSTRAINT_CRITERIO_ACEITE]
-    decisoes = [no for no in _ordenados(view.obter_no(a.origem_id) for a in view.obter_arestas_entrada(id_goal, TipoAresta.ORIENTA))
-                if no.tipo == TipoNo.DECISION and not view.obter_arestas_entrada(no.id, TipoAresta.SUBSTITUI)]
+    vigentes = _decisoes_vigentes(view, id_goal)
+    decisoes = [no for no in vigentes if _tipo_da_decision(no) != a.TIPO_RESTRICAO]
+    restricoes_decididas = [no for no in vigentes if _tipo_da_decision(no) == a.TIPO_RESTRICAO]
     com_c, com_d = _com_codigo(criterios, "C"), _com_codigo(decisoes, "D")
     partes = [
         f"# {goal.rotulo}",
@@ -59,7 +60,8 @@ def montar_spec_do_goal(view: GrafoView, id_goal: str) -> SpecDoGoal:
         _secao("Criterios de aceite (definidos pelo humano: mantenha o id e o texto)",
                [f"- {codigo} ({no.id}, {_verificacao(no)}): {_texto(no)}" for codigo, no in com_c]),
         _secao("Fora do escopo", _itens_da_fronteira(restricoes)),
-        _secao("Restricoes", [f"- {no.rotulo}" for no in restricoes if no.tipo == TipoNo.CONSTRAINT and not _tipo_da_restricao(no)]),
+        _secao("Restricoes", [*(f"- {no.rotulo}" for no in restricoes if no.tipo == TipoNo.CONSTRAINT and not _tipo_da_restricao(no)),
+                              *(f"- {_texto(no)}" for no in restricoes_decididas)]),
         _secao("Decisoes do humano (mantenha o id)", [_linha_da_decisao(view, codigo, no) for codigo, no in com_d]),
         _secao("Em aberto", [str(goal.obter_propriedade("em_aberto") or "")]),
     ]
@@ -67,6 +69,20 @@ def montar_spec_do_goal(view: GrafoView, id_goal: str) -> SpecDoGoal:
     fixados = IdsFixados(criterios=tuple(codigo for codigo, _ in com_c), decisoes=tuple(codigo for codigo, _ in com_d))
     do_humano = tuple(Criterio(codigo, _texto(no), _verificacao(no)) for codigo, no in com_c)
     return SpecDoGoal(texto, fixados, {codigo: no.id for codigo, no in (*com_c, *com_d)}, do_humano)
+
+
+def _decisoes_vigentes(view: GrafoView, id_goal: str) -> list[NoGrafo]:
+    """As Decisions do Goal que não foram substituídas, pela `orienta` que chega nele ou pela `contem` que parte dele."""
+    orientam = (view.obter_no(aresta.origem_id) for aresta in view.obter_arestas_entrada(id_goal, TipoAresta.ORIENTA))
+    contidas = (view.obter_no(aresta.destino_id) for aresta in view.obter_arestas_saida(id_goal, TipoAresta.CONTEM))
+    nos = {no.id: no for no in (*orientam, *contidas) if no is not None and no.tipo == TipoNo.DECISION}
+    return [no for no in _ordenados(nos.values()) if not view.obter_arestas_entrada(no.id, TipoAresta.SUBSTITUI)]
+
+
+def _tipo_da_decision(no: NoGrafo) -> str:
+    """O `tipo` da Decision: `restricao` ou `decisao`; sem `tipo` válido ela é decisão."""
+    valor = str(no.obter_propriedade(a.CAMPO_TIPO_DA_DECISION) or "")
+    return valor if valor in a.TIPOS_DA_DECISION else a.TIPO_DECISAO
 
 
 def _com_codigo(nos: Sequence[NoGrafo], letra: str) -> list[tuple[str, NoGrafo]]:
