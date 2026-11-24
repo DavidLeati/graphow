@@ -1,6 +1,7 @@
 """Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow."""
 
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer
@@ -11,23 +12,10 @@ import urllib.parse
 
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.web.conversao_requisicoes import (
-    converter_busca,
-    converter_opcoes_de_recorte,
-    serializar_canvas,
-    converter_criar_fork,
-    converter_edicao_no,
-    converter_exclusao_lote,
-    converter_exclusao_projeto,
-    converter_nova_aresta,
-    converter_novo_no,
-    converter_salvar_layout,
-    converter_simular_vista,
+    converter_busca, converter_criar_fork, converter_edicao_no, converter_exclusao_lote, converter_exclusao_projeto,
+    converter_nova_aresta, converter_novo_no, converter_opcoes_de_recorte, converter_salvar_layout, converter_simular_vista, serializar_canvas,
 )
-from graphow.web.identidade_web import (
-    IdentidadeSessaoWeb,
-    detectar_identidade_declarada,
-    montar_recusa_de_identidade,
-)
+from graphow.web.identidade_web import IdentidadeSessaoWeb, detectar_identidade_declarada, montar_recusa_de_identidade
 from graphow.web.ontologia_publica import montar_ontologia_publica
 from graphow.web.rest_busca_controller import BuscaWebController
 from graphow.web.rest_canvas_controller import CanvasWebController
@@ -54,10 +42,41 @@ from graphow.web.vigia_do_log import VigiaDoLogExterno
 from graphow.web.static_assets_provider import StaticAssetsProvider
 
 
+LIMITE_CORPO_DESCARTADO: int = 65536
+TEMPO_DRENAGEM_CORPO: float = 0.5
+
+
 class GraphowHTTPHandler(ManipuladorProtegido):
     """Manipulador de requisições HTTP REST, SSE e arquivos estáticos."""
 
     server: "GraphowThreadingServer"
+
+    def parse_request(self) -> bool:
+        """Lê a requisição e drena o corpo descartado quando a guarda recusa."""
+        if super().parse_request():
+            return True
+        self._drenar_corpo_descartado()
+        return False
+
+    def _drenar_corpo_descartado(self) -> None:
+        """Consome corpo pendente limitado antes de fechar o socket, evitando TCP RST no Windows."""
+        bruto = str(self.headers.get("Content-Length", "")).strip() if getattr(self, "headers", None) else ""
+        if not bruto.isdigit() or int(bruto) <= 0:
+            return
+        total = int(bruto)
+        if total > LIMITE_CORPO_DESCARTADO:
+            self.close_connection = True
+        conexao = getattr(self, "connection", None)
+        if conexao is None or not hasattr(conexao, "settimeout"):
+            return
+        anterior = conexao.gettimeout()
+        try:
+            with suppress(OSError):
+                conexao.settimeout(TEMPO_DRENAGEM_CORPO)
+                self.rfile.read(min(total, LIMITE_CORPO_DESCARTADO))
+        finally:
+            with suppress(OSError):
+                conexao.settimeout(anterior)
 
     def do_GET(self) -> None:
         """Despacha requisições GET para os controladores específicos."""
@@ -109,7 +128,7 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         }
         handler = rotas.get(caminho)
         if handler is None:
-            self._responder_json({"erro": "Rota POST desconhecida"}, HTTPStatus.NOT_FOUND)
+            self._responder_rota_desconhecida("POST")
             return
         handler(self._ler_payload_json())
 
@@ -118,13 +137,16 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         url_parsed = urllib.parse.urlparse(self.path)
         if tratar_put_governanca(self, url_parsed.path):
             return
-        if url_parsed.path == "/api/layout":
-            self._tratar_put_layout(self._ler_payload_json())
+        if url_parsed.path in ("/api/layout", "/api/nodes"):
+            tratar = self._tratar_put_layout if url_parsed.path == "/api/layout" else self._tratar_put_node
+            tratar(self._ler_payload_json())
             return
-        if url_parsed.path == "/api/nodes":
-            self._tratar_put_node(self._ler_payload_json())
-            return
-        self._responder_json({"erro": "Rota PUT desconhecida"}, HTTPStatus.NOT_FOUND)
+        self._responder_rota_desconhecida("PUT")
+
+    def _responder_rota_desconhecida(self, metodo: str) -> None:
+        """Drena eventual corpo descartado e devolve 404 para rota desconhecida."""
+        self._drenar_corpo_descartado()
+        self._responder_json({"erro": f"Rota {metodo} desconhecida"}, HTTPStatus.NOT_FOUND)
 
     def _tratar_put_node(self, payload: Mapping[str, Any]) -> None:
         """Aplica a edição de um nó sob a identidade fixada no servidor."""
@@ -164,7 +186,7 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         }
         handler = rotas.get(caminho)
         if handler is None:
-            self._responder_json({"erro": "Rota DELETE desconhecida"}, HTTPStatus.NOT_FOUND)
+            self._responder_rota_desconhecida("DELETE")
             return
         handler(self._ler_payload_json())
 
@@ -183,9 +205,7 @@ class GraphowHTTPHandler(ManipuladorProtegido):
 
     def _tratar_delete_project(self, payload: Mapping[str, Any]) -> None:
         """Processa exclusão em cascata de projeto inteiro."""
-        recibo = self.server.canvas_ctrl.remover_projeto_completo(
-            converter_exclusao_projeto(payload)
-        )
+        recibo = self.server.canvas_ctrl.remover_projeto_completo(converter_exclusao_projeto(payload))
         self._responder_json(recibo.__dict__, HTTPStatus.OK if recibo.sucesso else HTTPStatus.BAD_REQUEST)
 
     def _tratar_get_canvas(self, params: Mapping[str, list[str]]) -> None:
@@ -231,10 +251,7 @@ class GraphowHTTPHandler(ManipuladorProtegido):
     def _tratar_get_identity(self) -> None:
         """Publica a identidade sob a qual esta sessão web escreve, e o token que a escrita exige."""
         identidade = self.server.identidade
-        self._responder_json(
-            {"autor": identidade.autor, "papel": identidade.papel_textual, "token": self.server.guarda.token},
-            HTTPStatus.OK,
-        )
+        self._responder_json({"autor": identidade.autor, "papel": identidade.papel_textual, "token": self.server.guarda.token}, HTTPStatus.OK)
 
     def _tratar_get_simulation_expand(self, params: Mapping[str, list[str]]) -> None:
         """Processa expansão de nó sob demanda."""
@@ -323,12 +340,7 @@ class GraphowThreadingServer(ThreadingHTTPServer):
         self.vigia_do_log.parar()
         super().server_close()
 
-    def __init__(
-        self,
-        endereco: tuple[str, int],
-        kernel: WriteKernel,
-        identidade: IdentidadeSessaoWeb | None = None,
-    ) -> None:
+    def __init__(self, endereco: tuple[str, int], kernel: WriteKernel, identidade: IdentidadeSessaoWeb | None = None) -> None:
         self.identidade: IdentidadeSessaoWeb = identidade or IdentidadeSessaoWeb.do_usuario_local()
         self.guarda: GuardaHTTP = GuardaHTTP.para_o_host(endereco[0])
         self.canvas_ctrl: CanvasWebController = CanvasWebController(kernel, self.identidade)
@@ -363,12 +375,7 @@ class EnderecoServidor:
 class GraphowWebServer:
     """Gerenciador de alto nível para inicialização e desligamento do servidor web."""
 
-    def __init__(
-        self,
-        kernel: WriteKernel,
-        endereco: EnderecoServidor | None = None,
-        identidade: IdentidadeSessaoWeb | None = None,
-    ) -> None:
+    def __init__(self, kernel: WriteKernel, endereco: EnderecoServidor | None = None, identidade: IdentidadeSessaoWeb | None = None) -> None:
         self._kernel: WriteKernel = kernel
         self._endereco: EnderecoServidor = endereco or EnderecoServidor()
         self._identidade: IdentidadeSessaoWeb = identidade or IdentidadeSessaoWeb.do_usuario_local()
@@ -377,9 +384,7 @@ class GraphowWebServer:
 
     def iniciar(self, bloqueante: bool = False) -> None:
         """Inicializa o servidor HTTP na porta configurada."""
-        self._server = GraphowThreadingServer(
-            (self._endereco.host, self._endereco.porta), self._kernel, self._identidade
-        )
+        self._server = GraphowThreadingServer((self._endereco.host, self._endereco.porta), self._kernel, self._identidade)
         if bloqueante:
             self._server.serve_forever()
             return

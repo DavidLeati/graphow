@@ -123,3 +123,29 @@ def test_servidor_aberto_em_todas_as_interfaces_ainda_exige_o_token_edge_case() 
     recusa = guarda.avaliar("PUT", {"Host": "192.168.0.10:8000", "Content-Type": "application/json"})
     assert recusa is not None
     assert recusa.status == 403
+
+
+def _post_em_duas_partes(porta: int, caminho: str, cabecalhos_extras: list[str]) -> bytes:
+    """Envia cabeçalhos antes e o corpo 20 ms depois, reproduzindo a preempção entre sends."""
+    linhas = [f"POST {caminho} HTTP/1.1", f"Host: 127.0.0.1:{porta}", f"Content-Length: {len(CORPO_DE_PROJETO)}", "Connection: close", *cabecalhos_extras]
+    cabecalho = ("\r\n".join(linhas) + "\r\n\r\n").encode("ascii")
+    with socket.create_connection(("127.0.0.1", porta), timeout=3) as conexao:
+        conexao.sendall(cabecalho)
+        time.sleep(0.02)
+        conexao.sendall(CORPO_DE_PROJETO)
+        return conexao.recv(4096)
+
+
+def test_post_recusado_com_corpo_em_atraso_devolve_403_sem_abortar_conexao_edge_case() -> None:
+    """Regressao T4p2: corpo enviado apos a recusa da guarda nao pode gerar TCP RST (WinError 10053)."""
+    with _servidor() as porta:
+        bruto = _post_em_duas_partes(porta, "/api/nodes", ["Origin: https://evil.example", "Content-Type: text/plain"])
+        assert bruto.startswith(b"HTTP/1.0 403 ") or bruto.startswith(b"HTTP/1.1 403 "), bruto
+
+
+def test_post_em_rota_desconhecida_com_corpo_em_atraso_devolve_404_sem_abortar_conexao_edge_case() -> None:
+    """Regressao T4p2: 404 em POST sem leitura de JSON drena o corpo antes de fechar o socket."""
+    with _servidor() as porta:
+        token = cabecalhos_de_escrita(f"http://127.0.0.1:{porta}")["X-Graphow-Token"]
+        bruto = _post_em_duas_partes(porta, "/api/rota_desconhecida", ["Content-Type: application/json", f"X-Graphow-Token: {token}"])
+        assert bruto.startswith(b"HTTP/1.0 404 ") or bruto.startswith(b"HTTP/1.1 404 "), bruto

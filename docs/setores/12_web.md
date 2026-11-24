@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-32 módulos · 3856 linhas · 62 classes
+32 módulos · 3861 linhas · 62 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -41,7 +41,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 54 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_propostas.py`](#webrotaspropostas) | 37 | As rotas HTTP da caixa de propostas fora do Goal, fora do roteador pelo mesmo motivo das da memória. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 394 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 399 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -710,6 +710,11 @@ A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `gra
 
 Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow.
 
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `LIMITE_CORPO_DESCARTADO` | `int` | `65536` |
+| `TEMPO_DRENAGEM_CORPO` | `float` | `0.5` |
+
 ### `EnderecoServidor`
 
 *DTO imutável* — Host e porta em que a interface do canvas fica disponível.
@@ -722,6 +727,7 @@ Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface d
 
 **Campos:** `server: 'GraphowThreadingServer'`
 
+- `parse_request() -> bool` — Lê a requisição e drena o corpo descartado quando a guarda recusa.
 - `do_GET() -> None` — Despacha requisições GET para os controladores específicos.
 - `do_POST() -> None` — Despacha requisições POST para controladores de mutação, simulação e memória.
 - `do_PUT() -> None` — Despacha requisições PUT para edição de nós e persistência de layout.
