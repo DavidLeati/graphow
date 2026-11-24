@@ -10,11 +10,12 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-31 módulos · 5500 linhas · 32 classes
+32 módulos · 5611 linhas · 33 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`kernel/aceite_pelo_teto.py`](#kernelaceitepeloteto) | 41 | O aceite pelo teto de correções, que libera o fechamento sem veredito aprovado. |
+| [`kernel/alcance_do_goal.py`](#kernelalcancedogoal) | 108 | O alcance do lote do orquestrador num Goal sem a Sessao (T4f3), apartado para o contrato caber no limite do arquivo. |
 | [`kernel/ancora_da_evidencia.py`](#kernelancoradaevidencia) | 128 | A âncora da Evidence sobre código: o commit em que o fato foi visto e os arquivos que ela afirma. |
 | [`kernel/ancora_do_artifact.py`](#kernelancoradoartifact) | 192 | A âncora do Artifact: o hash que liga a entrega registrada ao conteúdo que ela entregou. |
 | [`kernel/composicao.py`](#kernelcomposicao) | 49 | Raiz de composição do kernel: monta repositórios e portões numa peça só. |
@@ -29,7 +30,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/localizacao.py`](#kernellocalizacao) | 200 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 260 | Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
-| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 333 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
+| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 336 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
@@ -52,6 +53,28 @@ O aceite pelo teto de correções, que libera o fechamento sem veredito aprovado
 ### Funções do módulo
 
 - `aceite_libera_o_fechamento(view: GrafoView, id_task: str) -> bool` — Alguma Decision de aceite legítima orienta a Task e justifica-se pelo veredito vigente dela.
+
+## `kernel/alcance_do_goal.py`
+
+O alcance do lote do orquestrador num Goal sem a Sessao (T4f3), apartado para o contrato caber no limite do arquivo.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `ARESTAS_DE_CONTENCAO_DO_GOAL` | `frozenset[str]` | `frozenset({TipoAresta.CONTEM.value, TipoAresta.DECOMPOE.value})` |
+
+### `AlcanceDoGoal`
+
+*DTO imutável* — O Goal do lote, o que ele contém (e quais desses são do orquestrador) e o que o contém.
+
+**Campos:** `goal: str`, `contidos: frozenset[str]`, `proprios: frozenset[str]`, `acima: frozenset[str]`
+
+- `montar(goal: str, estado: GrafoEstado, novas: Sequence[Aresta]) -> 'AlcanceDoGoal'` — O alcance a partir do estado de antes e das arestas e nós novos do lote.
+- `dentro(id_no: str) -> bool` — O nó é o Goal do lote, algo que ele contém ou o que o contém.
+- `motivo_da_aresta(tipo: str, origem: str, destino: str) -> str` — Por que a aresta fica fora da forma nova; vazio quando cabe: entre o Goal e o que o orquestrador criou nele.
+
+### Funções do módulo
+
+- `acima_de(no: str, arestas: Sequence[Aresta]) -> frozenset[str]` — O que contém o nó, subindo pelas arestas `contem`: o Setor e o Projeto dele.
 
 ## `kernel/ancora_da_evidencia.py`
 
@@ -438,11 +461,11 @@ O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que 
 
 *DTO imutável* — O estado de antes, o Goal que o lote conduz e o alcance dele, com o que o próprio lote cria e liga.
 
-**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `produzidos: frozenset[str]`, `contencao: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`
+**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `produzidos: frozenset[str]`, `contencao: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal | None`
 
 - `sessao() -> str` `[property]` — A Sessao do orquestrador para o Goal do lote.
 - `e_do_orquestrador(id_no: str) -> bool` — O nó nasce neste lote ou foi criado pelo orquestrador.
-- `dentro(id_no: str) -> bool` — O nó é o Goal do lote, a Sessao dele, algo que ela produz ou a contenção dela.
+- `dentro(id_no: str) -> bool` — O nó é o Goal do lote, a Sessao dele, algo que ela produz ou a contenção dela (sem Sessao: o que o Goal contém e o Projeto).
 
 ### Funções do módulo
 

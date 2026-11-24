@@ -1,4 +1,4 @@
-"""O orquestrador grava a raiz do repositório no Projeto do hook que ainda não a diz, uma vez, e em mais nenhum."""
+"""O orquestrador grava a raiz do repositório no Projeto do hook (papel `sistema`) que ainda não a diz, uma vez, e em mais nenhum."""
 
 from collections.abc import Sequence
 from typing import Any
@@ -81,3 +81,14 @@ def test_orquestrador_nao_grava_o_repositorio_de_projeto_fora_do_goal_edge_case(
     recibo = _submeter(kernel, _goal_no_projeto("proj-app", _repositorio("proj-outro", "C:/dev/outro")))
 
     assert not recibo.sucesso and "proj-outro" in recibo.mensagem
+
+
+def test_orquestrador_nao_grava_o_repositorio_no_projeto_do_humano_edge_case() -> None:
+    """Caso de borda: o Projeto do humano, mesmo sem `repositorio` e com o Goal dentro, não ganha a raiz; só o do hook (`sistema`) a ganha."""
+    kernel = montar_kernel_em_memoria()
+    assert _submeter(kernel, [_no("proj-app", TipoNo.PROJETO)], PapelAutor.HUMANO).sucesso
+
+    recibo = _submeter(kernel, _goal_no_projeto("proj-app", _repositorio("proj-app", "C:/dev/app")))
+
+    assert not recibo.sucesso and "proj-app" in recibo.mensagem
+    assert kernel.obter_view().obter_no("proj-app").obter_propriedade("repositorio") is None
