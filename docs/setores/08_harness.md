@@ -10,12 +10,12 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 
 ## Inventário
 
-15 módulos · 1806 linhas · 20 classes
+15 módulos · 1805 linhas · 20 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`harness/ambiente_padrao.py`](#harnessambientepadrao) | 205 | O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` dentro dele. |
-| [`harness/consumo_do_disparo.py`](#harnessconsumododisparo) | 84 | O que cada disparo do hook acrescenta ao Run: o consumo lido da transcrição e quem executou. |
+| [`harness/consumo_do_disparo.py`](#harnessconsumododisparo) | 83 | O que cada disparo do hook acrescenta ao Run: o consumo lido da transcrição e quem executou. |
 | [`harness/convention_adapter.py`](#harnessconventionadapter) | 87 | Adaptador de fallback baseado em convenção de chamada explícita. |
 | [`harness/entrada_hook.py`](#harnessentradahook) | 130 | Leitura do JSON que o ambiente entrega na entrada padrão do hook. |
 | [`harness/forma_da_transcricao.py`](#harnessformadatranscricao) | 207 | A forma do contexto de uma execução: quanto cada turno carregou, o que as ferramentas devolveram, onde parou e o que leu. |

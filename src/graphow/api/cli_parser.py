@@ -156,58 +156,6 @@ def _registrar_comando_de_escopo(
     )
 
 
-def _registrar_comando_de_orquestracao(
-    subparsers: argparse._SubParsersAction,
-    parser_base: argparse.ArgumentParser,
-) -> None:
-    """Registra a medição da orquestração sobre o grafo do banco.
-
-    Ao contrário de `avaliar`, lê o banco do usuário: compara os Goals que ele
-    orquestrou, cada um sob a configuração de modelos declarada nele.
-    """
-    parser_medir = subparsers.add_parser(
-        "orquestracao-medir",
-        parents=[parser_base],
-        help="Compara Goals orquestrados: retrabalho, rejeicoes na revisao e tokens, por configuracao de modelo",
-    )
-    parser_medir.add_argument(
-        "--goal",
-        action="append",
-        default=[],
-        help="ID de um Goal a medir; repita para varios. Sem ele, todo Goal com tarefas decompostas",
-    )
-    parser_medir.add_argument("--ramo", default="main", help="Ramo do grafo lido (padrao: main)")
-    parser_medir.add_argument(
-        "--por-rodada",
-        action="store_true",
-        help=(
-            "Acrescenta a cada Goal uma linha por rodada do condutor (orquestracao anterior a fase 1): minutos, tarefas concluidas, "
-            "vereditos e tokens na janela dela e a variacao de cota. Vale com ou sem --goal"
-        ),
-    )
-
-
-def _registrar_comando_de_transcricoes(
-    subparsers: argparse._SubParsersAction,
-    parser_base: argparse.ArgumentParser,
-) -> None:
-    """Registra a linha de base da forma do contexto, lida das transcrições em disco.
-
-    Os Run antigos não trazem a forma do contexto; reler o harness sobre eles
-    escreveria no banco. O banco aqui só é lido, e só para os alvos das Tasks.
-    """
-    parser_transcricoes = subparsers.add_parser(
-        "transcricao-medir",
-        parents=[parser_base],
-        help=(
-            "Mede transcricoes .jsonl (pasta = recursivo): tokens, duracao, contexto por turno, saidas de "
-            "ferramenta grandes, pausas longas e leituras fora do alvo, da mais cara a mais barata"
-        ),
-    )
-    parser_transcricoes.add_argument("caminhos", nargs="+", help="Arquivos .jsonl ou pastas com transcricoes")
-    parser_transcricoes.add_argument("--top", type=int, default=20, help="Quantas transcricoes listar (padrao: 20)")
-
-
 def _registrar_comando_de_skill(
     subparsers: argparse._SubParsersAction,
     parser_base: argparse.ArgumentParser,
@@ -343,8 +291,6 @@ def construir_parser() -> argparse.ArgumentParser:
     _registrar_comandos_de_manutencao(subparsers, parser_base)
     _registrar_comando_de_avaliacao(subparsers, parser_base)
     _registrar_comando_de_escopo(subparsers, parser_base)
-    _registrar_comando_de_orquestracao(subparsers, parser_base)
-    _registrar_comando_de_transcricoes(subparsers, parser_base)
     registrar_comando_de_bancada(subparsers, parser_base)
     registrar_comando_de_orquestrar(subparsers, parser_base)
     _registrar_comando_de_skill(subparsers, parser_base)

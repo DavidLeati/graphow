@@ -10,7 +10,7 @@ Corpus de tarefas gravadas e medição do tamanho da vista contra o despejo da s
 
 ## Inventário
 
-28 módulos · 4583 linhas · 56 classes
+22 módulos · 3396 linhas · 45 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -29,19 +29,13 @@ Corpus de tarefas gravadas e medição do tamanho da vista contra o despejo da s
 | [`avaliacao/escopo_historico.py`](#avaliacaoescopohistorico) | 98 | A regressão do escopo governado sobre o histórico real anonimizado: A a E numa medição só. |
 | [`avaliacao/escopo_sintetico.py`](#avaliacaoescoposintetico) | 113 | O que o histórico pré-1.5.0 não tem e a medição precisa: plano aprovado, `motivada_por` e respostas de desvio. |
 | [`avaliacao/escopo_vista.py`](#avaliacaoescopovista) | 70 | Ferramentas de leitura do corpus de escopo: a vista indexada e o cursor que avança o estado pelo log. |
-| [`avaliacao/forma_do_contexto.py`](#avaliacaoformadocontexto) | 235 | A forma do contexto dos Run, somada para o relatório: peso por turno, saídas grandes, pausas e leituras fora do alvo. |
 | [`avaliacao/gerar_corpus_escopo.py`](#avaliacaogerarcorpusescopo) | 58 | Gera o corpus anonimizado de escopo a partir de um banco real, só em leitura. |
 | [`avaliacao/medicao.py`](#avaliacaomedicao) | 135 | Medição de tokens por tarefa, com e sem o recorte do grafo. |
-| [`avaliacao/orquestracao.py`](#avaliacaoorquestracao) | 346 | Medição da orquestração: o mesmo conjunto de tarefas sob configurações diferentes de modelo. |
 | [`avaliacao/recorte_do_log.py`](#avaliacaorecortedolog) | 187 | Recorte do log real que o corpus de escopo preserva: Goals com trabalho, suas Tasks e a vizinhança. |
 | [`avaliacao/relatorio.py`](#avaliacaorelatorio) | 150 | Agregação e formatação do relatório de avaliação de tokens por tarefa. |
 | [`avaliacao/relatorio_escopo.py`](#avaliacaorelatorioescopo) | 187 | O relatório de `graphow escopo-medir`: as tabelas A a E da regressão do escopo governado, em Markdown. |
-| [`avaliacao/relatorio_orquestracao.py`](#avaliacaorelatorioorquestracao) | 158 | O relatório de `graphow orquestracao-medir`: um bloco por Goal e a comparação por configuração. |
-| [`avaliacao/relatorio_rodadas.py`](#avaliacaorelatoriorodadas) | 69 | As linhas de `orquestracao-medir --por-rodada`: onde, dentro de um Goal, o tempo e a cota foram gastos. |
 | [`avaliacao/retomada.py`](#avaliacaoretomada) | 113 | Braço de retomada: quanto custa recuperar decisões e achados de uma sessão encerrada. |
-| [`avaliacao/rodadas.py`](#avaliacaorodadas) | 208 | As rodadas de um Goal: cada Run do condutor, com quanto durou e quanto da cota gastou. |
 | [`avaliacao/tarefas_gravadas.py`](#avaliacaotarefasgravadas) | 263 | Corpus de dez tarefas gravadas, com o grafo que as cerca. |
-| [`avaliacao/transcricoes.py`](#avaliacaotranscricoes) | 171 | `graphow transcricao-medir`: a forma do contexto lida direto das transcrições, sem passar pelo banco. |
 
 ## `avaliacao/__init__.py`
 
@@ -496,45 +490,6 @@ Ferramentas de leitura do corpus de escopo: a vista indexada e o cursor que avan
 - `obter_arestas_saida(origem_id: str, tipo_aresta: TipoAresta | None) -> list[ArestaGrafo]` — As arestas que partem do nó, filtradas pelo tipo quando ele vem.
 - `obter_arestas_entrada(destino_id: str, tipo_aresta: TipoAresta | None) -> list[ArestaGrafo]` — As arestas que chegam ao nó, filtradas pelo tipo quando ele vem.
 
-## `avaliacao/forma_do_contexto.py`
-
-A forma do contexto dos Run, somada para o relatório: peso por turno, saídas grandes, pausas e leituras fora do alvo.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `CAMPO_ARQUIVO_DA_EVIDENCIA` | `str` | `'arquivo'` |
-| `CAMPO_TURNOS` | `str` | `'mensagens_de_modelo'` |
-| `CAMPOS_DA_FORMA` | `tuple[str, ...]` | `(CAMPO_CONTEXTO_MEDIO, CAMPO_MAIOR_SAIDA, CAMPO_MAIOR_PAUSA, CAMPO_CAMI…` |
-| `RUNS_MAIS_CAROS` | `int` | `3` |
-| `FERRAMENTAS_MOSTRADAS` | `int` | `3` |
-| `SEGUNDOS_POR_MINUTO` | `int` | `60` |
-
-### `FormaAgregada`
-
-*DTO imutável* — A forma do contexto de vários Run: médias ponderadas pelos turnos, picos e somas.
-
-**Campos:** `contexto_medio: int | None`, `contexto_maximo: int | None`, `turnos_maximo: int | None`, `maior_saida: int | None`, `saidas_grandes: int`, `pausas_longas: int`, `maior_pausa_s: int | None`, `leituras_fora_do_alvo: int | None`, `saidas_grandes_por_ferramenta: Mapping[str, int]`
-
-### `RunCaro`
-
-*DTO imutável* — Um Run pelo que custou: quem, quanto, quanto tempo, quantos turnos e o contexto médio.
-
-**Campos:** `agente: str`, `tokens: int`, `duracao_s: int | None`, `turnos: int`, `contexto_medio: int | None`
-
-### Funções do módulo
-
-- `agregar_forma(runs: Iterable[tuple[Mapping[str, Any], int | None]]) -> FormaAgregada | None` — A forma somada dos Run, cada um com as suas leituras fora do alvo; None quando nenhum traz forma.
-- `formatar_forma(forma: FormaAgregada) -> str` — A linha da forma do contexto, cada trecho só quando o dado existe.
-- `runs_mais_caros(runs: Iterable[Mapping[str, Any]], quantos: int) -> tuple[RunCaro, ...]` — Os Run de maior custo em tokens, do mais caro ao mais barato; os sem token ficam de fora.
-- `formatar_run_caro(run: RunCaro) -> str` — O Run caro numa frase: agente, tokens, duração, turnos e contexto médio.
-- `leituras_fora_do_run(propriedades: Mapping[str, Any], view: GrafoView) -> int | None` — Quantos caminhos lidos pelo Run caem fora do alvo das Tasks que ele assumiu; None sem Task ou sem alvo.
-- `caminhos_lidos(propriedades: Mapping[str, Any]) -> tuple[str, ...]` — Os caminhos lidos pelas ferramentas de leitura e pelo shell, sem repetição.
-- `alvos_das_tarefas(view: GrafoView, ids_tarefas: Iterable[str]) -> tuple[str, ...]` — Os `arquivos_alvo` das Tasks e o `arquivo` das Evidence derivadas delas; vazio quando nenhuma existe.
-- `contar_fora_do_alvo(caminhos: Iterable[str], alvos: Iterable[str]) -> int | None` — Quantos caminhos não casam com alvo nenhum; None quando não há alvo contra o qual medir.
-- `casa_com_alvo(caminho: str, alvo: str) -> bool` — O caminho lido é o alvo, termina nele, é o sufixo dele ou está dentro da pasta que ele nomeia.
-- `normalizar_caminho_lido(caminho: str) -> str` — Barra normal, sem `./` na frente nem barra no fim, em minúsculas: a forma em que dois caminhos se comparam.
-- `tokens_do_run(propriedades: Mapping[str, Any]) -> int` — A soma das quatro categorias de token; zero quando o Run não traz nenhuma.
-
 ## `avaliacao/gerar_corpus_escopo.py`
 
 Gera o corpus anonimizado de escopo a partir de um banco real, só em leitura.
@@ -571,45 +526,6 @@ Medição de tokens por tarefa, com e sem o recorte do grafo.
 *serviço* — Executa a medição das dez tarefas gravadas sobre um cenário montado.
 
 - `medir_todas() -> tuple[MedicaoDaTarefa, ...]` — Mede cada tarefa do corpus contra o mesmo cenário gravado.
-
-## `avaliacao/orquestracao.py`
-
-Medição da orquestração: o mesmo conjunto de tarefas sob configurações diferentes de modelo.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `SEM_CONFIGURACAO` | `str` | `'sem configuracao'` |
-| `SEM_MODELO` | `str` | `'sem modelo'` |
-| `AGENTE_ORQUESTRADOR` | `str` | `'orquestrador'` |
-| `CAMPOS_DE_TOKENS` | `tuple[str, ...]` | `tuple(CHAVES_DE_USO.values())` |
-| `CAMPO_CACHE_LEITURA` | `str` | `CHAVES_DE_USO['cache_read_input_tokens']` |
-| `SEM_MOTIVO` | `str` | `'sem motivo'` |
-
-### `MedicaoDeGoal`
-
-*DTO imutável* — O que um Goal custou e rendeu sob a configuração com que foi orquestrado.
-
-**Campos:** `id_goal: str`, `rotulo: str`, `configuracao: str`, `tarefas: int`, `concluidas: int`, `concluidas_sem_retrabalho: int`, `com_retrabalho: int`, `correcoes: int`, `rejeicoes: int`, `aprovacoes: int`, `aceites_pelo_teto: int`, `modelos_por_tarefa: Mapping[str, int]`, `tarefas_leves: int`, `tokens_por_agente: Mapping[str, int]`, `tokens_cache_leitura: int`, `runs_sem_tokens_por_motivo: Mapping[str, int]`, `rodadas: tuple[Rodada, ...]`, `forma: FormaAgregada | None`, `runs_mais_caros: tuple[RunCaro, ...]`
-
-- `tokens() -> int` `[property]` — Todos os tokens atribuídos ao Goal, de todos os agentes.
-- `tokens_sem_cache_leitura() -> int` `[property]` — Os tokens sem a leitura de cache, que domina o total e custa bem menos que os outros.
-- `runs_sem_tokens() -> int` `[property]` — Quantos Run atribuídos ao Goal não trouxeram token nenhum, por qualquer motivo.
-- `segundos_de_rodada() -> float` `[property]` — A soma das durações conhecidas dos condutores, na parte que cabe ao Goal.
-- `pontos_de_cota_semanal() -> float | None` `[property]` — A soma das variações conhecidas da cota semanal, na parte do Goal; None sem nenhuma conhecida.
-
-### `MedidorDeOrquestracao`
-
-*serviço* — Consulta pura sobre a projeção: nada é escrito, e o mesmo grafo dá sempre o mesmo número.
-
-- `medir(ids_goals: Iterable[str]) -> tuple[MedicaoDeGoal, ...]` — Uma medição por Goal pedido; sem pedido, todo Goal que tem tarefas decompostas.
-
-### `TrabalhoDoGoal`
-
-*DTO imutável* — Os nós que pertencem ao Goal: tarefas, artefatos, vereditos e as sessões que os produziram.
-
-**Campos:** `tarefas: tuple[NoGrafo, ...]`, `artefatos: frozenset[str]`, `vereditos: tuple[NoGrafo, ...]`, `sessoes: frozenset[str]`
-
-- `ids_tarefas() -> frozenset[str]` `[property]` — Os ids das tarefas do Goal, correções incluídas.
 
 ## `avaliacao/recorte_do_log.py`
 
@@ -697,33 +613,6 @@ O relatório de `graphow escopo-medir`: as tabelas A a E da regressão do escopo
 
 - `formatar_relatorio(medicao: MedicaoDeEscopo, rotulos: Mapping[str, str] | None) -> tuple[str, ...]` — O relatório inteiro: método, tabelas A a D por Goal e o cenário E.
 
-## `avaliacao/relatorio_orquestracao.py`
-
-O relatório de `graphow orquestracao-medir`: um bloco por Goal e a comparação por configuração.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `SEM_GOALS` | `str` | `'Nenhum Goal com tarefas decompostas: nada a medir.'` |
-
-### Funções do módulo
-
-- `formatar_relatorio(medicoes: Sequence[MedicaoDeGoal]) -> tuple[str, ...]` — As linhas do relatório: cada Goal medido e, no fim, a soma por configuração.
-
-## `avaliacao/relatorio_rodadas.py`
-
-As linhas de `orquestracao-medir --por-rodada`: onde, dentro de um Goal, o tempo e a cota foram gastos.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `SEM_RODADAS` | `str` | `' rodadas: nenhum Run do condutor atribuido'` |
-| `DESCONHECIDO` | `str` | `'?'` |
-| `NOTA_DAS_RODADAS` | `tuple[str, ...]` | `('Rodadas: a janela vai do inicio ao fim do Run do condutor, e tokens s…` |
-
-### Funções do módulo
-
-- `linhas_das_rodadas(medicao: MedicaoDeGoal) -> tuple[str, ...]` — Uma linha por rodada do Goal, R1 a Rn, depois do bloco dele.
-- `nota_das_rodadas(medicoes: Sequence[MedicaoDeGoal]) -> tuple[str, ...]` — A explicação das colunas, uma vez no fim; some quando nenhum Goal teve rodada.
-
 ## `avaliacao/retomada.py`
 
 Braço de retomada: quanto custa recuperar decisões e achados de uma sessão encerrada.
@@ -748,53 +637,6 @@ Braço de retomada: quanto custa recuperar decisões e achados de uma sessão en
 *serviço* — Compara a abertura da vista da sessão encerrada com a leitura nó a nó.
 
 - `medir(id_sessao: str, orcamento: int) -> MedicaoDeRetomada` — Mede os dois braços sobre a mesma projeção.
-
-## `avaliacao/rodadas.py`
-
-As rodadas de um Goal: cada Run do condutor, com quanto durou e quanto da cota gastou.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `AGENTE_CONDUTOR` | `str` | `'graphow-condutor'` |
-
-### `MarcasNoTempo`
-
-*DTO imutável* — Quando cada coisa do Goal aconteceu, para contar o que cai na janela de cada rodada.
-
-**Campos:** `conclusoes: tuple[datetime, ...]`, `aprovacoes: tuple[datetime, ...]`, `rejeicoes: tuple[datetime, ...]`, `runs: tuple[RunNoTempo, ...]`
-
-### `NaJanela`
-
-*DTO imutável* — O que aconteceu no Goal entre o início e o fim da rodada.
-
-**Campos:** `concluidas: int`, `aprovados: int`, `rejeitados: int`, `tokens: int`, `tokens_sem_cache_leitura: int`
-
-### `Rodada`
-
-*DTO imutável* — Um Run do condutor situado no tempo, com a parte dele que cabe ao Goal.
-
-**Campos:** `id_run: str`, `id_sessao: str`, `inicio: datetime | None`, `fim: datetime | None`, `duracao_s: int | None`, `divisor: int`, `cota: VariacaoDeCota`, `na_janela: NaJanela | None`
-
-### `RunNoTempo`
-
-*DTO imutável* — Um Run do Goal pelo instante em que começou, com os tokens da parte do Goal.
-
-**Campos:** `inicio: datetime`, `tokens: int`, `tokens_sem_cache_leitura: int`
-
-### `VariacaoDeCota`
-
-*DTO imutável* — Os pontos percentuais que a rodada gastou de cada janela; None quando não se sabe.
-
-**Campos:** `cinco_horas: float | None`, `semanal: float | None`
-
-### Funções do módulo
-
-- `situar(rodadas: Iterable[Rodada], marcas: MarcasNoTempo) -> tuple[Rodada, ...]` — Cada rodada com o que caiu na janela dela; a que não tem início e fim fica sem janela.
-- `ultimo_toque(no: NoGrafo) -> datetime | None` — O último toque do nó no log, ou o nascimento se ninguém o tocou depois.
-- `nascimento(no: NoGrafo) -> datetime | None` — Quando o log registrou o nó.
-- `eh_condutor(run: NoGrafo) -> bool` — O Run é de uma rodada: o subagente que terminou era o condutor.
-- `eh_run_da_sessao(run: NoGrafo) -> bool` — O Run é da sessão, não de um subagente: é nele que a cota da parada fica.
-- `montar_rodadas(condutores: Sequence[tuple[NoGrafo, int]], raizes: Mapping[str, NoGrafo]) -> tuple[Rodada, ...]` — As rodadas em ordem de início, as sem início no fim, cada uma com a variação de cota.
 
 ## `avaliacao/tarefas_gravadas.py`
 
@@ -832,34 +674,4 @@ Corpus de dez tarefas gravadas, com o grafo que as cerca.
 ### Funções do módulo
 
 - `montar_cenario_gravado() -> WriteKernel` — Reconstrói o grafo das dez tarefas sempre da mesma forma, do zero.
-
-## `avaliacao/transcricoes.py`
-
-`graphow transcricao-medir`: a forma do contexto lida direto das transcrições, sem passar pelo banco.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `EXTENSAO_DE_TRANSCRICAO` | `str` | `'.jsonl'` |
-| `SUFIXO_DOS_METADADOS` | `str` | `'.meta.json'` |
-| `CAMPO_TIPO_DO_AGENTE` | `str` | `'agentType'` |
-| `PASTA_DE_SUBAGENTES` | `str` | `'subagents'` |
-| `CARACTERES_DA_SESSAO` | `int` | `8` |
-| `TOP_PADRAO` | `int` | `20` |
-| `SEM_TRANSCRICOES` | `str` | `'Nenhuma transcricao legivel: nada a medir.'` |
-| `CAMPO_CACHE_LEITURA` | `str` | `CHAVES_DE_USO['cache_read_input_tokens']` |
-
-### `MedicaoDeTranscricao`
-
-*DTO imutável* — Uma transcrição medida: de onde veio, quem a escreveu, as propriedades que viraria no Run e as leituras fora do alvo.
-
-**Campos:** `rotulo: str`, `agente: str`, `propriedades: Mapping[str, Any]`, `leituras_fora_do_alvo: int | None`
-
-- `tokens() -> int` `[property]` — O custo em tokens, as quatro categorias somadas.
-
-### Funções do módulo
-
-- `coletar_transcricoes(entradas: Iterable[Path]) -> tuple[tuple[Path, str], ...]` — Cada transcrição com o rótulo que o relatório mostra; a pasta é varrida por inteiro.
-- `medir_transcricoes(transcricoes: Iterable[tuple[Path, str]], view: GrafoView | None) -> tuple[MedicaoDeTranscricao, ...]` — A medição de cada transcrição legível, da mais cara à mais barata.
-- `formatar_transcricoes(medicoes: tuple[MedicaoDeTranscricao, ...], top: int) -> tuple[str, ...]` — As `top` transcrições mais caras, uma por linha, e o agregado de todas.
-- `vista_somente_leitura(caminho: Path | None) -> Iterator[GrafoView | None]` — A vista do ramo principal sobre uma cópia em memória do banco; None quando o banco não existe.
 

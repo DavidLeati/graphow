@@ -39,7 +39,6 @@ FERRAMENTAS_DE_LEITURA_DA_SESSAO: tuple[str, ...] = (
     "minhas_questoes",
     "aguardar_resposta",
 )
-COMANDOS_DE_MEDICAO: tuple[str, ...] = ("orquestracao-medir", "transcricao-medir")
 # As permissões dos servidores MCP por papel dos subagentes que saíram: a mescla as remove.
 PERMISSOES_OBSOLETAS: tuple[str, ...] = (
     "mcp__graphow-condutor",
@@ -80,10 +79,8 @@ class ConfiguracaoDoAmbiente:
         }
 
     def permissoes(self) -> tuple[str, ...]:
-        """O que a sessão do humano usa sem parar em pedido de permissão: ler o grafo e medir."""
-        leitura = tuple(f"mcp__{NOME_DO_SERVIDOR_DA_SESSAO}__{nome}" for nome in FERRAMENTAS_DE_LEITURA_DA_SESSAO)
-        medicao = tuple(f"Bash({NOME_DO_EXECUTAVEL} {comando} *)" for comando in COMANDOS_DE_MEDICAO)
-        return leitura + medicao
+        """O que a sessão do humano usa sem parar em pedido de permissão: ler o grafo."""
+        return tuple(f"mcp__{NOME_DO_SERVIDOR_DA_SESSAO}__{nome}" for nome in FERRAMENTAS_DE_LEITURA_DA_SESSAO)
 
     def bloco_do_settings(self) -> dict[str, object]:
         """O trecho do settings.json que liga hooks e permissões."""

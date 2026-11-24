@@ -472,12 +472,6 @@ graphow harness --fase fim --sessao sess-01 --resumo "3 tarefas concluidas"
 # O fim de um subagente (o hook SubagentStop antigo, que o setup não instala mais): um Run com os tokens e o modelo
 graphow harness --fase subagente --entrada-hook
 
-# Comparar Goals orquestrados sob configurações de modelo: retrabalho, rejeições na revisão e tokens
-graphow orquestracao-medir --goal goal-padrao --goal goal-tudo-opus
-
-# O mesmo, com uma linha por rodada do condutor da orquestração antiga: minutos, o que fechou, tokens e cota
-graphow orquestracao-medir --goal goal-padrao --por-rodada
-
 # Medir o tamanho da vista contra o despejo da sessão sobre o corpus gravado
 graphow avaliar
 

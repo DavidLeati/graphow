@@ -10,12 +10,12 @@ Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Exis
 
 ## Inventário
 
-13 módulos · 1749 linhas · 38 classes
+13 módulos · 1746 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`documentacao/__init__.py`](#documentacaoinit) | 58 | Geração do catálogo de documentação a partir do próprio código-fonte. |
-| [`documentacao/ambiente.py`](#documentacaoambiente) | 97 | Configuração do Claude Code para o graphow: hooks, permissões e servidor da sessão. |
+| [`documentacao/ambiente.py`](#documentacaoambiente) | 94 | Configuração do Claude Code para o graphow: hooks, permissões e servidor da sessão. |
 | [`documentacao/extrator.py`](#documentacaoextrator) | 155 | Extração do catálogo de código a partir da árvore sintática dos módulos. |
 | [`documentacao/instalacao_ambiente.py`](#documentacaoinstalacaoambiente) | 127 | Instalação das skills do graphow no diretório do Claude Code, e a limpeza do que ficou obsoleto. |
 | [`documentacao/leitura_fonte.py`](#documentacaoleiturafonte) | 89 | Acesso ao código-fonte do repositório, atrás de interface injetável. |
@@ -52,7 +52,6 @@ Configuração do Claude Code para o graphow: hooks, permissões e servidor da s
 | `FASES_DOS_HOOKS` | `tuple[tuple[str, str], ...]` | `(('SessionStart', 'inicio'), ('SessionEnd', 'fim'))` |
 | `EVENTOS_DE_HOOK_OBSOLETOS` | `tuple[str, ...]` | `('SubagentStop',)` |
 | `FERRAMENTAS_DE_LEITURA_DA_SESSAO` | `tuple[str, ...]` | `('ler_vista', 'expandir_no', 'buscar', 'proximas_tarefas', 'minhas_ques…` |
-| `COMANDOS_DE_MEDICAO` | `tuple[str, ...]` | `('orquestracao-medir', 'transcricao-medir')` |
 | `PERMISSOES_OBSOLETAS` | `tuple[str, ...]` | `('mcp__graphow-condutor', 'mcp__graphow-executor', 'mcp__graphow-reviso…` |
 
 ### `ConfiguracaoDoAmbiente`
@@ -63,7 +62,7 @@ Configuração do Claude Code para o graphow: hooks, permissões e servidor da s
 
 - `hooks() -> dict[str, list[dict[str, object]]]` — Os hooks do harness, no formato do bloco `hooks` do settings.json.
 - `hook(fase: str) -> dict[str, object]` — Um hook de comando com argumentos em lista, sem shell no meio para citar caminho.
-- `permissoes() -> tuple[str, ...]` — O que a sessão do humano usa sem parar em pedido de permissão: ler o grafo e medir.
+- `permissoes() -> tuple[str, ...]` — O que a sessão do humano usa sem parar em pedido de permissão: ler o grafo.
 - `bloco_do_settings() -> dict[str, object]` — O trecho do settings.json que liga hooks e permissões.
 - `comando_do_servidor_da_sessao() -> str` — O `claude mcp add` que registra, uma vez por usuário, o servidor da sessão principal.
 

@@ -291,7 +291,7 @@ def _resultado(id_chamada: str, conteudo: object) -> str:
     return json.dumps({"type": "user", "message": {"role": "user", "content": [bloco]}})
 
 
-def test_forma_do_contexto_conta_cada_mensagem_e_cada_resposta_uma_vez_nominal(tmp_path: Path) -> None:
+def test_metricas_de_contexto_contam_cada_mensagem_e_cada_resposta_uma_vez_nominal(tmp_path: Path) -> None:
     """Contexto por turno, saídas grandes, pausa longa e caminhos lidos, sem dobrar a mensagem repetida por bloco."""
     uso_1 = {"input_tokens": 10, "output_tokens": 5, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 90}
     uso_2 = {"input_tokens": 2, "output_tokens": 1, "cache_read_input_tokens": 398}

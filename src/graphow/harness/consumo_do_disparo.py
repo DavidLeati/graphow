@@ -12,8 +12,7 @@ o arquivo ou a leitura: cada causa pede um conserto diferente.
 A cota do plano entra pelo mesmo caminho. Na orquestração por LLM, que saiu na
 fase 1, a raiz a escrevia no despacho do condutor, e o Run dele gravava a do
 início da rodada; ela a escrevia de novo ao parar o laço, e o Run da sessão
-gravava a do fim. A leitura segue para quem escrever a linha, e para o log
-antigo que `orquestracao-medir` ainda mede.
+gravava a do fim. A leitura segue para quem escrever a linha.
 """
 
 from pathlib import Path

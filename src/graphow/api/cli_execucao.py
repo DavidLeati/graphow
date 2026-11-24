@@ -96,7 +96,6 @@ class ExecutorLinhaDeComando:
             "docs-gerar": self._executar_docs_gerar,
             "avaliar": self._executar_avaliar,
             "escopo-medir": self._executar_escopo_medir,
-            "transcricao-medir": self._executar_transcricao_medir,
             "skill-instalar": self._executar_skill_instalar,
             "setup": lambda contexto: executar_setup(contexto.argumentos, contexto.console, RAIZ_PROJETO),
             "bancada": lambda contexto: executar_bancada(contexto.argumentos, contexto.console),
@@ -180,27 +179,6 @@ class ExecutorLinhaDeComando:
         caminho = contexto.argumentos.corpus
         corpus = carregar_corpus(Path(caminho).expanduser() if caminho else None)
         for linha in formatar_relatorio(medir_escopo(corpus)):
-            contexto.console.escrever_linha(linha)
-        return CODIGO_SUCESSO
-
-    def _executar_transcricao_medir(self, contexto: ContextoExecucao) -> int:
-        """Mede as transcricoes em disco; o banco, se existir, so e lido numa copia em memoria.
-
-        Fica entre os comandos sem banco porque abrir o repositorio de eventos
-        acerta pragma e esquema no arquivo, e esta medicao nao escreve nada.
-        """
-        from graphow.avaliacao.transcricoes import (
-            coletar_transcricoes,
-            formatar_transcricoes,
-            medir_transcricoes,
-            vista_somente_leitura,
-        )
-
-        argumentos = contexto.argumentos
-        transcricoes = coletar_transcricoes(Path(caminho).expanduser() for caminho in argumentos.caminhos)
-        with vista_somente_leitura(contexto.localizacao_banco.caminho) as view:
-            medicoes = medir_transcricoes(transcricoes, view)
-        for linha in formatar_transcricoes(medicoes, argumentos.top):
             contexto.console.escrever_linha(linha)
         return CODIGO_SUCESSO
 

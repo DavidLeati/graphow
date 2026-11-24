@@ -97,3 +97,10 @@ def test_harness_recusa_duas_origens_ao_mesmo_tempo_edge_case() -> None:
         construir_parser().parse_args(
             ["harness", "--fase", "inicio", "--sessao", "s1", "--entrada-hook"]
         )
+
+
+@pytest.mark.parametrize(("prefixo", "extras"), [("orquestracao", ()), ("transcricao", ("caminho.jsonl",))])
+def test_subcomandos_de_medicao_antigos_sao_recusados_edge_case(prefixo: str, extras: tuple[str, ...]) -> None:
+    """Caso de borda: os comandos da orquestração anterior saíram e o parser os recusa."""
+    with pytest.raises(SystemExit):
+        construir_parser().parse_args([f"{prefixo}-medir", *extras])
