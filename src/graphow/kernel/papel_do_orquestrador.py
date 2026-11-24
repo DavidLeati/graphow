@@ -17,9 +17,7 @@ outro Goal, e não cria aresta que o laço não usa. O Goal precisa ser conduzid
 (ter a configuração do laço), ou nascer ou ser adotado no próprio lote: adotar
 o Goal do gerente é gravar nele a spec e essa configuração. Dentro do alcance,
 ele edita só os nós que criou e o Goal que conduz; a Decision e a Constraint
-do humano, o Setor e o Projeto dele ficam como estão. É por o lote estar preso
-ao Goal conduzido que a isenção do escopo governado (kernel/invariant_gate.py)
-vale só para esse Goal.
+do humano, o Setor e o Projeto dele ficam como estão.
 
 Os critérios e as decisões do Goal (o que escopa ou orienta o Goal) entram no
 alcance por uma porta estreita, mesmo quando o gerente os gravou: o achado da
@@ -30,12 +28,11 @@ checagem); o código, o texto e o tipo de verificação continuam do humano.
 
 Ficam com o humano as reservas que o laço nunca precisa, e o contrato as recusa
 explicitamente: a `Governanca` e a política ou a autonomia do Projeto, o
-alcance de um Aprendizado (promover), o plano aprovado e as respostas de desvio
-do Goal (`aprovar_plano` e `responder_desvio`), a aprovação do plano do próprio
-orquestrador (`aprovacao_do_plano`, o portão do humano), e encerrar uma Question, que é
-responder ao que o executor perguntou. O orquestrador também não remove nada:
-o livro-razão dele só cresce. Nenhum servidor MCP abre sessão com este papel
-(mcp/identidade_sessao.py), e é por isso que ele pode ser largo.
+alcance de um Aprendizado (promover), a aprovação do plano do próprio
+orquestrador (`aprovacao_do_plano`, o portão do humano), e encerrar uma
+Question, que é responder ao que o executor perguntou. O orquestrador também
+não remove nada: o livro-razão dele só cresce. Nenhum servidor MCP abre sessão
+com este papel (mcp/identidade_sessao.py), e é por isso que ele pode ser largo.
 """
 
 from collections import defaultdict
@@ -44,7 +41,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from graphow.core.aceite import PROPRIEDADES_DERIVADAS_DO_CRITERIO
-from graphow.core.escopo import CAMPO_PLANOS, CAMPO_RESPOSTAS_DE_DESVIO
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado, NoGrafo
 from graphow.core.types import PapelAutor, StatusQuestion, TipoAresta, TipoNo
@@ -86,7 +82,7 @@ TIPOS_CRIADOS_PELO_ORQUESTRADOR: frozenset[TipoNo] = frozenset(
 # O que cada tipo guarda que só o humano escreve, nem na criação nem depois.
 PROPRIEDADES_RESERVADAS_POR_TIPO: Mapping[TipoNo, frozenset[str]] = {
     TipoNo.PROJETO: PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO,
-    TipoNo.GOAL: frozenset({CAMPO_PLANOS, CAMPO_RESPOSTAS_DE_DESVIO, CAMPO_APROVACAO_DO_PLANO}),
+    TipoNo.GOAL: frozenset({CAMPO_APROVACAO_DO_PLANO}),
     TipoNo.APRENDIZADO: PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO,
 }
 

@@ -3,7 +3,6 @@
 import pytest
 
 from graphow.core.composicao_governanca import compor_mais_restritiva
-from graphow.core.falhas import CATEGORIA_POR_MODO, CategoriaFalhaMAST, ModoFalhaMAST
 from graphow.core.governanca import (
     GESTOS_INTEIROS,
     GESTOS_POR_PAPEL,
@@ -143,13 +142,3 @@ def test_composicao_do_responder_desvio_mantem_o_humano_edge_case() -> None:
     composta = compor_mais_restritiva({"a": entregue, "b": MAXIMA})
     assert composta.valor(Gesto.RESPONDER_DESVIO) == "humano"
     assert composta.origem(Gesto.RESPONDER_DESVIO) == "projeto:b"
-
-
-def test_falhas_do_escopo_tem_nome_estavel_e_categoria_nominal() -> None:
-    """As três recusas do escopo governado têm modo MAST e categoria declarados."""
-    assert ModoFalhaMAST.LIGACAO_DE_ESCOPO_AUSENTE.value == "ligacao_de_escopo_ausente"
-    assert ModoFalhaMAST.PLANO_NAO_APROVADO.value == "plano_nao_aprovado"
-    assert ModoFalhaMAST.ORCAMENTO_DE_ESCOPO_ESGOTADO.value == "orcamento_de_escopo_esgotado"
-    assert CATEGORIA_POR_MODO[ModoFalhaMAST.LIGACAO_DE_ESCOPO_AUSENTE] == CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA
-    assert CATEGORIA_POR_MODO[ModoFalhaMAST.PLANO_NAO_APROVADO] == CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA
-    assert CATEGORIA_POR_MODO[ModoFalhaMAST.ORCAMENTO_DE_ESCOPO_ESGOTADO] == CategoriaFalhaMAST.DESIGN_DO_SISTEMA

@@ -12,7 +12,6 @@ from dataclasses import dataclass
 
 from graphow.core.governanca import PROPRIEDADE_GOVERNANCA_DO_PROJETO, Gesto
 from graphow.core.types import PapelAutor, StatusQuestion, StatusSessao, StatusTask, TipoAresta, TipoNo
-from graphow.kernel.pares_de_escopo import PARES_DE_DERIVA_DO_VEREDITO_DE_ESCOPO
 
 # O Governanca guarda a política que decide o que os agentes podem fazer: um
 # agente que a escrevesse desligaria todos os portões. Só o humano a cria,
@@ -172,14 +171,6 @@ DONOS_POR_TIPO_DE_ARESTA: Mapping[TipoAresta, DonosDeAresta] = {
     # tarefa a decisão que a governa, ou pendurar a sua no Goal inteiro. O
     # executor devolve a decisão que tomou; o planejador julga se ela governa.
     TipoAresta.ORIENTA: DonosDeAresta(adicao=HUMANO_E_PLANEJADOR, remocao=HUMANO_E_PLANEJADOR),
-    # As arestas do escopo governado dizem de onde o trabalho veio. O planejador
-    # as cria ao decompor, e o executor, que só devolve o que fez, não as cria:
-    # senão ligaria a própria Task a um critério para fugir do plano. Retirar o
-    # vínculo desfaz a prova de origem, então é só do humano.
-    TipoAresta.MOTIVADA_POR: DonosDeAresta(adicao=HUMANO_E_PLANEJADOR, remocao=SO_HUMANO),
-    TipoAresta.ACOMPANHA: DonosDeAresta(adicao=HUMANO_E_PLANEJADOR, remocao=SO_HUMANO),
-    TipoAresta.INTEGRA: DonosDeAresta(adicao=HUMANO_E_PLANEJADOR, remocao=SO_HUMANO),
-    TipoAresta.DESFAZ: DonosDeAresta(adicao=HUMANO_E_PLANEJADOR, remocao=SO_HUMANO),
     # Dizer que critério ou decisão um achado fere é o que o torna bloqueante:
     # é do humano e do orquestrador, que tem contrato próprio, e de agente nenhum.
     TipoAresta.FERE: DonosDeAresta(adicao=SO_HUMANO, remocao=SO_HUMANO),
@@ -218,20 +209,10 @@ def gesto_da_aresta(
 # `substitui`. O substituído só sai da vista quando o humano promove o novo
 # (context/memoria.py): substituir é propor, promover é aceitar. Remover a
 # substituição segue com humano e planejador, como nas outras.
-#
-# O veredito de escopo deriva de uma raiz que pode ser Decision, Evidence ou
-# Question (Evidence -> Task já é de quem trabalha). Esses três pares são só do
-# humano e do revisor, que julga: o executor que se desse o veredito de escopo
-# tiraria a raiz da lista de pendências do placar.
-HUMANO_E_REVISOR: frozenset[PapelAutor] = SO_HUMANO | {PapelAutor.REVISOR}
 DONOS_POR_PAR_DE_ARESTA: Mapping[tuple[TipoAresta, TipoNo, TipoNo], DonosDeAresta] = {
     (TipoAresta.SUBSTITUI, TipoNo.APRENDIZADO, TipoNo.APRENDIZADO): DonosDeAresta(
         adicao=HUMANO_E_AGENTES, remocao=HUMANO_E_PLANEJADOR
     ),
-    **{
-        (TipoAresta.DERIVA_DE, origem, destino): DonosDeAresta(adicao=HUMANO_E_REVISOR, remocao=HUMANO_E_REVISOR)
-        for origem, destino in PARES_DE_DERIVA_DO_VEREDITO_DE_ESCOPO
-    },
 }
 
 

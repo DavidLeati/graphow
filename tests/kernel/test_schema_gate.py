@@ -250,3 +250,23 @@ def test_aresta_criada_duas_vezes_no_lote_e_recusada_edge_case() -> None:
     assert resultado.aprovado is False
     assert resultado.modo == ModoFalhaMAST.ELEMENTO_JA_EXISTENTE
     assert resultado.contexto_detalhado["id"] == "e9"
+
+
+def test_humano_criando_aresta_motivada_por_e_recusado_com_par_invalido_edge_case() -> None:
+    """T4e3.1: aresta motivada_por saiu das tabelas de escrita e passa a ser recusada com par_de_aresta_invalido."""
+    estado = GrafoEstado(
+        nos={
+            "t1": NoGrafo(id="t1", tipo=TipoNo.TASK, rotulo="Task"),
+            "d1": NoGrafo(id="d1", tipo=TipoNo.DECISION, rotulo="Decision"),
+        }
+    )
+    aresta = ItemPatch(
+        op=OperacaoPatch.ADD,
+        path="/arestas/mot-1",
+        value={"id": "mot-1", "origem_id": "t1", "destino_id": "d1", "tipo": TipoAresta.MOTIVADA_POR.value},
+    )
+
+    resultado = _validar_lote(aresta, estado)
+
+    assert resultado.aprovado is False
+    assert resultado.modo == ModoFalhaMAST.PAR_DE_ARESTA_INVALIDO

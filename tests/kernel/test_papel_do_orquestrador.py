@@ -130,28 +130,6 @@ def test_duvida_aberta_pausa_a_fatia_ate_o_humano_responder_nominal() -> None:
     assert _concluir_fatia(kernel, "f1").sucesso
 
 
-def test_regras_do_escopo_governado_nao_valem_para_o_goal_que_o_orquestrador_conduz_nominal() -> None:
-    """Num Goal conduzido com plano aprovado pelo escopo governado, a fatia do orquestrador entra sem ligação de escopo.
-
-    O plano do orquestrador é dele; a isenção é só do papel orquestrador, no
-    Goal que ele conduz: o humano que cria a mesma Task sem ligação segue
-    recusado pelo escopo.
-    """
-    kernel = _kernel_com_goal_e_fatias()
-    entrada = {"versao": 1, "seq": kernel.obter_view().versao_log, "aprovado_por": "humano-teste", "papel": "humano"}
-    aprovacao = ItemPatch(OperacaoPatch.REPLACE, "/nos/goal/propriedades/planos", [entrada])
-    assert _submeter(kernel, [aprovacao], PapelAutor.HUMANO).sucesso
-
-    do_orquestrador = _submeter(kernel, [*_produzido("c-1", TipoNo.TASK, {"status": "pendente"}), _aresta("goal", "c-1", TipoAresta.DECOMPOE)])
-    do_humano = _submeter(
-        kernel, [*_produzido("c-2", TipoNo.TASK, {"status": "pendente"}), _aresta("goal", "c-2", TipoAresta.DECOMPOE)], PapelAutor.HUMANO
-    )
-
-    assert do_orquestrador.sucesso, do_orquestrador.mensagem
-    assert not do_humano.sucesso
-    assert do_humano.modo_de_falha == ModoFalhaMAST.LIGACAO_DE_ESCOPO_AUSENTE.value
-
-
 @pytest.mark.parametrize(
     "operacoes",
     [
@@ -159,15 +137,13 @@ def test_regras_do_escopo_governado_nao_valem_para_o_goal_que_o_orquestrador_con
         _produzido("q-fechada", TipoNo.QUESTION, {"status": "respondida"}),
         [_propriedade("proj", "governanca", {"preset": "arbitragem_maxima"})],
         [_propriedade("proj", "nivel_autonomia", "ilimitado")],
-        [_propriedade("goal", "planos", [])],
-        [_propriedade("goal", "respostas_de_desvio", [])],
         [_propriedade("goal", "aprovacao_do_plano", {"papel": "humano", "por": "orquestrador"})],
         [ItemPatch(OperacaoPatch.REMOVE, "/nos/f2")],
         [ItemPatch(OperacaoPatch.REMOVE, "/arestas/depende_de-f2-f1")],
     ],
 )
 def test_reservas_do_humano_ficam_fora_do_contrato_edge_case(operacoes: list[ItemPatch]) -> None:
-    """Caso de borda: governança, memória, plano aprovado, resposta e remoção são do humano."""
+    """Caso de borda: governança, memória, aprovação do plano e remoção são do humano."""
     kernel = _kernel_com_goal_e_fatias()
 
     recibo = _submeter(kernel, operacoes)

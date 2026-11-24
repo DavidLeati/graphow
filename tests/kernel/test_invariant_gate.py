@@ -143,3 +143,40 @@ def test_aresta_que_nao_redefine_a_tarefa_segue_livre_nominal() -> None:
     )
 
     assert _validar_como_planejador(bloqueio, estado) is True
+
+
+def test_task_sob_goal_com_planos_sem_vinculo_e_aceita_nominal() -> None:
+    """T4e3.2: Task criada sob Goal com `planos` gravados, sem vinculo de escopo, e aceita."""
+    estado = GrafoEstado(
+        nos={
+            "sess-1": NoGrafo("sess-1", TipoNo.SESSAO, "Sessao 1"),
+            "goal-1": NoGrafo(
+                "goal-1",
+                TipoNo.GOAL,
+                "Goal 1",
+                propriedades={"planos": [{"versao": 1, "seq": 1, "aprovado_por": "david", "papel": "humano"}]},
+            ),
+        },
+        versao_log=5,
+    )
+    dados = DadosPropostaPatch(
+        autor="david",
+        papel=PapelAutor.HUMANO,
+        operacoes=[
+            ItemPatch(op=OperacaoPatch.ADD, path="/nos/t-nova", value={"id": "t-nova", "tipo": TipoNo.TASK.value}),
+            ItemPatch(
+                op=OperacaoPatch.ADD,
+                path="/arestas/p-t-nova",
+                value={"id": "p-t-nova", "origem_id": "sess-1", "destino_id": "t-nova", "tipo": TipoAresta.PRODUZ.value},
+            ),
+            ItemPatch(
+                op=OperacaoPatch.ADD,
+                path="/arestas/d-t-nova",
+                value={"id": "d-t-nova", "origem_id": "goal-1", "destino_id": "t-nova", "tipo": TipoAresta.DECOMPOE.value},
+            ),
+        ],
+    )
+
+    res = InvariantGate().validar(PropostaPatch.criar(dados), estado)
+
+    assert res.aprovado is True, f"{res.modo.value if res.modo else None}: {res.mensagem_erro}"

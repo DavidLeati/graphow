@@ -16,6 +16,7 @@ from graphow.core.types import PapelAutor, StatusQuestion, StatusTask, TipoArest
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.matriz_papeis import DONOS_POR_TIPO_DE_ARESTA, obter_donos_de_aresta
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.kernel.schema_gate import SchemaGate
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 
 PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (
@@ -204,8 +205,8 @@ def test_humano_encerra_a_duvida_e_a_tarefa_destrava_nominal() -> None:
 
 
 def test_todo_tipo_de_aresta_tem_dono_declarado() -> None:
-    """Nenhum tipo de aresta pode existir sem um papel responsável por criá-la."""
-    sem_dono = [tipo.value for tipo in TipoAresta if tipo not in DONOS_POR_TIPO_DE_ARESTA]
+    """Nenhuma aresta ativa no SchemaGate pode existir sem um papel responsável por criá-la."""
+    sem_dono = [tipo.value for tipo in SchemaGate.PARES_ARESTAS_PERMITIDOS if tipo not in DONOS_POR_TIPO_DE_ARESTA]
     assert not sem_dono, f"Tipos de aresta sem dono na matriz: {sem_dono}"
 
 

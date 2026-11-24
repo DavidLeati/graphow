@@ -11,8 +11,6 @@ from graphow.kernel.ancora_do_artifact import validar_ancora_do_artifact
 from graphow.kernel.estrutura_apos_lote import EstruturaAposLote
 from graphow.kernel.fechamento_do_goal import validar_fechamento_do_goal
 from graphow.kernel.livro_do_aceite import validar_livro_do_aceite
-from graphow.kernel.forma_do_escopo import validar_forma_do_escopo
-from graphow.kernel.ligacao_de_escopo import validar_escopo_das_tarefas
 from graphow.kernel.localizacao import EvidenciaNoLote, diagnosticar_localizacao, projetar_evidencias_do_lote
 from graphow.kernel.veredito_de_fechamento import tarefas_sem_veredito_aprovado
 from graphow.kernel.patch_models import (
@@ -24,18 +22,10 @@ from graphow.kernel.patch_models import (
 
 SEGMENTOS_DE_ELEMENTO_INTEIRO: int = 2
 PAPEIS_SEM_POSSE_DE_TAREFA: frozenset[PapelAutor] = frozenset({PapelAutor.HUMANO, PapelAutor.ORQUESTRADOR})
-# O plano do orquestrador é dele (propriedades próprias do Goal e das Tasks, e o
-# portão `--aprovar-plano`), e a ligação de escopo das Tasks, regra do escopo
-# governado que a fase 4 apaga, não se aplica às escritas dele. A isenção vale
-# só para o Goal que o lote conduz, porque o contrato do papel prende o lote a
-# esse Goal (kernel/papel_do_orquestrador.py); a forma das listas do escopo
-# (planos e respostas de desvio) vale para ele como para todos.
-PAPEIS_FORA_DO_ESCOPO_GOVERNADO: frozenset[PapelAutor] = frozenset({PapelAutor.ORQUESTRADOR})
 
 # Arestas que mudam o que uma Task é: do que depende, de onde vem, o que a
-# governa, o que a restringe, o que ela substitui e, no escopo governado, o que
-# a motivou, acompanha, integra ou desfaz. Numa Task travada, só o dono do lock
-# as cria ou remove.
+# governa, o que a restringe ou o que ela substitui. Numa Task travada, só o
+# dono do lock as cria ou remove.
 ARESTAS_QUE_REDEFINEM_A_TAREFA: frozenset[TipoAresta] = frozenset(
     {
         TipoAresta.DEPENDE_DE,
@@ -43,10 +33,6 @@ ARESTAS_QUE_REDEFINEM_A_TAREFA: frozenset[TipoAresta] = frozenset(
         TipoAresta.ORIENTA,
         TipoAresta.ESCOPA,
         TipoAresta.SUBSTITUI,
-        TipoAresta.MOTIVADA_POR,
-        TipoAresta.ACOMPANHA,
-        TipoAresta.INTEGRA,
-        TipoAresta.DESFAZ,
     }
 )
 
@@ -82,9 +68,6 @@ class InvariantGate:
             lambda: validar_fechamento_do_goal(proposta, estrutura),
             lambda: validar_ancora_da_evidencia(proposta, estado),
         )
-        verificacoes += (lambda: validar_forma_do_escopo(proposta, estado),)
-        if proposta.papel not in PAPEIS_FORA_DO_ESCOPO_GOVERNADO:
-            verificacoes += (lambda: validar_escopo_das_tarefas(proposta, estrutura),)
         for verificar in verificacoes:
             resultado = verificar()
             if not resultado.aprovado:
