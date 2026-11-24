@@ -1,0 +1,198 @@
+{
+  "arestas_por_tipo": {
+    "bloqueia": 36,
+    "contem": 301,
+    "contradiz": 13,
+    "decompoe": 203,
+    "depende_de": 163,
+    "deriva_de": 3402,
+    "escopa": 40,
+    "justifica": 1302,
+    "motivada_por": 94,
+    "ocorreu_em": 2271,
+    "orienta": 892,
+    "produz": 5880,
+    "substitui": 9,
+    "vale_para": 52
+  },
+  "eventos_por_origem_recorte": {
+    "comportamento": 606,
+    "harness": 19004,
+    "humano": 3003
+  },
+  "eventos_por_papel_recorte": {
+    "arbitro": 531,
+    "executor": 7438,
+    "humano": 3003,
+    "planejador": 4037,
+    "revisor": 2011,
+    "sistema": 5593
+  },
+  "eventos_por_tipo_recorte": {
+    "aresta_criada": 10865,
+    "aresta_removida": 5,
+    "execucao_concluida": 3150,
+    "execucao_solicitada": 821,
+    "no_atualizado": 2756,
+    "no_criado": 4417,
+    "no_removido": 599
+  },
+  "eventos_por_versao_ontologia_recorte": {
+    "0": 165,
+    "1.0.0": 899,
+    "1.2.0": 9318,
+    "1.3.0": 1580,
+    "1.4.0": 2834,
+    "1.5.0": 3052,
+    "1.6.0": 951,
+    "1.7.0": 3814
+  },
+  "goals": [
+    {
+      "id": "goal-028a18",
+      "status": "concluido",
+      "tarefas_por_status": {
+        "concluido": 25
+      }
+    },
+    {
+      "id": "goal-082e51",
+      "status": "concluido",
+      "tarefas_por_status": {
+        "concluido": 8
+      }
+    },
+    {
+      "id": "goal-3e94e8",
+      "status": null,
+      "tarefas_por_status": {
+        "concluido": 96,
+        "em_andamento": 1,
+        "pendente": 3
+      }
+    },
+    {
+      "id": "goal-4d0c4b",
+      "status": "concluido",
+      "tarefas_por_status": {
+        "concluido": 7
+      }
+    },
+    {
+      "id": "goal-7414f9",
+      "status": null,
+      "tarefas_por_status": {
+        "concluido": 14
+      }
+    },
+    {
+      "id": "goal-a54cf5",
+      "status": "concluido",
+      "tarefas_por_status": {
+        "concluido": 35
+      }
+    },
+    {
+      "id": "goal-d1471b",
+      "status": "concluido",
+      "tarefas_por_status": {
+        "concluido": 5
+      }
+    },
+    {
+      "id": "goal-f5e730",
+      "status": null,
+      "tarefas_por_status": {
+        "concluido": 9
+      }
+    }
+  ],
+  "nos_por_papel": {
+    "": 2271,
+    "arbitro": 108,
+    "executor": 1524,
+    "humano": 437,
+    "planejador": 981,
+    "revisor": 563,
+    "sistema": 340
+  },
+  "nos_por_tipo": {
+    "Aprendizado": 411,
+    "Artifact": 205,
+    "Constraint": 35,
+    "Decision": 496,
+    "Evidence": 1917,
+    "Goal": 8,
+    "Governanca": 1,
+    "Note": 258,
+    "Projeto": 44,
+    "Question": 40,
+    "Run": 2271,
+    "Sessao": 256,
+    "Setor": 45,
+    "Task": 237
+  },
+  "origens_evento_presentes": [
+    "comportamento",
+    "harness",
+    "humano"
+  ],
+  "papeis_autor_presentes": [
+    "arbitro",
+    "executor",
+    "humano",
+    "planejador",
+    "revisor",
+    "sistema"
+  ],
+  "ramo_id": "main",
+  "runs_amostrados": false,
+  "runs_no_recorte": 2438,
+  "runs_total": 2438,
+  "tipos_aresta_presentes": [
+    "bloqueia",
+    "contem",
+    "contradiz",
+    "decompoe",
+    "depende_de",
+    "deriva_de",
+    "escopa",
+    "justifica",
+    "motivada_por",
+    "ocorreu_em",
+    "orienta",
+    "produz",
+    "substitui",
+    "vale_para"
+  ],
+  "tipos_no_presentes": [
+    "Aprendizado",
+    "Artifact",
+    "Constraint",
+    "Decision",
+    "Evidence",
+    "Goal",
+    "Governanca",
+    "Note",
+    "Projeto",
+    "Question",
+    "Run",
+    "Sessao",
+    "Setor",
+    "Task"
+  ],
+  "total_arestas": 14658,
+  "total_eventos_origem": 53464,
+  "total_eventos_recorte": 22613,
+  "total_nos": 6224,
+  "versoes_ontologia_presentes": [
+    "0",
+    "1.0.0",
+    "1.2.0",
+    "1.3.0",
+    "1.4.0",
+    "1.5.0",
+    "1.6.0",
+    "1.7.0"
+  ]
+}
