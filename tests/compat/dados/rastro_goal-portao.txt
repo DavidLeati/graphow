@@ -1,0 +1,11 @@
+Rastro do Goal goal-portao: Subtracao de dois numeros [aberto]
+C1: subtrair(5, 3) devolve 2
+  Testes (aceite em 7c5b7c005516): aceite/aceite_c1.py::test_c1_subtrair `python aceite/aceite_c1.py`
+  Fatias: F1 em - (pendente)
+  Verificacao: nenhuma o julgou
+  Achados: nenhum
+C2: o README explica como usar subtrair
+  Testes (aceite em 7c5b7c005516): checagem: abrir o README.md e achar um exemplo
+  Fatias: F2 em - (pendente)
+  Verificacao: nenhuma o julgou
+  Achados: nenhum

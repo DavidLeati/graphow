@@ -1,0 +1,12 @@
+Goal goal-calc: Calculadora [aberto]
+Modo supervisionado | base main | branch graphow/calc
+Area: /marcador/areas/calc
+Plano: aprovado, 2 fatia(s), suite `python verificar.py`
+Aceite: commit 593824de36c0, `python aceite/aceite_c1.py`
+Criterios: C1 pendente, C2 pendente
+Marco M1 (final): fatias F1, F2; sem verificacao limpa
+Fatias:
+  F1       concluido                    0835c57e9060 F1: Funcao somar (tentativas: 1)
+  F2       pendente                     -            F2: Uso no README (tentativas: 0)
+Pendencias: 0
+Sessoes: 0 invocacao(oes) em 0 sessao(oes) | US$ 0.00 | 0 tokens | 0.0 min

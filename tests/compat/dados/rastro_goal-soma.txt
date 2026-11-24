@@ -1,0 +1,11 @@
+Rastro do Goal goal-soma: Soma de dois numeros [fechado]
+C1: somar(2, 3) devolve 5
+  Testes (aceite em 7507f7375f35): aceite/aceite_c1.py::test_c1_soma `python aceite/aceite_c1.py`
+  Fatias: F1 em d1ac857fd296 (concluido)
+  Verificacao: ver-goal-soma-2 (conferencia, M1): atende em 355ca8a6c7b2 [nao conferida: sem repositorio git a mao nesta leitura]
+  Achados: nenhum
+C2: o README explica como usar somar
+  Testes (aceite em 7507f7375f35): checagem: abrir o README.md e achar um exemplo
+  Fatias: F2 em d2718cffdd1d (concluido), M1.K1.1 em 355ca8a6c7b2 (concluido, corrige ver-goal-soma-1)
+  Verificacao: ver-goal-soma-2 (conferencia, M1): atende em 355ca8a6c7b2 [nao conferida: sem repositorio git a mao nesta leitura]
+  Achados: achado-goal-soma-v1-1 README sem exemplo (bloqueante, resolvido)

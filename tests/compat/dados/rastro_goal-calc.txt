@@ -1,0 +1,11 @@
+Rastro do Goal goal-calc: Calculadora [aberto]
+C1: somar(2, 3) devolve 5
+  Testes (aceite em 593824de36c0): aceite/aceite_c1.py::test_c1_soma `python aceite/aceite_c1.py`
+  Fatias: F1 em 0835c57e9060 (concluido)
+  Verificacao: nenhuma o julgou
+  Achados: nenhum
+C2: o README explica como usar somar
+  Testes (aceite em 593824de36c0): checagem: abrir o README.md e achar um exemplo
+  Fatias: F2 em - (pendente)
+  Verificacao: nenhuma o julgou
+  Achados: nenhum

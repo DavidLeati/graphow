@@ -1,0 +1,17 @@
+Goal goal-soma: Soma de dois numeros [fechado]
+Modo autonomo | base main | branch graphow/soma
+Area: /marcador/areas/soma
+Plano: aprovado, 2 fatia(s), suite `python verificar.py`
+Aceite: commit 7507f7375f35, `python aceite/aceite_c1.py`
+Criterios: C1 atende, C2 atende
+Marco M1 (final): fatias F1, F2; verificado limpo
+Fatias:
+  F1       concluido                    d1ac857fd296 F1: Funcao somar (tentativas: 3)
+  F2       concluido                    d2718cffdd1d F2: Uso no README (tentativas: 1)
+  M1.K1.1  concluido                    355ca8a6c7b2 Corrige: README sem exemplo (tentativas: 1)
+Verificacoes:
+  ver-goal-soma-1 (M1, caca): rejeitado em d2718cffdd1d (1 bloqueante(s)) [nao conferida]
+  ver-goal-soma-2 (M1, conferencia): aprovado em 355ca8a6c7b2 (0 bloqueante(s)) [nao conferida]
+Pendencias: 0
+Sessoes: 0 invocacao(oes) em 0 sessao(oes) | US$ 0.00 | 0 tokens | 0.0 min
+Integrado em 355ca8a6c7b24080d7b9d2bdde8f86c03c15d706

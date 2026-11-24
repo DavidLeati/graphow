@@ -1,0 +1,12 @@
+Goal goal-portao: Subtracao de dois numeros [aberto]
+Modo supervisionado | base main | branch graphow/portao
+Area: /marcador/areas/portao
+Plano: aguardando aprovacao, 2 fatia(s), suite `python verificar.py`
+Aceite: commit 7c5b7c005516, `python aceite/aceite_c1.py`
+Criterios: C1 pendente, C2 pendente
+Marco M1 (final): fatias F1, F2; sem verificacao limpa
+Fatias:
+  F1       pendente                     -            F1: Funcao subtrair (tentativas: 0)
+  F2       pendente                     -            F2: Uso no README (tentativas: 0)
+Pendencias: 0
+Sessoes: 0 invocacao(oes) em 0 sessao(oes) | US$ 0.00 | 0 tokens | 0.0 min
