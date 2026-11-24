@@ -67,6 +67,7 @@ from graphow.orquestrador.trava_do_git import gravar_hook_da_trava, instalar_tra
 from graphow.orquestrador.trava_do_goal import GoalOcupado, conduzindo
 from graphow.orquestrador.verificacao_do_goal import verificar_ou_fechar
 from graphow.projection.graph_view import GrafoView
+from graphow.projection.projeto_do_repositorio import projeto_do_caminho
 
 LIMITE_DE_PASSOS: int = 200
 # Os pedidos que o laço atende refazendo trabalho: gravados com a trava do Goal, como o laço que os atende.
@@ -166,10 +167,11 @@ class Orquestrador:
         alvo = goal_da_spec(self._view(), spec, texto, raiz=raiz)
         if alvo.existe:
             return alvo.id_goal
+        projeto = projeto_do_caminho(raiz, self._view())
         configuracao = configuracao_nova(
             PedidoDeConfiguracao(alvo.id_goal, alvo.slug, raiz, opcoes, self._dependencias.pasta_de_estado)
         )
-        novo = GoalNovo(id_goal=alvo.id_goal, rotulo=alvo.slug, spec=texto, configuracao=configuracao, nome_do_repositorio=raiz.name)
+        novo = GoalNovo(id_goal=alvo.id_goal, rotulo=alvo.slug, spec=texto, configuracao=configuracao, nome_do_repositorio=raiz.name, projeto=projeto)
         LivroRazaoDoGoal(self._dependencias.kernel, alvo.id_goal).criar_goal(novo)
         return alvo.id_goal
 

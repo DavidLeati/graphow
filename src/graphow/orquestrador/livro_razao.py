@@ -19,6 +19,7 @@ from typing import Any
 
 from graphow.core import aceite as a
 from graphow.core.exceptions import GraphowError
+from graphow.core.repositorio import CAMPO_REPOSITORIO
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.ancora_da_evidencia import CAMPO_ARQUIVOS
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
@@ -30,6 +31,7 @@ from graphow.orquestrador.humano_mexido import HumanoMexido, resumo
 from graphow.orquestrador.leitura_do_goal import AchadoRegistrado, FatiaRegistrada
 from graphow.orquestrador.saidas import SaidaDoExecutor
 from graphow.projection.graph_view import GrafoView
+from graphow.projection.projeto_do_repositorio import ProjetoDoRepositorio
 
 RAMO_PADRAO: str = "main"
 ACAO_DA_REVISAO_DE_RISCO: str = "revisao_de_risco"
@@ -90,6 +92,14 @@ class GoalNovo:
     spec: str
     configuracao: m.ConfiguracaoDoGoal
     nome_do_repositorio: str
+    projeto: ProjetoDoRepositorio | None = None
+
+    def projeto_a_gravar(self) -> ProjetoDoRepositorio:
+        """O Projeto do repositório; sem ele resolvido, o `orq-<slug>` que as fases 1 a 3 criavam."""
+        if self.projeto is not None:
+            return self.projeto
+        id_projeto = m.id_do_projeto(m.slug_de(self.nome_do_repositorio))
+        return ProjetoDoRepositorio(id_projeto, self.nome_do_repositorio, self.configuracao.repositorio, existe=False)
 
 
 class LivroRazaoDoGoal:
@@ -127,13 +137,19 @@ class LivroRazaoDoGoal:
         return [no(id_no, tipo, rotulo, propriedades=propriedades), aresta(self.id_sessao, id_no, TipoAresta.PRODUZ)]
 
     def criar_goal(self, novo: GoalNovo) -> None:
-        """Projeto e Setor do repositório (se faltam), a Sessao do Goal e o Goal com a spec e a configuração."""
-        slug = m.slug_de(novo.nome_do_repositorio)
-        id_projeto, id_setor = m.id_do_projeto(slug), m.id_do_setor(slug)
+        """Projeto e Setor do repositório (se faltam), a Sessao do Goal e o Goal com a spec e a configuração.
+
+        O Projeto do hook que ainda não diz o repositório o ganha neste lote:
+        a primeira escrita no repositório o adota.
+        """
+        projeto = novo.projeto_a_gravar()
+        id_projeto, id_setor = projeto.id, m.id_do_setor(projeto.id)
         view = self.view()
         operacoes: list[ItemPatch] = []
         if not view.contem_no(id_projeto):
-            operacoes.append(no(id_projeto, TipoNo.PROJETO, novo.nome_do_repositorio, propriedades={"repositorio": novo.configuracao.repositorio}))
+            operacoes.append(no(id_projeto, TipoNo.PROJETO, projeto.rotulo, propriedades={CAMPO_REPOSITORIO: projeto.repositorio}))
+        elif projeto.gravar_repositorio:
+            operacoes.append(propriedade(id_projeto, CAMPO_REPOSITORIO, projeto.repositorio))
         if not view.contem_no(id_setor):
             operacoes += [no(id_setor, TipoNo.SETOR, ROTULO_DO_SETOR), aresta(id_projeto, id_setor, TipoAresta.CONTEM)]
         propriedades = {
@@ -146,9 +162,16 @@ class LivroRazaoDoGoal:
         operacoes += self.produzido(self.id_goal, TipoNo.GOAL, novo.rotulo, propriedades=propriedades)
         self.gravar(operacoes, f"Goal {self.id_goal} criado da spec")
 
-    def adotar_goal(self, id_setor: str, spec: str, configuracao: m.ConfiguracaoDoGoal) -> None:
-        """O Goal que o gerente criou passa a ser conduzido: a Sessao do orquestrador, a spec montada e a configuração."""
+    def adotar_goal(
+        self, id_setor: str, spec: str, configuracao: m.ConfiguracaoDoGoal, *, projeto: ProjetoDoRepositorio | None = None
+    ) -> None:
+        """O Goal que o gerente criou passa a ser conduzido: a Sessao do orquestrador, a spec montada e a configuração.
+
+        O Projeto do Goal, quando é o do hook e ainda não diz o repositório, o ganha no mesmo lote.
+        """
         operacoes = [] if self.view().contem_no(self.id_sessao) else self._operacoes_da_sessao(id_setor)
+        if projeto is not None and projeto.gravar_repositorio:
+            operacoes.append(propriedade(projeto.id, CAMPO_REPOSITORIO, projeto.repositorio))
         operacoes += [
             propriedade(self.id_goal, m.CAMPO_SPEC, spec),
             propriedade(self.id_goal, m.CAMPO_ORQUESTRACAO, configuracao.em_json()),

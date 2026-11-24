@@ -10,11 +10,11 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 
 ## Inventário
 
-15 módulos · 1805 linhas · 20 classes
+15 módulos · 1721 linhas · 20 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`harness/ambiente_padrao.py`](#harnessambientepadrao) | 205 | O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` dentro dele. |
+| [`harness/ambiente_padrao.py`](#harnessambientepadrao) | 163 | O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` dentro dele. |
 | [`harness/consumo_do_disparo.py`](#harnessconsumododisparo) | 83 | O que cada disparo do hook acrescenta ao Run: o consumo lido da transcrição e quem executou. |
 | [`harness/convention_adapter.py`](#harnessconventionadapter) | 87 | Adaptador de fallback baseado em convenção de chamada explícita. |
 | [`harness/entrada_hook.py`](#harnessentradahook) | 130 | Leitura do JSON que o ambiente entrega na entrada padrão do hook. |
@@ -24,7 +24,7 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 | [`harness/interfaces.py`](#harnessinterfaces) | 43 | Interface abstrata para adaptadores de ciclo de vida do harness. |
 | [`harness/leitura_por_shell.py`](#harnessleituraporshell) | 110 | Os caminhos que um comando de shell lê, tirados do texto do comando por heurística conservadora. |
 | [`harness/linha_de_cota.py`](#harnesslinhadecota) | 56 | A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transcrição. |
-| [`harness/repositorio.py`](#harnessrepositorio) | 60 | Do diretório de trabalho ao nome do projeto: o repositório é a unidade natural da memória. |
+| [`harness/repositorio.py`](#harnessrepositorio) | 18 | Do diretório de trabalho ao nome do projeto: o repositório é a unidade natural da memória. |
 | [`harness/retomada.py`](#harnessretomada) | 197 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
 | [`harness/servico_harness.py`](#harnessservicoharness) | 176 | Serviço que liga os hooks do ambiente ao grafo: abre, marca e fecha a execução. |
 | [`harness/transcricao.py`](#harnesstranscricao) | 315 | O consumo de uma execução lido da transcrição que o ambiente grava: tokens, modelos e tarefas. |
@@ -37,12 +37,9 @@ O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` de
 | :--- | :--- | :--- |
 | `ROTULO_DO_SETOR_DE_MEMORIA` | `str` | `'Memoria'` |
 | `DESCRICAO_DO_SETOR_DE_MEMORIA` | `str` | `'Ambiente padrao da memoria: as sessoes do harness, seus fechamentos, c…` |
-| `PREFIXO_DE_PROJETO` | `str` | `'proj'` |
 | `PREFIXO_DE_SETOR` | `str` | `'setor'` |
 | `SUFIXO_DO_SETOR_DE_MEMORIA` | `str` | `'memoria'` |
-| `SLUG_RESERVA` | `str` | `'projeto'` |
 | `RAMO_PADRAO` | `str` | `'main'` |
-| `_NAO_ALFANUMERICO` | `re.Pattern[str]` | `re.compile('[^a-z0-9]+')` |
 
 ### `AmbientePadrao`
 
@@ -73,9 +70,6 @@ O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` de
 
 ### Funções do módulo
 
-- `gerar_slug(texto: str) -> str` — Identificador estável a partir de um nome: minúsculas e hífens, sem acento nem espaço.
-- `primeiro_id_livre(base: str, view: GrafoView) -> str` — O id derivado, se nenhum nó o usa; senão o primeiro `<id>-2`, `<id>-3`... livre.
-- `localizar_projeto(ambiente: AmbientePadrao, view: GrafoView) -> NoGrafo | None` — O ambiente do repositório entre os que o hook criou: pelo id derivado ou pelo nome da pasta.
 - `localizar_setor_de_memoria(projeto: NoGrafo, ambiente: AmbientePadrao, view: GrafoView) -> NoGrafo | None` — O Setor de memória do Projeto: pelo id derivado ou pelo rótulo `Memoria`.
 - `montar_operacoes_do_ambiente(ambiente: AmbientePadrao, ids: IdsDoAmbiente) -> tuple[ItemPatch, ...]` — O Projeto, se ainda não existe, e o Setor de memória pendurado nele no mesmo lote.
 
@@ -277,16 +271,8 @@ A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transc
 
 Do diretório de trabalho ao nome do projeto: o repositório é a unidade natural da memória.
 
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `MARCADOR_DO_GIT` | `str` | `'.git'` |
-| `PREFIXO_DO_GITDIR` | `str` | `'gitdir:'` |
-| `PASTA_DE_WORKTREES` | `str` | `'worktrees'` |
-| `NOME_DE_PROJETO_RESERVA` | `str` | `'projeto'` |
-
 ### Funções do módulo
 
-- `localizar_raiz_do_repositorio(caminho: Path) -> Path` — A raiz do repositório que contém o caminho; sem git, o próprio caminho.
 - `nome_do_projeto(caminho: Path) -> str` — O nome da pasta do repositório, que é o nome natural do projeto.
 
 ## `harness/retomada.py`

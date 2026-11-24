@@ -10,7 +10,7 @@ Interface de terminal, resolução de dependências por subcomando e formataçã
 
 ## Inventário
 
-10 módulos · 1671 linhas · 12 classes
+10 módulos · 1678 linhas · 12 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -18,7 +18,7 @@ Interface de terminal, resolução de dependências por subcomando e formataçã
 | [`api/cli_bancada.py`](#apiclibancada) | 278 | O subcomando `graphow bancada`: rodar uma arquitetura nas demandas do laboratório, auditar e comparar. |
 | [`api/cli_execucao.py`](#apicliexecucao) | 271 | Despacho e execução dos subcomandos da linha de comando do Graphow. |
 | [`api/cli_execucao_grafo.py`](#apicliexecucaografo) | 231 | Manipuladores dos subcomandos que operam sobre um grafo já aberto. |
-| [`api/cli_orquestrar.py`](#apicliorquestrar) | 244 | O subcomando `graphow orquestrar`: rodar um Goal de uma spec ou do gerente, aprovar o plano e ver o status. |
+| [`api/cli_orquestrar.py`](#apicliorquestrar) | 251 | O subcomando `graphow orquestrar`: rodar um Goal de uma spec ou do gerente, aprovar o plano e ver o status. |
 | [`api/cli_parser.py`](#apicliparser) | 258 | Construção do analisador de argumentos da linha de comando do Graphow. |
 | [`api/cli_setup.py`](#apiclisetup) | 117 | O subcomando `graphow setup`: o ambiente do Claude Code inteiro num comando só. |
 | [`api/console.py`](#apiconsole) | 71 | Adaptadores de escrita em console imunes a limitações de codificação do terminal. |
@@ -136,6 +136,7 @@ O subcomando `graphow orquestrar`: rodar um Goal de uma spec ou do gerente, apro
 | `CODIGO_PARADO` | `int` | `3` |
 | `SEGUNDOS_POR_MINUTO` | `float` | `60.0` |
 | `PASTA_DO_ESTADO` | `str` | `'orquestrar'` |
+| `AJUDA_DO_PROJETO` | `str` | `'Projeto: o Goal novo mora no Projeto do repositorio (a raiz do git de …` |
 
 ### `AmbienteDoOrquestrar`
 

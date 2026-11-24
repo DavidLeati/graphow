@@ -53,6 +53,12 @@ CODIGO_FALHA: int = 1
 CODIGO_PARADO: int = 3
 SEGUNDOS_POR_MINUTO: float = 60.0
 PASTA_DO_ESTADO: str = "orquestrar"
+AJUDA_DO_PROJETO: str = (
+    "Projeto: o Goal novo mora no Projeto do repositorio (a raiz do git de --repo, com o worktree no repositorio "
+    "principal). Acha o Projeto cuja propriedade `repositorio` e a raiz; senao o ambiente que o hook criou para a "
+    "pasta, que a primeira escrita adota gravando `repositorio`; senao nasce `proj-<pasta>`. A variavel de ambiente "
+    "GRAPHOW_PROJETO=<id> declara um Projeto que ja existe e vence a busca; um id que nao existe para com erro."
+)
 
 
 def registrar_comando_de_orquestrar(
@@ -100,7 +106,8 @@ def _registrar_pedidos_do_humano(acao: argparse._MutuallyExclusiveGroup, parser:
 
 
 def _registrar_opcoes_do_git(parser: argparse.ArgumentParser) -> None:
-    """Onde o Goal trabalha: o repositório, a branch, a base e a área."""
+    """Onde o Goal trabalha: o repositório, a branch, a base e a área; o rodapé da ajuda diz a que Projeto ele pertence."""
+    parser.epilog = AJUDA_DO_PROJETO
     parser.add_argument("--repo", default="", help="Repositorio git do trabalho (padrao: o diretorio atual)")
     parser.add_argument("--ramo", default="", help="Branch do Goal (padrao: graphow/<slug>)")
     parser.add_argument("--base", default="", help="Branch base (padrao: a branch atual do repositorio)")

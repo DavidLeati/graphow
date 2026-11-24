@@ -43,6 +43,7 @@ from typing import Any
 from graphow.core.aceite import PROPRIEDADES_DERIVADAS_DO_CRITERIO
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado, NoGrafo
+from graphow.core.repositorio import CAMPO_REPOSITORIO
 from graphow.core.types import PapelAutor, StatusQuestion, TipoAresta, TipoNo
 from graphow.kernel.matriz_papeis import (
     PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO,
@@ -231,7 +232,8 @@ def _motivo_de_alcance(no: NoGrafo, segmentos: Sequence[str], lote: _Lote) -> st
     Adotar o Goal que o gerente gravou é gravar nele `spec` e `orquestracao`;
     depois disso o Goal é conduzido. O rótulo e as propriedades de qualquer
     outro nó (a Decision e a Constraint do humano, o Setor, o Projeto) são de
-    quem os criou.
+    quem os criou. A exceção do Projeto é a raiz do repositório dele, que o
+    laço grava uma vez, no Projeto do hook que ainda não a diz (T4f2).
     """
     if lote.e_do_orquestrador(no.id):
         return ""
@@ -239,8 +241,15 @@ def _motivo_de_alcance(no: NoGrafo, segmentos: Sequence[str], lote: _Lote) -> st
     conduzido = CAMPO_DA_CONDUCAO in no.propriedades
     if no.tipo == TipoNo.GOAL and chave and (conduzido or chave in PROPRIEDADES_DA_ADOCAO):
         return ""
+    if _adota_o_repositorio(no, chave, lote):
+        return ""
     papel = no.proveniencia.papel or "outro autor"
     return f"o orquestrador so edita os nos que criou e o Goal que conduz; '{no.id}' ({no.tipo.value}) e de {papel}"
+
+
+def _adota_o_repositorio(no: NoGrafo, chave: str, lote: _Lote) -> bool:
+    """O Projeto que contém o Goal do lote e ainda não diz o repositório (o do hook) ganha a raiz dele, uma vez."""
+    return no.tipo == TipoNo.PROJETO and chave == CAMPO_REPOSITORIO and no.id in lote.contencao and not no.propriedades.get(CAMPO_REPOSITORIO)
 
 
 def _derivada_do_criterio_do_goal(no: NoGrafo, segmentos: Sequence[str], lote: _Lote) -> bool:

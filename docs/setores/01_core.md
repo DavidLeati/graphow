@@ -10,7 +10,7 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 
 ## Inventário
 
-13 módulos · 1448 linhas · 38 classes
+14 módulos · 1540 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,6 +25,7 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |
 | [`core/ontologia.py`](#coreontologia) | 87 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
 | [`core/orquestracao.py`](#coreorquestracao) | 80 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
+| [`core/repositorio.py`](#corerepositorio) | 92 | Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta. |
 | [`core/types.py`](#coretypes) | 142 | Definições de enumerações e tipos de valor base para a ontologia do Graphow. |
 
 ## `core/aceite.py`
@@ -434,6 +435,28 @@ Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisã
 
 - `ler_textos(valor: object) -> tuple[str, ...]` — Lista de textos não vazios, sem repetição e na ordem dada; um texto solto vira lista de um.
 - `ler_texto(propriedades: Mapping[str, Any], chave: str) -> str` — O valor textual da propriedade, sem espaços nas pontas; vazio quando ausente.
+
+## `core/repositorio.py`
+
+Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `MARCADOR_DO_GIT` | `str` | `'.git'` |
+| `PREFIXO_DO_GITDIR` | `str` | `'gitdir:'` |
+| `PASTA_DE_WORKTREES` | `str` | `'worktrees'` |
+| `NOME_DE_PROJETO_RESERVA` | `str` | `'projeto'` |
+| `CAMPO_REPOSITORIO` | `str` | `'repositorio'` |
+| `SLUG_RESERVA` | `str` | `'projeto'` |
+| `_NAO_ALFANUMERICO` | `re.Pattern[str]` | `re.compile('[^a-z0-9]+')` |
+
+### Funções do módulo
+
+- `localizar_raiz_do_repositorio(caminho: Path) -> Path` — A raiz do repositório que contém o caminho; sem git, o próprio caminho.
+- `nome_da_raiz(raiz: Path) -> str` — O nome da pasta da raiz, que é o nome natural do projeto.
+- `texto_da_raiz(raiz: Path) -> str` — A raiz como se grava: absoluta, com barras para a frente e o acento composto.
+- `chave_do_caminho(caminho: Path | str) -> str` — A chave que iguala dois caminhos que dizem o mesmo lugar.
+- `gerar_slug(texto: str) -> str` — Identificador estável a partir de um nome: minúsculas e hífens, sem acento nem espaço.
 
 ## `core/types.py`
 

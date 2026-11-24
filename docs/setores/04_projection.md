@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-15 módulos · 2104 linhas · 22 classes
+16 módulos · 2244 linhas · 24 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,6 +23,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/graph_view.py`](#projectiongraphview) | 198 | Camada de consulta e visualização imutável do grafo projetado (CQRS). |
 | [`projection/instantaneo.py`](#projectioninstantaneo) | 156 | Reconstrução de um ramo a partir do último instantâneo guardado, conferido contra o log. |
 | [`projection/projecao_sincronizada.py`](#projectionprojecaosincronizada) | 108 | Projeção que reconsulta o log antes de responder, em vez de confiar num cache eterno. |
+| [`projection/projeto_do_repositorio.py`](#projectionprojetodorepositorio) | 140 | A que Projeto um caminho pertence: o repositório que o contém, achado no grafo sem gravar nada. |
 | [`projection/ranking_busca.py`](#projectionrankingbusca) | 191 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
 | [`projection/revisao.py`](#projectionrevisao) | 146 | A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles. |
@@ -239,6 +240,32 @@ Projeção que reconsulta o log antes de responder, em vez de confiar num cache 
 - `registrar_estado_recem_commitado(ramo_id: str, projecao: ProjecaoDoRamo) -> None` — Adota a projeção calculada pelo próprio kernel logo após o commit.
 - `obter_indice(ramo_id: str) -> IndiceDeRollup` — Índice de rollup do ramo, reconciliado com tudo que há no log.
 - `descartar(ramo_id: str) -> None` — Esquece a projeção do ramo, forçando reconstrução na próxima consulta.
+
+## `projection/projeto_do_repositorio.py`
+
+A que Projeto um caminho pertence: o repositório que o contém, achado no grafo sem gravar nada.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `VARIAVEL_DO_PROJETO` | `str` | `'GRAPHOW_PROJETO'` |
+| `PREFIXO_DE_PROJETO` | `str` | `'proj'` |
+
+### `ProjetoDoRepositorio`
+
+*DTO imutável* — O Projeto de um repositório: o id, o rótulo, a raiz como se grava e o que a primeira escrita faz com ele.
+
+**Campos:** `id: str`, `rotulo: str`, `repositorio: str`, `existe: bool`, `gravar_repositorio: bool`
+
+### `ProjetoInexistente` (GraphowError)
+
+*serviço* — `GRAPHOW_PROJETO` diz um id que não é de um Projeto do grafo.
+
+### Funções do módulo
+
+- `projeto_do_caminho(caminho: Path, view: GrafoView, ambiente: Mapping[str, str] | None) -> ProjetoDoRepositorio` — O Projeto do repositório que contém o caminho, ou o que nasceria para ele; só lê o grafo.
+- `localizar_ambiente_do_hook(id_derivado: str, nome: str, view: GrafoView) -> NoGrafo | None` — O ambiente do repositório entre os que o hook criou: pelo id derivado ou pelo nome da pasta.
+- `primeiro_id_livre(base: str, view: GrafoView) -> str` — O id derivado, se nenhum nó o usa; senão o primeiro `<id>-2`, `<id>-3`... livre.
+- `repositorio_declarado(no: NoGrafo) -> str` — A propriedade `repositorio` do Projeto, vazia quando ele não a tem.
 
 ## `projection/ranking_busca.py`
 

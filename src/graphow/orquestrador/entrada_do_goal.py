@@ -19,7 +19,9 @@ from graphow.orquestrador.git_do_goal import TRAILER_DO_GOAL, GitDoGoal, commits
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado, setor_do_goal
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal, propriedade
 from graphow.orquestrador.spec_do_goal import montar_spec_do_goal
+from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.projection.graph_view import GrafoView
+from graphow.projection.projeto_do_repositorio import ProjetoDoRepositorio, projeto_do_caminho
 
 PREFIXO_GENERICO_DA_SPEC: str = "spec-"
 SUFIXOS_POSSIVEIS: int = 100
@@ -120,8 +122,16 @@ def adotar_goal(livro: LivroRazaoDoGoal, estado: EstadoDoGoal, pedido: PedidoDeC
     if not id_setor:
         raise PedidoInvalido("o Goal nao esta pendurado numa Sessao de um Setor", {"id_goal": estado.id_goal})
     configuracao = configuracao_nova(pedido)
-    livro.adotar_goal(id_setor, montar_spec_do_goal(livro.view(), estado.id_goal).texto, configuracao)
+    projeto = _projeto_a_adotar(livro.view(), estado.id_goal, pedido.raiz)
+    livro.adotar_goal(id_setor, montar_spec_do_goal(livro.view(), estado.id_goal).texto, configuracao, projeto=projeto)
     return configuracao
+
+
+def _projeto_a_adotar(view: GrafoView, id_goal: str, raiz: Path) -> ProjetoDoRepositorio | None:
+    """O Projeto do Goal, se é o ambiente do hook que o repositório resolve e ainda não diz qual é: a adoção grava a raiz nele."""
+    do_repositorio = projeto_do_caminho(raiz, view)
+    do_goal = RastreadorProjetoAncestral().rastrear(id_goal, view.estado)
+    return do_repositorio if do_repositorio.gravar_repositorio and do_repositorio.id == do_goal else None
 
 
 def pedido_de_adocao(estado: EstadoDoGoal, opcoes: OpcoesDoLaco, *, repositorio: Path | None, pasta_de_estado: Path) -> PedidoDeConfiguracao:

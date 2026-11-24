@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from graphow.core import aceite as a
-from graphow.harness.ambiente_padrao import gerar_slug
+from graphow.core.repositorio import gerar_slug
 from graphow.kernel.papel_do_orquestrador import CAMPO_APROVACAO_DO_PLANO as CAMPO_DA_APROVACAO
 from graphow.kernel.papel_do_orquestrador import sessao_do_goal
 
@@ -170,13 +170,13 @@ def id_do_goal(slug: str) -> str:
 
 
 def id_do_projeto(slug_do_repositorio: str) -> str:
-    """O Projeto dos Goals orquestrados de um repositório."""
+    """O Projeto que as fases 1 a 3 criavam para os Goals de um repositório (hoje só quem o nomeia sem resolver o repositório)."""
     return f"orq-{slug_do_repositorio}"
 
 
-def id_do_setor(slug_do_repositorio: str) -> str:
-    """O Setor dos Goals orquestrados de um repositório."""
-    return f"orq-{slug_do_repositorio}-goals"
+def id_do_setor(id_projeto: str) -> str:
+    """O Setor dos Goals orquestrados de um Projeto (`orq-<slug>-goals` no Projeto `orq-<slug>`)."""
+    return f"{id_projeto}-goals"
 
 
 def id_da_sessao(id_goal: str) -> str:

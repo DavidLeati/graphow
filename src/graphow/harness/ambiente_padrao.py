@@ -14,38 +14,26 @@ Agora ele só reconhece o ambiente que ele mesmo criou, pela proveniência (ver
 """
 
 from dataclasses import dataclass
-from itertools import count
 from pathlib import Path
-import re
-import unicodedata
 
 from graphow.core.models import NoGrafo
+from graphow.core.repositorio import gerar_slug
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.harness.identidade_harness import IdentidadeHarness
 from graphow.harness.repositorio import nome_do_projeto
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
-from graphow.projection.ambito import eh_ambiente_do_hook
 from graphow.projection.graph_view import GrafoView
+from graphow.projection.projeto_do_repositorio import PREFIXO_DE_PROJETO, localizar_ambiente_do_hook, primeiro_id_livre
 
 ROTULO_DO_SETOR_DE_MEMORIA: str = "Memoria"
 DESCRICAO_DO_SETOR_DE_MEMORIA: str = (
     "Ambiente padrao da memoria: as sessoes do harness, seus fechamentos, "
     "condensacoes e aprendizados deste repositorio."
 )
-PREFIXO_DE_PROJETO: str = "proj"
 PREFIXO_DE_SETOR: str = "setor"
 SUFIXO_DO_SETOR_DE_MEMORIA: str = "memoria"
-SLUG_RESERVA: str = "projeto"
 RAMO_PADRAO: str = "main"
-_NAO_ALFANUMERICO: re.Pattern[str] = re.compile(r"[^a-z0-9]+")
-
-
-def gerar_slug(texto: str) -> str:
-    """Identificador estável a partir de um nome: minúsculas e hífens, sem acento nem espaço."""
-    sem_acentos = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode("ascii")
-    slug = _NAO_ALFANUMERICO.sub("-", sem_acentos.lower()).strip("-")
-    return slug or SLUG_RESERVA
 
 
 @dataclass(frozen=True)
@@ -100,36 +88,6 @@ class IdsDoAmbiente:
         return cls(id_projeto=id_projeto, id_setor=primeiro_id_livre(ambiente.id_setor, view))
 
 
-def primeiro_id_livre(base: str, view: GrafoView) -> str:
-    """O id derivado, se nenhum nó o usa; senão o primeiro `<id>-2`, `<id>-3`... livre.
-
-    Criar com um id que já existe falharia o lote inteiro, e a sessão nasceria
-    sem Setor, só com telemetria.
-    """
-    if not view.contem_no(base):
-        return base
-    return next(candidato for candidato in (f"{base}-{n}" for n in count(2)) if not view.contem_no(candidato))
-
-
-def localizar_projeto(ambiente: AmbientePadrao, view: GrafoView) -> NoGrafo | None:
-    """O ambiente do repositório entre os que o hook criou: pelo id derivado ou pelo nome da pasta.
-
-    Um Projeto de trabalho com o nome do repositório, ou até com o id derivado,
-    não é o ambiente. Pendurar nele as sessões do hook o encheria de sessões e
-    Runs de telemetria, que é justamente o que a separação evita.
-    """
-    pelo_id = view.obter_no(ambiente.id_projeto)
-    if pelo_id is not None and eh_ambiente_do_hook(pelo_id):
-        return pelo_id
-    nome = ambiente.nome_do_projeto.strip().casefold()
-    candidatos = [
-        no
-        for no in view.listar_nos_por_tipo(TipoNo.PROJETO)
-        if eh_ambiente_do_hook(no) and no.rotulo.strip().casefold() == nome
-    ]
-    return min(candidatos, key=lambda no: (no.ordem.seq_criacao, no.id), default=None)
-
-
 def localizar_setor_de_memoria(projeto: NoGrafo, ambiente: AmbientePadrao, view: GrafoView) -> NoGrafo | None:
     """O Setor de memória do Projeto: pelo id derivado ou pelo rótulo `Memoria`."""
     rotulo = ambiente.rotulo_do_setor.casefold()
@@ -151,7 +109,7 @@ class GarantidorDeAmbientePadrao:
     def garantir(self, ambiente: AmbientePadrao, ramo_id: str = RAMO_PADRAO) -> str:
         """Devolve o id do Setor de memória; vazio quando o grafo recusou criá-lo."""
         view = self._kernel.obter_view(ramo_id)
-        projeto = localizar_projeto(ambiente, view)
+        projeto = localizar_ambiente_do_hook(ambiente.id_projeto, ambiente.nome_do_projeto, view)
         setor = localizar_setor_de_memoria(projeto, ambiente, view) if projeto is not None else None
         if setor is not None:
             return setor.id
