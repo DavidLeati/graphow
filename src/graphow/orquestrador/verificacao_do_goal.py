@@ -32,7 +32,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from graphow.core import aceite as a
-from graphow.core.types import TipoAresta, TipoNo
+from graphow.core.types import TipoNo
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.base_que_andou import base_andou, rebasear_o_goal
 from graphow.orquestrador.cancelamento_tardio import anotar_o_cancelamento_tardio
@@ -40,6 +40,7 @@ from graphow.orquestrador.contexto_do_laco import ContextoDoGoal, MotivoDaParada
 from graphow.orquestrador.git_do_goal import FalhaDoGitDoGoal, GitDoGoal, remover_area
 from graphow.orquestrador.leitura_das_verificacoes import AchadoRegistrado
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, MarcoRegistrado, VerificacaoRegistrada
+from graphow.orquestrador.nos_do_goal import nos_do_goal
 from graphow.orquestrador.refs_do_humano import integrar_por_fast_forward
 from graphow.orquestrador.registro_do_rebase import equivalentes_da_ponta
 from graphow.orquestrador.salvaguarda_do_humano import PASTA_DA_SALVAGUARDA
@@ -241,7 +242,7 @@ def _cancelado_depois_da_leitura(contexto: ContextoDoGoal) -> Parada | None:
 
 def _fechar_integrado(contexto: ContextoDoGoal, integrado: str) -> Parada:
     """Fecha o Goal e tira a área de trabalho, que já cumpriu o papel, e a salvaguarda do repositório do humano, salvo a que
-    uma Note do Goal ainda cita (`_sobra_da_salvaguarda`)."""
+    uma Evidence do Goal ainda cita (`_sobra_da_salvaguarda`)."""
     contexto.livro.fechar(integrado)
     sobra = ("" if remover_area(contexto.area) else f" A area {contexto.area} ficou no disco (o git nao a removeu).")
     return Parada(contexto.id_goal, MotivoDaParada.FECHADO,
@@ -249,13 +250,13 @@ def _fechar_integrado(contexto: ContextoDoGoal, integrado: str) -> Parada:
 
 
 def _sobra_da_salvaguarda(contexto: ContextoDoGoal) -> str:
-    """O que a mensagem do fechamento diz da salvaguarda: a que uma Note do Goal ainda cita fica, e a mensagem diz onde e por
+    """O que a mensagem do fechamento diz da salvaguarda: a que uma Evidence do Goal ainda cita fica, e a mensagem diz onde e por
     quê; a outra sai, e só vai na mensagem se o disco a segurar.
 
-    A salvaguarda serve enquanto uma parada ou uma Note do Goal pode citá-la para recuperar (ou ver) o de antes de uma
+    A salvaguarda serve enquanto uma parada ou uma Evidence do Goal pode citá-la para recuperar (ou ver) o de antes de uma
     sessão. A perda para o laço em FALHA, e a parada sugere rodar de novo; o Goal que então fecha não pode levar a pasta
-    que o `recuperar` da Note usa, porque o humano pode não ter recuperado ainda. O avanço não para o laço, e o Goal fecha
-    na mesma chamada: o `checkout -- .` seguido de um retoque é avanço, e a pasta que o `ver_o_de_antes` da Note cita é a
+    que o `recuperar` da Evidence usa, porque o humano pode não ter recuperado ainda. O avanço não para o laço, e o Goal fecha
+    na mesma chamada: o `checkout -- .` seguido de um retoque é avanço, e a pasta que o `ver_o_de_antes` da Evidence cita é a
     única cópia do trabalho que saiu. Nos dois casos ela fica, a mensagem diz onde, e o humano a apaga quando quiser
     (orquestrador/salvaguarda_do_humano.py).
     """
@@ -267,16 +268,15 @@ def _sobra_da_salvaguarda(contexto: ContextoDoGoal) -> str:
 
 
 def _o_que_cita_a_salvaguarda(contexto: ContextoDoGoal) -> str:
-    """Por que a pasta da salvaguarda fica: uma Note do Goal a cita (`guardada_em`) com a perda, que o `recuperar` dela
+    """Por que a pasta da salvaguarda fica: uma Evidence do Goal a cita (`guardada_em`) com a perda, que o `recuperar` dela
     devolve, ou com o conteúdo de antes do que avançou, que o `ver_o_de_antes` dela mostra; vazio quando nenhuma a cita.
 
-    A Note do avanço sem o que mostrar (arquivo novo, ref nova, troca de HEAD) não segura a pasta.
+    A Evidence do avanço sem o que mostrar (arquivo novo, ref nova, troca de HEAD) não segura a pasta.
     """
-    view, sessao = contexto.livro.view(), contexto.livro.id_sessao
-    produzidos = (view.obter_no(saida.destino_id) for saida in view.obter_arestas_saida(sessao, TipoAresta.PRODUZ))
-    notas = [no for no in produzidos if no is not None and no.tipo == TipoNo.NOTE and no.obter_propriedade("guardada_em")]
-    if any(nota.obter_propriedade("acao") == m.ACAO_DO_HUMANO_MEXIDO and nota.obter_propriedade("perdas") for nota in notas):
-        return "a Note da perda no repositorio do humano a cita para recuperar o trabalho"
-    if any(nota.obter_propriedade("acao") == m.ACAO_DO_HUMANO_QUE_AVANCOU and nota.obter_propriedade("ver_o_de_antes") for nota in notas):
-        return "a Note do avanco no repositorio do humano a cita para ver o conteudo de antes do que mudou"
+    nos = nos_do_goal(contexto.livro.view(), contexto.id_goal)
+    citam = [no for no in nos if no.tipo == TipoNo.EVIDENCE and no.obter_propriedade("guardada_em")]
+    if any(no.obter_propriedade("acao") == m.ACAO_DO_HUMANO_MEXIDO and no.obter_propriedade("perdas") for no in citam):
+        return "a Evidence da perda no repositorio do humano a cita para recuperar o trabalho"
+    if any(no.obter_propriedade("acao") == m.ACAO_DO_HUMANO_QUE_AVANCOU and no.obter_propriedade("ver_o_de_antes") for no in citam):
+        return "a Evidence do avanco no repositorio do humano a cita para ver o conteudo de antes do que mudou"
     return ""

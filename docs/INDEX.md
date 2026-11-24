@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**17 alas · 298 módulos · 44574 linhas · 506 classes**
+**17 alas · 300 módulos · 44681 linhas · 507 classes**
 
 ---
 
@@ -62,7 +62,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
 | 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 14 | 1540 | 38 |
-| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 32 | 5611 | 33 |
+| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 32 | 5637 | 33 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 13 | 1766 | 38 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 16 | 2244 | 24 |
 | 05 | [Motor Reativo](setores/05_reactive.md) | `graphow.reactive` | 10 | 896 | 13 |
@@ -71,13 +71,13 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 08 | [Integração com Harness](setores/08_harness.md) | `graphow.harness` | 15 | 1721 | 20 |
 | 09 | [Observabilidade e Taxonomia MAST](setores/09_observability.md) | `graphow.observability` | 5 | 516 | 12 |
 | 10 | [Superfície MCP](setores/10_mcp.md) | `graphow.mcp` | 17 | 2580 | 26 |
-| 11 | [Linha de Comando e Transporte](setores/11_api.md) | `graphow.api` | 10 | 1678 | 12 |
+| 11 | [Linha de Comando e Transporte](setores/11_api.md) | `graphow.api` | 10 | 1684 | 12 |
 | 12 | [Canvas e API REST](setores/12_web.md) | `graphow.web` | 28 | 3463 | 54 |
 | 13 | [Geração deste Catálogo](setores/13_documentacao.md) | `graphow.documentacao` | 13 | 1740 | 38 |
 | 14 | [Acervo de Notas como Projeção](setores/14_notas.md) | `graphow.notas` | 5 | 403 | 9 |
 | 15 | [Sessões claude -p](setores/15_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 16 | [Bancada de Medição](setores/16_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
-| 17 | [Orquestrador em Código](setores/17_orquestrador.md) | `graphow.orquestrador` | 76 | 14726 | 113 |
+| 17 | [Orquestrador em Código](setores/17_orquestrador.md) | `graphow.orquestrador` | 78 | 14801 | 114 |
 
 ### Missão de cada ala
 

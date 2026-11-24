@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-32 módulos · 5611 linhas · 33 classes
+32 módulos · 5637 linhas · 33 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -30,7 +30,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/localizacao.py`](#kernellocalizacao) | 200 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 260 | Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
-| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 336 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
+| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 362 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
@@ -461,7 +461,7 @@ O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que 
 
 *DTO imutável* — O estado de antes, o Goal que o lote conduz e o alcance dele, com o que o próprio lote cria e liga.
 
-**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `produzidos: frozenset[str]`, `contencao: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal | None`
+**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `produzidos: frozenset[str]`, `contencao: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal | None`, `tipos_novos: Mapping[str, TipoNo]`
 
 - `sessao() -> str` `[property]` — A Sessao do orquestrador para o Goal do lote.
 - `e_do_orquestrador(id_no: str) -> bool` — O nó nasce neste lote ou foi criado pelo orquestrador.

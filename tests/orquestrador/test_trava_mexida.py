@@ -36,8 +36,8 @@ def _rodar(bancada: Bancada) -> None:
 
 
 def _notas_da_trava(bancada: Bancada) -> list[dict[str, object]]:
-    """As Notes de trava mexida do livro-razão."""
-    notas = bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.NOTE)
+    """As Evidence de trava mexida do livro-razão."""
+    notas = bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.EVIDENCE)
     return [dict(nota.propriedades) for nota in notas if nota.propriedades.get("acao") == m.ACAO_DA_TRAVA_MEXIDA]
 
 
@@ -79,7 +79,7 @@ def test_fatia_que_cria_claude_settings_que_desliga_o_hook_e_recusada_edge_case(
 
 
 def test_claude_da_base_do_humano_continua_e_o_hook_segue_ligado_nominal(tmp_path: Path) -> None:
-    """T3a2.1: o `.claude/` que já está na base é do humano: fica no clone em toda sessão, sem recusa nem Note.
+    """T3a2.1: o `.claude/` que já está na base é do humano: fica no clone em toda sessão, sem recusa nem Evidence.
 
     Mesmo com `disableAllHooks: true` nele, cada sessão recebe o hook com
     `disableAllHooks: false`, que vence o do projeto.
@@ -131,7 +131,7 @@ def test_sessao_que_reescreve_o_settings_do_hook_perde_o_trabalho_e_a_seguinte_o
 
 
 def test_planejador_que_mexe_no_claude_falha_e_o_motivo_fica_no_livro_edge_case(tmp_path: Path) -> None:
-    """Fora da fatia vale o mesmo: o planejador que criou `.claude/settings.json` falha com o motivo, que vira Note do Goal."""
+    """Fora da fatia vale o mesmo: o planejador que criou `.claude/settings.json` falha com o motivo, que vira Evidence do Goal."""
     roteiro = roteiro_completo()
     roteiro["planejador"][0]["arquivos"] = {".claude/settings.json": DESLIGA}
     bancada = montar_bancada(tmp_path, roteiro)

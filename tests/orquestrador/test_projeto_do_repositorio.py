@@ -62,6 +62,14 @@ def _goal_do_gerente_no_setor(kernel: WriteKernel, id_setor: str) -> None:
     ])
 
 
+def _goal_do_gerente_no_projeto(kernel: WriteKernel, id_projeto: str) -> None:
+    """O Goal do gerente na forma nova: o Projeto o contém por `contem`, sem Sessao nem Setor."""
+    valor = {"id": "goal-gerente", "tipo": TipoNo.GOAL.value, "rotulo": "goal-gerente", "propriedades": {}}
+    contem = {"id": f"contem-{id_projeto}-goal-gerente", "origem_id": id_projeto, "destino_id": "goal-gerente", "tipo": TipoAresta.CONTEM.value}
+    _submeter_como_humano(kernel, [ItemPatch(OperacaoPatch.ADD, "/nos/goal-gerente", valor),
+                                   ItemPatch(OperacaoPatch.ADD, f"/arestas/{contem['id']}", contem)])
+
+
 def _criar_goal(bancada: Bancada, repositorio: Path) -> None:
     """Cria o Goal da spec no repositório; o orçamento zero para o laço antes de qualquer sessão."""
     parada = bancada.orquestrador().iniciar_da_spec(bancada.spec, repositorio, OpcoesDoLaco(orcamento_usd=0.0))
@@ -123,7 +131,23 @@ def test_a_variavel_com_id_que_nao_existe_para_sem_criar_o_goal_edge_case(tmp_pa
 
 
 def test_o_goal_do_gerente_no_projeto_do_hook_adota_o_repositorio_na_primeira_chamada_nominal(tmp_path: Path) -> None:
-    """T4f2.6 na adoção: o Goal do gerente dentro do ambiente do hook, ao ser adotado, grava `repositorio` no Projeto."""
+    """T4f2.6 na adoção (T4f4): o Goal do gerente que o Projeto do hook contém, ao ser adotado, grava `repositorio` no Projeto."""
+    bancada = montar_bancada(tmp_path, roteiro_farto())
+    GarantidorDeAmbientePadrao(bancada.kernel).garantir(AmbientePadrao.do_diretorio(str(bancada.repositorio)))
+    _goal_do_gerente_no_projeto(bancada.kernel, "proj-brinquedo")
+
+    parada = bancada.orquestrador().rodar("goal-gerente", OpcoesDoLaco(orcamento_usd=0.0), bancada.repositorio)
+
+    view = bancada.kernel.obter_view()
+    projeto = view.obter_no("proj-brinquedo")
+    assert parada.motivo == MotivoDaParada.ORCAMENTO, parada.mensagem
+    assert projeto is not None and Path(str(projeto.obter_propriedade("repositorio"))) == bancada.repositorio.resolve()
+    assert [no.id for no in _projetos(view)] == ["proj-brinquedo"]
+
+
+def test_o_goal_do_gerente_de_antes_e_adotado_sem_gravar_o_repositorio_no_projeto_edge_case(tmp_path: Path) -> None:
+    """T4f4: o Goal do gerente da forma antiga (Sessao do humano num Setor, `produz`) é adotado sem Sessao nova; o Projeto
+    acima não o contém por `contem`, o contrato do orquestrador não o enxerga, e a adoção o deixa sem `repositorio`."""
     bancada = montar_bancada(tmp_path, roteiro_farto())
     setor = GarantidorDeAmbientePadrao(bancada.kernel).garantir(AmbientePadrao.do_diretorio(str(bancada.repositorio)))
     _goal_do_gerente_no_setor(bancada.kernel, setor)
@@ -133,5 +157,5 @@ def test_o_goal_do_gerente_no_projeto_do_hook_adota_o_repositorio_na_primeira_ch
     view = bancada.kernel.obter_view()
     projeto = view.obter_no("proj-brinquedo")
     assert parada.motivo == MotivoDaParada.ORCAMENTO, parada.mensagem
-    assert projeto is not None and Path(str(projeto.obter_propriedade("repositorio"))) == bancada.repositorio.resolve()
-    assert [no.id for no in _projetos(view)] == ["proj-brinquedo"]
+    assert projeto is not None and not projeto.obter_propriedade("repositorio")
+    assert not view.contem_no("orq-sessao-goal-gerente")

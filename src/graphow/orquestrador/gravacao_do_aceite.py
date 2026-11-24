@@ -76,7 +76,7 @@ def gravar_aceite(livro: LivroRazaoDoGoal, pedido: AceiteParaGravar) -> None:
         "observacao": fora_do_commit(pedido.declarados, pedido.do_commit),
     }
     operacoes = [
-        *livro.produzido(id_artefato, TipoNo.ARTIFACT, f"Testes de aceite em {pedido.commit[:12]}", propriedades=propriedades),
+        *livro.contido(id_artefato, TipoNo.ARTIFACT, f"Testes de aceite em {pedido.commit[:12]}", propriedades=propriedades),
         *_ligacao_dos_criterios(livro, pedido, id_artefato),
         propriedade(livro.id_goal, m.CAMPO_ACEITE, pedido.em_json()),
         propriedade(livro.id_goal, m.CAMPO_ACEITE_PROPOSTO, None),

@@ -56,6 +56,7 @@ from graphow.orquestrador.documento_do_goal import caminho_do_documento
 from graphow.orquestrador.git_do_goal import TRAILER_DA_TASK, GitDoGoal, commits_entre
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal, aresta, propriedade
+from graphow.orquestrador.nos_do_goal import nos_do_goal
 from graphow.orquestrador.rebase_no_clone import RebaseNoClone, mover_as_refs, recuperar_o_clone
 from graphow.orquestrador.tipo_da_verificacao import arquivos_dos_criterios
 from graphow.projection.graph_view import GrafoView
@@ -90,7 +91,7 @@ def registrar_o_rebase(contexto: ContextoDoGoal, estado: EstadoDoGoal, feito: Re
     }
     rotulo = f"Rebase {numero} do Goal sobre {contexto.configuracao.base} ({feito.base_depois[:12]}), ponta em {feito.depois[:12]}"
     contexto.livro.gravar(
-        [*contexto.livro.produzido(id_evidencia, TipoNo.EVIDENCE, rotulo, propriedades=propriedades),
+        [*contexto.livro.contido(id_evidencia, TipoNo.EVIDENCE, rotulo, propriedades=propriedades),
          aresta(id_evidencia, contexto.id_goal, TipoAresta.DERIVA_DE), propriedade(contexto.id_goal, m.CAMPO_PONTA_DO_RAMO, ponta),
          *_commits_novos(contexto, estado, pares, id_evidencia=id_evidencia), *_aceite_novo(contexto.id_goal, estado, aceites)],
         rotulo,
@@ -101,7 +102,7 @@ def registrar_o_rebase(contexto: ContextoDoGoal, estado: EstadoDoGoal, feito: Re
 def _commits_novos(contexto: ContextoDoGoal, estado: EstadoDoGoal, pares: Mapping[str, str], *, id_evidencia: str) -> list[ItemPatch]:
     """A fatia e o Artifact de cada commit que o rebase refez passam a apontar para o commit novo."""
     fatias = [propriedade(f.id, m.CAMPO_COMMIT, pares[f.texto(m.CAMPO_COMMIT)]) for f in estado.fatias if f.texto(m.CAMPO_COMMIT) in pares]
-    artefatos = [(no.id, str(no.obter_propriedade(m.CAMPO_COMMIT) or "")) for no in _artefatos(contexto.livro.view(), contexto.livro.id_sessao)]
+    artefatos = [(no.id, str(no.obter_propriedade(m.CAMPO_COMMIT) or "")) for no in _artefatos(contexto.livro.view(), contexto.livro.id_goal)]
     return [*fatias, *(item for id_no, antigo in artefatos if antigo in pares for item in (
         propriedade(id_no, m.CAMPO_COMMIT, pares[antigo]), propriedade(id_no, CAMPO_COMMIT_ANTES_DO_REBASE, antigo),
         propriedade(id_no, CAMPO_REBASE, id_evidencia)))]
@@ -133,10 +134,9 @@ def _aceite_novo(id_goal: str, estado: EstadoDoGoal, refeitos: Mapping[str, str]
             *(propriedade(id_no, a.CAMPO_COMMIT_DO_ACEITE, refeitos[commit]) for id_no, commit in nos if id_no and commit in refeitos)]
 
 
-def _artefatos(view: GrafoView, id_sessao: str) -> list[NoGrafo]:
-    """Os Artifact que a Sessao do orquestrador do Goal produziu."""
-    nos = (view.obter_no(saida.destino_id) for saida in view.obter_arestas_saida(id_sessao, TipoAresta.PRODUZ))
-    return [no for no in nos if no is not None and no.tipo == TipoNo.ARTIFACT]
+def _artefatos(view: GrafoView, id_goal: str) -> list[NoGrafo]:
+    """Os Artifact que o Goal contém."""
+    return [no for no in nos_do_goal(view, id_goal) if no.tipo == TipoNo.ARTIFACT]
 
 
 def _codigo_em(git: GitDoGoal, commit: str, documento: str) -> str:

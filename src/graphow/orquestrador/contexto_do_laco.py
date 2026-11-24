@@ -51,6 +51,7 @@ class MotivoDaParada(str, Enum):
     BLOQUEANTES_RESTANTES = "bloqueantes_restantes"
     LIMITE_DE_USO = "limite_de_uso"
     OCUPADO = "ocupado"
+    SOMENTE_LEITURA = "somente_leitura"
     FALHA = "falha"
 
 

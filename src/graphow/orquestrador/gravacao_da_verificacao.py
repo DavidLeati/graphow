@@ -95,7 +95,7 @@ def gravar_verificacao(livro: LivroRazaoDoGoal, registro: RegistroDaVerificacao)
     alvo = f"marco {registro.marco}" if registro.marco and not registro.final else "Goal inteiro"
     rotulo = f"Verificacao {registro.numero} ({registro.tipo or 'caca'}, {alvo}) em {registro.commit[:12]}: " + (f"{bloqueantes} bloqueante(s)" if bloqueantes else "limpa")
     operacoes = [
-        *livro.produzido(id_evidencia, TipoNo.EVIDENCE, rotulo, propriedades=registro.propriedades(livro.id_goal)),
+        *livro.contido(id_evidencia, TipoNo.EVIDENCE, rotulo, propriedades=registro.propriedades(livro.id_goal)),
         aresta(id_evidencia, livro.id_goal, TipoAresta.DERIVA_DE),
         *_operacoes_dos_achados(livro, registro, id_evidencia),
         *_estado_dos_criterios(livro, registro),
@@ -115,7 +115,7 @@ def _operacoes_dos_achados(livro: LivroRazaoDoGoal, registro: RegistroDaVerifica
     for id_achado, achado in registro.achados(livro.id_goal):
         estado = a.ESTADO_ABERTO if achado.gravidade == a.GRAVIDADE_BLOQUEANTE else a.ESTADO_DO_ACOMPANHAMENTO
         propriedades = {**achado.em_json(), a.CAMPO_ESTADO: estado, "verificacao": id_evidencia, a.CAMPO_MARCO: registro.marco}
-        operacoes += livro.produzido(id_achado, TipoNo.ACHADO, f"[{achado.gravidade}] {achado.titulo}", propriedades=propriedades)
+        operacoes += livro.contido(id_achado, TipoNo.ACHADO, f"[{achado.gravidade}] {achado.titulo}", propriedades=propriedades)
         operacoes.append(aresta(id_achado, id_evidencia, TipoAresta.DERIVA_DE))
         operacoes += [aresta(id_achado, feriveis[codigo], TipoAresta.FERE) for codigo in achado.toca if codigo in feriveis]
     return operacoes

@@ -55,8 +55,10 @@ from graphow.orquestrador.pedidos_do_humano import (
     PedidoDoHumano,
     gravar_pedido,
 )
+from graphow.orquestrador.nos_do_goal import e_de_antes_da_ontologia, mensagem_do_goal_de_antes
 from graphow.orquestrador.planejamento import planejar
 from graphow.orquestrador.refazer_aceite import refazer_aceite
+from graphow.orquestrador.registro_das_sessoes import RegistroDasSessoes
 from graphow.orquestrador.registro_do_rebase import leitor_dos_outros_goals, retomar_o_rebase
 from graphow.orquestrador.replanejamento import replanejar
 from graphow.orquestrador.retirada_de_criterio import retirar_criterio
@@ -95,8 +97,11 @@ class Orquestrador:
 
         A trava (orquestrador/trava_do_goal.py) é tomada antes de qualquer
         escrita e solta no fim, inclusive por exceção. Com ela tomada por outra
-        execução, a parada `ocupado` diz quem roda e como liberar.
+        execução, a parada `ocupado` diz quem roda e como liberar. O Goal conduzido antes da
+        ontologia 2.0 só se lê: a parada `somente_leitura`, sem trava nem gravação.
         """
+        if e_de_antes_da_ontologia(self._view(), id_goal):
+            return Parada(id_goal, MotivoDaParada.SOMENTE_LEITURA, mensagem_do_goal_de_antes(id_goal))
         try:
             with conduzindo(self._pasta_do_goal(id_goal), id_goal) as trava:
                 return _com_o_aviso(self._rodar_sem_excecao(id_goal, opcoes, repositorio), trava.aviso)
@@ -110,6 +115,7 @@ class Orquestrador:
         o laço não depende das regras que a fase 4 apaga. A aprovação guarda o
         commit dos testes de aceite, e só vale para ele.
         """
+        self._exigir_goal_novo(id_goal)
         estado = ler_estado(self._view(), id_goal)
         if estado is None or estado.plano is None or estado.aceite is None:
             raise PedidoInvalido("o Goal ainda nao tem o plano e os testes de aceite para aprovar", {"id_goal": id_goal})
@@ -130,6 +136,7 @@ class Orquestrador:
         trava do Goal: com outra execução rodando, `GoalOcupado`. Os outros
         são uma gravação só, que a execução em curso lê no passo seguinte.
         """
+        self._exigir_goal_novo(id_goal)
         if pedido.acao not in PEDIDOS_COM_A_TRAVA:
             return self._gravar_pedido(id_goal, pedido)
         with conduzindo(self._pasta_do_goal(id_goal), id_goal) as trava:
@@ -144,6 +151,11 @@ class Orquestrador:
         id_pedido = gravar_pedido(self._dependencias.kernel, id_goal, completo, extra=extra)
         alvo = f" ({completo.alvo})" if completo.alvo else ""
         return f"Pedido do humano gravado como {id_pedido}: {completo.acao}{alvo}, por {completo.por}. Motivo: {completo.motivo}"
+
+    def _exigir_goal_novo(self, id_goal: str) -> None:
+        """O Goal de antes da ontologia 2.0 não recebe aprovação nem pedido: o que escreve nele para com a mensagem."""
+        if e_de_antes_da_ontologia(self._view(), id_goal):
+            raise PedidoInvalido(mensagem_do_goal_de_antes(id_goal), {"id_goal": id_goal})
 
     def _view(self) -> GrafoView:
         """O grafo agora."""
@@ -226,6 +238,7 @@ class Orquestrador:
         configuracao = atualizar_configuracao(livro, configuracao, opcoes)
         recuperar_sessoes_em_andamento(self._dependencias.telemetria, estado.id_goal)
         pasta = pasta_de_estado / estado.id_goal
+        registro = RegistroDasSessoes(livro, Path(configuracao.area), Path(configuracao.repositorio))
         sessoes = SessoesDePapel(
             self._dependencias.executor,
             self._dependencias.telemetria,
@@ -234,9 +247,9 @@ class Orquestrador:
                 hook_da_trava=gravar_hook_da_trava(pasta),
                 modelos=self._dependencias.modelos, modo_de_permissao=self._dependencias.modo_de_permissao,
                 tempo_limite_s=self._dependencias.tempo_limite_da_sessao_s, banco_dos_hooks=pasta / "descartavel.db",
-                esperar=self._dependencias.esperar, registrar_trava_mexida=livro.registrar_trava_mexida,
+                esperar=self._dependencias.esperar, registrar_trava_mexida=registro.trava_mexida,
                 janela=JanelaDoHumano(ConfiguracaoDaJanela(Path(configuracao.repositorio), pasta / PASTA_DA_SALVAGUARDA,
-                                                           livro.registrar_humano_mexido, leitor_dos_outros_goals(livro),
+                                                           registro.humano_mexido, leitor_dos_outros_goals(livro),
                                                            pasta / JANELA_GRAVADA)),
             ),
         )

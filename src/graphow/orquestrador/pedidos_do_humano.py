@@ -19,8 +19,8 @@ nem removê-lo), com o motivo obrigatório:
   Achado não aprova critério: é a única saída para fechar com um critério
   reprovado), e os Achados abertos que só ele fere se descartam no mesmo lote.
 
-A Decision é produzida pela Sessao do orquestrador do Goal (é por ela que o
-pedido entra no laço), mas a proveniência é do humano. O laço lê o estado
+A Decision pende do Goal por `contem` (a dos Goals de antes da ontologia 2.0 vinha da
+Sessao do orquestrador, por `produz`, e segue lida), e a proveniência é do humano. O laço lê o estado
 (o Achado descartado, os ciclos dados) e atende os pedidos que pedem trabalho
 (refazer o plano ou o aceite) uma vez, guardando no Goal os que já atendeu.
 """
@@ -32,9 +32,9 @@ from graphow.core import aceite as a
 from graphow.core.exceptions import GraphowError
 from graphow.core.models import NoGrafo
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
+from graphow.orquestrador.nos_do_goal import nos_do_goal
 from graphow.projection.graph_view import GrafoView
 
 PEDIDO_DESCARTAR_ACHADO: str = "descartar_achado"
@@ -69,8 +69,7 @@ class PedidoDoHumano:
 
 def ler_pedidos(view: GrafoView, id_goal: str) -> tuple[PedidoDoHumano, ...]:
     """Os pedidos do humano sobre o Goal, na ordem do log."""
-    produzidos = (view.obter_no(aresta.destino_id) for aresta in view.obter_arestas_saida(sessao_do_goal(id_goal), TipoAresta.PRODUZ))
-    pedidos = sorted((no for no in produzidos if no is not None and _e_pedido(no, id_goal)), key=lambda no: (no.ordem.seq_criacao, no.id))
+    pedidos = sorted((no for no in nos_do_goal(view, id_goal) if _e_pedido(no, id_goal)), key=lambda no: (no.ordem.seq_criacao, no.id))
     return tuple(_pedido(no) for no in pedidos)
 
 
@@ -103,8 +102,7 @@ class DecisaoDoAgente:
 
 def ler_decisoes_do_agente(view: GrafoView, id_goal: str) -> tuple[DecisaoDoAgente, ...]:
     """As decisões do agente que o orquestrador gravou no Goal, na ordem do log."""
-    produzidos = (view.obter_no(a.destino_id) for a in view.obter_arestas_saida(sessao_do_goal(id_goal), TipoAresta.PRODUZ))
-    nos = sorted((no for no in produzidos if no is not None and no.tipo == TipoNo.DECISION
+    nos = sorted((no for no in nos_do_goal(view, id_goal) if no.tipo == TipoNo.DECISION
                   and no.obter_propriedade(CAMPO_DECIDIDA_PELO_AGENTE) is True
                   and no.proveniencia.papel == PapelAutor.ORQUESTRADOR.value), key=lambda no: (no.ordem.seq_criacao, no.id))
     return tuple(DecisaoDoAgente(no.id, str(no.obter_propriedade("fatia") or ""), str(no.obter_propriedade("questao") or ""),
@@ -132,12 +130,12 @@ def gravar_pedido(kernel: WriteKernel, id_goal: str, pedido: NovoPedido, *, extr
     id_no = f"pedido-{id_goal}-{len(ler_pedidos(view, id_goal)) + 1}"
     propriedades = {a.CAMPO_ACAO_DO_HUMANO: pedido.acao, "goal": id_goal, "motivo": pedido.motivo.strip(), "alvo": pedido.alvo,
                     "ciclos": pedido.ciclos, "texto": f"O humano pede {pedido.acao.replace('_', ' ')}" + (f" ({pedido.alvo})" if pedido.alvo else "")}
-    id_aresta = f"produz-{sessao_do_goal(id_goal)}-{id_no}"
+    id_aresta = f"contem--{id_goal}--{id_no}"
     operacoes = (
         ItemPatch(OperacaoPatch.ADD, f"/nos/{id_no}", {"id": id_no, "tipo": TipoNo.DECISION.value, "rotulo": propriedades["texto"],
                                                         "propriedades": propriedades}),
-        ItemPatch(OperacaoPatch.ADD, f"/arestas/{id_aresta}", {"id": id_aresta, "origem_id": sessao_do_goal(id_goal),
-                                                                "destino_id": id_no, "tipo": TipoAresta.PRODUZ.value}),
+        ItemPatch(OperacaoPatch.ADD, f"/arestas/{id_aresta}", {"id": id_aresta, "origem_id": id_goal,
+                                                                "destino_id": id_no, "tipo": TipoAresta.CONTEM.value}),
         *extra,
     )
     recibo = kernel.submeter_patch(PropostaPatch.criar(DadosPropostaPatch(

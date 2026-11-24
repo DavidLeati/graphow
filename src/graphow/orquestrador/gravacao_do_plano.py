@@ -69,7 +69,7 @@ def _operacoes_do_criterio(livro: LivroRazaoDoGoal, criterio: Criterio, id_no: s
     propriedades = {a.CAMPO_CODIGO: criterio.id, a.CAMPO_TEXTO: criterio.texto, a.CAMPO_VERIFICACAO: criterio.verificacao,
                     a.CAMPO_ESTADO: a.ESTADO_PENDENTE}
     return [
-        *livro.produzido(id_no, TipoNo.CRITERIO, f"{criterio.id}: {criterio.texto}", propriedades=propriedades),
+        *livro.contido(id_no, TipoNo.CRITERIO, f"{criterio.id}: {criterio.texto}", propriedades=propriedades),
         aresta(id_no, livro.id_goal, TipoAresta.ESCOPA),
     ]
 
@@ -80,7 +80,7 @@ def _operacoes_da_decisao(livro: LivroRazaoDoGoal, decisao: Decisao, id_no: str)
         return []
     propriedades = {"codigo": decisao.id, "texto": decisao.texto, "motivo": decisao.motivo, a.CAMPO_TIPO_DA_DECISION: a.TIPO_DECISAO}
     return [
-        *livro.produzido(id_no, TipoNo.DECISION, decisao.texto, propriedades=propriedades),
+        *livro.contido(id_no, TipoNo.DECISION, decisao.texto, propriedades=propriedades),
         aresta(id_no, livro.id_goal, TipoAresta.ORIENTA),
     ]
 
@@ -104,7 +104,7 @@ def _operacoes_da_fatia(livro: LivroRazaoDoGoal, pedido: PlanoParaGravar, fatia:
         m.CAMPO_CRITERIO_PRONTO: " ".join(f"{c}: {textos.get(c, '')}" for c in fatia.criterios),
     }
     return [
-        *livro.produzido(id_task, TipoNo.TASK, f"{fatia.id}: {fatia.titulo}", propriedades=propriedades),
+        *livro.contido(id_task, TipoNo.TASK, f"{fatia.id}: {fatia.titulo}", propriedades=propriedades),
         aresta(livro.id_goal, id_task, TipoAresta.DECOMPOE),
         *(aresta(id_task, m.id_da_fatia(pedido.slug_das_tasks, dependencia), TipoAresta.DEPENDE_DE) for dependencia in fatia.depende_de),
     ]
@@ -115,7 +115,7 @@ def _operacoes_do_documento(livro: LivroRazaoDoGoal, pedido: PlanoParaGravar) ->
     id_artefato = f"art-{livro.id_goal}-plano" + (f"-v{pedido.versao}" if pedido.versao > 1 else "")
     propriedades = {m.CAMPO_COMMIT: pedido.commit_do_documento, "arquivos": list(pedido.arquivos_do_commit),
                     "observacao": fora_do_commit([pedido.caminho_do_documento], pedido.arquivos_do_commit)}
-    return livro.produzido(id_artefato, TipoNo.ARTIFACT, f"Plano do Goal em {pedido.caminho_do_documento}", propriedades=propriedades)
+    return livro.contido(id_artefato, TipoNo.ARTIFACT, f"Plano do Goal em {pedido.caminho_do_documento}", propriedades=propriedades)
 
 
 def _plano_em_json(pedido: PlanoParaGravar, criterios: Mapping[str, str], decisoes: Mapping[str, str]) -> dict[str, object]:

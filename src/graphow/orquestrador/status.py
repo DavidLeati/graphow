@@ -24,6 +24,7 @@ from graphow.orquestrador.retirada_de_criterio import retirados as retiradas_do_
 from graphow.storage.telemetria_de_sessoes import SessaoRegistrada, TotaisDeTelemetria, totalizar
 
 SEGUNDOS_POR_MINUTO: float = 60.0
+LIMITE_DO_ERRO: int = 160
 
 
 def formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada]) -> list[str]:
@@ -35,7 +36,7 @@ def formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada])
         linhas.append(f"Area: {configuracao.area}")
     linhas.append(_linha_do_plano(estado))
     linhas.extend(_linhas_do_aceite(estado))
-    linhas.extend(["Fatias:", *(_linha_da_fatia(fatia) for fatia in estado.fatias)] if estado.fatias else [])
+    linhas.extend(["Fatias:", *(linha for fatia in estado.fatias for linha in _linhas_da_fatia(fatia))] if estado.fatias else [])
     linhas.extend(_linhas_das_verificacoes(estado))
     abertos = [a for v in estado.verificacoes for a in v.bloqueantes() if a.estado not in ("resolvido", "descartado")]
     linhas.extend(["Achados bloqueantes sem resolver:", *(f"  - {a.id}: {a.texto('titulo')} ({a.estado})" for a in abertos)]
@@ -104,6 +105,19 @@ def _linha_do_plano(estado: EstadoDoGoal) -> str:
     modo = estado.configuracao.modo if estado.configuracao else ""
     aprovacao = "aprovado" if estado.plano_aprovado else ("vale direto (autonomo)" if modo == m.MODO_AUTONOMO else "aguardando aprovacao")
     return f"Plano: {aprovacao}, {len(plano.get('fatias', []))} fatia(s), suite `{plano.get('comando_suite', '')}`"
+
+
+def _linhas_da_fatia(fatia: FatiaRegistrada) -> list[str]:
+    """A linha da fatia e, embaixo, uma por tentativa que falhou (a lista da Task)."""
+    falhas = [f"           falhou na tentativa {item.get('tentativa')}: {_resumo_do_erro(str(item.get('erro', '')))}"
+              for item in fatia.tentativas_que_falharam]
+    return [_linha_da_fatia(fatia), *falhas]
+
+
+def _resumo_do_erro(erro: str) -> str:
+    """A primeira linha do erro, cortada para caber numa linha do status."""
+    primeira = (erro.strip().splitlines() or [""])[0]
+    return primeira if len(primeira) <= LIMITE_DO_ERRO else primeira[:LIMITE_DO_ERRO] + "..."
 
 
 def _linha_da_fatia(fatia: FatiaRegistrada) -> str:

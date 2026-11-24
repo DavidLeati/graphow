@@ -8,7 +8,7 @@ no ambiente) e com o que resta do orçamento do Goal (`--max-budget-usd`). O bri
 Antes da sessão o clone do Goal é fotografado e, depois dela, volta a ser o que era: o que o agente mexeu no git
 do clone é desfeito e vai na resposta como observação (orquestrador/trava_do_git.py). O repositório do humano também
 é fotografado: cada invocação é um trecho da janela da foto aberta, ou da que a sessão abre e fecha quando nenhuma está
-aberta; a perda de trabalho nele para o laço em FALHA, e o avanço vira Note (orquestrador/janela_do_humano.py). Logo
+aberta; a perda de trabalho nele para o laço em FALHA, e o avanço vira Evidence (orquestrador/janela_do_humano.py). Logo
 depois de cada invocação, antes do primeiro git, a janela relê os arquivos que mudam o git; mudou algum, o laço para, e
 o clone não é restaurado: a restauração rodaria git com o que foi plantado.
 Antes de cada invocação, a retomada e a repetida inclusive, o settings do hook é regravado e o `.claude/` do clone

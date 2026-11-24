@@ -90,6 +90,12 @@ class FatiaRegistrada:
         return valor if isinstance(valor, int) and not isinstance(valor, bool) else 0
 
     @property
+    def tentativas_que_falharam(self) -> tuple[Mapping[str, Any], ...]:
+        """A lista da Task: uma entrada por tentativa que falhou (número, erro e patch); vazia no Goal de antes da ontologia 2.0."""
+        valor = self.propriedades.get(m.CAMPO_TENTATIVAS_QUE_FALHARAM)
+        return tuple(item for item in valor if isinstance(item, Mapping)) if isinstance(valor, list) else ()
+
+    @property
     def duvida_aberta(self) -> DuvidaRegistrada | None:
         """A dúvida que pausa a fatia, quando há."""
         return next((duvida for duvida in self.duvidas if duvida.aberta), None)
@@ -389,11 +395,3 @@ def _decisao_do_teste(questao: NoGrafo) -> str:
     primeira = palavras[0].strip(":.,;-") if palavras else ""
     return gravada if gravada in ("refazer", "manter") else primeira if primeira in ("refazer", "manter") else ""
 
-
-def setor_do_goal(view: GrafoView, id_goal: str) -> str:
-    """O Setor que contém a Sessao que produziu o Goal; vazio quando não há."""
-    for producao in view.obter_arestas_entrada(id_goal, TipoAresta.PRODUZ):
-        contencoes = view.obter_arestas_entrada(producao.origem_id, TipoAresta.CONTEM)
-        if contencoes:
-            return contencoes[0].origem_id
-    return ""

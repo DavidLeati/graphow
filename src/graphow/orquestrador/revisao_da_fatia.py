@@ -129,7 +129,7 @@ def operacoes_dos_achados(livro: LivroRazaoDoGoal, estado: EstadoDoGoal, pedido:
         id_achado = f"achado-{id_evidencia}-{indice}"
         propriedades = {**achado.em_json(), a.CAMPO_ESTADO: estado_inicial, "revisao": id_evidencia,
                         a.CAMPO_MARCO: pedido.fatia.texto(m.CAMPO_MARCO)}
-        operacoes += livro.produzido(id_achado, TipoNo.ACHADO, f"[{achado.gravidade}] {achado.titulo}", propriedades=propriedades)
+        operacoes += livro.contido(id_achado, TipoNo.ACHADO, f"[{achado.gravidade}] {achado.titulo}", propriedades=propriedades)
         operacoes.append(aresta(id_achado, id_evidencia, TipoAresta.DERIVA_DE))
         operacoes += [aresta(id_achado, feriveis[codigo], TipoAresta.FERE) for codigo in achado.toca if codigo in feriveis]
     return operacoes

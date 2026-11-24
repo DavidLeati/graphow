@@ -13,13 +13,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from graphow.core.exceptions import GraphowError
+from graphow.core.types import TipoAresta
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.contexto_do_laco import ORCAMENTO_PADRAO_USD, OpcoesDoLaco
 from graphow.orquestrador.git_do_goal import TRAILER_DO_GOAL, GitDoGoal, commits_entre, raiz_do_repositorio
-from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado, setor_do_goal
+from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal, propriedade
 from graphow.orquestrador.spec_do_goal import montar_spec_do_goal
-from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.projeto_do_repositorio import ProjetoDoRepositorio, projeto_do_caminho
 
@@ -118,20 +118,21 @@ def _conferir_ramo_existente(raiz: Path, ramo: str, base: str, *, id_goal: str) 
 
 def adotar_goal(livro: LivroRazaoDoGoal, estado: EstadoDoGoal, pedido: PedidoDeConfiguracao) -> m.ConfiguracaoDoGoal:
     """O Goal do gerente passa a ser conduzido: a spec montada dos nós e a configuração da chamada."""
-    id_setor = setor_do_goal(livro.view(), estado.id_goal)
-    if not id_setor:
-        raise PedidoInvalido("o Goal nao esta pendurado numa Sessao de um Setor", {"id_goal": estado.id_goal})
     configuracao = configuracao_nova(pedido)
     projeto = _projeto_a_adotar(livro.view(), estado.id_goal, pedido.raiz)
-    livro.adotar_goal(id_setor, montar_spec_do_goal(livro.view(), estado.id_goal).texto, configuracao, projeto=projeto)
+    livro.adotar_goal(montar_spec_do_goal(livro.view(), estado.id_goal).texto, configuracao, projeto=projeto)
     return configuracao
 
 
 def _projeto_a_adotar(view: GrafoView, id_goal: str, raiz: Path) -> ProjetoDoRepositorio | None:
-    """O Projeto do Goal, se é o ambiente do hook que o repositório resolve e ainda não diz qual é: a adoção grava a raiz nele."""
+    """O Projeto que contém o Goal, se é o ambiente do hook que o repositório resolve e ainda não diz qual é: a adoção grava a raiz nele.
+
+    O Goal do gerente de antes da ontologia 2.0 (da Sessao do humano, por `produz`) não é contido pelo Projeto: o contrato do
+    orquestrador não enxerga o Projeto acima dele, e a adoção deixa o Projeto como está.
+    """
     do_repositorio = projeto_do_caminho(raiz, view)
-    do_goal = RastreadorProjetoAncestral().rastrear(id_goal, view.estado)
-    return do_repositorio if do_repositorio.gravar_repositorio and do_repositorio.id == do_goal else None
+    contem_o_goal = any(aresta.origem_id == do_repositorio.id for aresta in view.obter_arestas_entrada(id_goal, TipoAresta.CONTEM))
+    return do_repositorio if do_repositorio.gravar_repositorio and contem_o_goal else None
 
 
 def pedido_de_adocao(estado: EstadoDoGoal, opcoes: OpcoesDoLaco, *, repositorio: Path | None, pasta_de_estado: Path) -> PedidoDeConfiguracao:

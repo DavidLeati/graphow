@@ -67,6 +67,8 @@ CAMPO_TENTATIVAS: str = "tentativas"
 CAMPO_FALHAS: str = "falhas"
 CAMPO_ULTIMO_ERRO: str = "ultimo_erro"
 CAMPO_PATCH: str = "patch_da_tentativa"
+# Na Task: uma entrada por tentativa que falhou, com o número, o erro e o patch (a Note das fases 1 a 3 virou isto).
+CAMPO_TENTATIVAS_QUE_FALHARAM: str = "tentativas_que_falharam"
 CAMPO_PENDENCIA: str = "pendencia"
 CAMPO_COMMIT: str = a.CAMPO_COMMIT
 # Na fatia de correção: a Evidence de verificação de onde ela nasceu. Nome próprio,
@@ -114,10 +116,9 @@ CAMPO_CONFERIDOS: str = "conferidos"
 CAMPO_FINAL: str = a.CAMPO_FINAL
 CAMPO_PARECERES: str = a.CAMPO_PARECERES
 ACAO_DA_VERIFICACAO: str = a.ACAO_DA_VERIFICACAO
-ACAO_DA_TENTATIVA: str = "tentativa_que_falhou"
-# A Note da sessão de papel que mexeu no settings do hook da trava ou no `.claude/` do clone.
+# A Evidence da sessão de papel que mexeu no settings do hook da trava ou no `.claude/` do clone.
 ACAO_DA_TRAVA_MEXIDA: str = "trava_mexida"
-# A Note da sessão de papel em que o repositório do humano perdeu trabalho, e a da que só o viu avançar
+# A Evidence da sessão de papel em que o repositório do humano perdeu trabalho, e a da que só o viu avançar
 # (orquestrador/conferencia_do_humano.py).
 ACAO_DO_HUMANO_MEXIDO: str = "repositorio_do_humano_mexido"
 ACAO_DO_HUMANO_QUE_AVANCOU: str = "repositorio_do_humano_avancou"
@@ -174,13 +175,8 @@ def id_do_projeto(slug_do_repositorio: str) -> str:
     return f"orq-{slug_do_repositorio}"
 
 
-def id_do_setor(id_projeto: str) -> str:
-    """O Setor dos Goals orquestrados de um Projeto (`orq-<slug>-goals` no Projeto `orq-<slug>`)."""
-    return f"{id_projeto}-goals"
-
-
 def id_da_sessao(id_goal: str) -> str:
-    """A Sessao do orquestrador que produz o que ele grava do Goal (o contrato do papel a reconhece por este nome)."""
+    """A Sessao que o orquestrador das fases 1 a 3 criava para o Goal; hoje só marca o Goal conduzido de antes da ontologia 2.0."""
     return sessao_do_goal(id_goal)
 
 

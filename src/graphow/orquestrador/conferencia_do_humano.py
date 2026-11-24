@@ -34,7 +34,7 @@ que a recupera:
 Esses arquivos são lidos primeiro, em bytes, antes de qualquer git no
 repositório do humano; mudou algum, a parada vem dali, sem rodar mais git, e
 diz qual arquivo mudou. Só com eles iguais a foto de depois roda o git.
-É avanço, que segue com uma Note no livro-razão: o arquivo novo ou que mudou
+É avanço, que segue com uma Evidence no livro-razão: o arquivo novo ou que mudou
 para um conteúdo novo (ou cujo conteúdo de antes ficou num commit), a entrada
 nova no índice, a ref nova, a que andou por fast-forward ou que o rebase de
 outro Goal refez e a troca de HEAD, com as mudanças carregadas. Cada linha tem

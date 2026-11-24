@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-76 módulos · 14726 linhas · 113 classes
+78 módulos · 14801 linhas · 114 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -28,12 +28,12 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/conferencia_do_humano.py`](#orquestradorconferenciadohumano) | 342 | A conferência do repositório do humano no fim de cada janela da foto: a perda para o laço, o avanço segue. |
 | [`orquestrador/conferencia_na_leitura.py`](#orquestradorconferencianaleitura) | 226 | A conferência da Evidence na hora da leitura: o briefing, a vista, o canvas e o `--status` perguntam aqui. |
 | [`orquestrador/configuracao_do_aceite.py`](#orquestradorconfiguracaodoaceite) | 204 | A segunda rodada do aceite: com a configuração de teste do commit do aceite, quando o executor a mudou. |
-| [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 206 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
+| [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 207 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
 | [`orquestrador/correcoes.py`](#orquestradorcorrecoes) | 106 | As fatias de correção de um ciclo: os bloqueantes dele todos numa fatia só. |
 | [`orquestrador/decisoes_do_agente.py`](#orquestradordecisoesdoagente) | 75 | O modo autônomo não tem humano no meio: o executor decide, e o teste de aceite errado se refaz sozinho, uma vez. |
 | [`orquestrador/diff_das_correcoes.py`](#orquestradordiffdascorrecoes) | 85 | O diff das correções que vai à conferência: o resumo de todos os arquivos, o corpo do código primeiro e o aviso do corte. |
 | [`orquestrador/documento_do_goal.py`](#orquestradordocumentodogoal) | 136 | O documento do Goal no repositório: `docs/goals/<slug>.md`, a spec com o plano e as pendências. |
-| [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 154 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
+| [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 155 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
 | [`orquestrador/esquemas.py`](#orquestradoresquemas) | 216 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
 | [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 399 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
 | [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 81 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
@@ -47,22 +47,24 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/gravacao_do_plano.py`](#orquestradorgravacaodoplano) | 134 | O plano do planejador gravado no livro-razão: critérios, decisões e fatias, num lote só. |
 | [`orquestrador/historico_da_correcao.py`](#orquestradorhistoricodacorrecao) | 121 | O que a fatia de correção recebe além do achado: o comando que o reproduz e, quando a falha volta, a tentativa anterior. |
 | [`orquestrador/hook_do_git.py`](#orquestradorhookdogit) | 61 | O hook PreToolUse da trava do git: o Claude Code o chama antes de cada comando Bash da sessão de agente. |
-| [`orquestrador/humano_mexido.py`](#orquestradorhumanomexido) | 123 | O que a conferência achou no repositório do humano, e como a parada e a Note o dizem. |
+| [`orquestrador/humano_mexido.py`](#orquestradorhumanomexido) | 123 | O que a conferência achou no repositório do humano, e como a parada e a Evidence o dizem. |
 | [`orquestrador/janela_do_humano.py`](#orquestradorjaneladohumano) | 228 | A janela da foto do repositório do humano: da foto de antes da sessão ao fim do código do agente que o orquestrador roda. |
 | [`orquestrador/janela_gravada.py`](#orquestradorjanelagravada) | 59 | A janela da foto do humano gravada em disco enquanto está aberta, para a retomada depois de uma queda. |
-| [`orquestrador/laco.py`](#orquestradorlaco) | 352 | O laço do `graphow orquestrar`: de uma spec ou de um Goal até o Goal fechado, ou até um portão. |
+| [`orquestrador/laco.py`](#orquestradorlaco) | 365 | O laço do `graphow orquestrar`: de uma spec ou de um Goal até o Goal fechado, ou até um portão. |
 | [`orquestrador/leitura_das_verificacoes.py`](#orquestradorleituradasverificacoes) | 190 | As verificações do Goal e os nós Achado delas e das revisões de risco, como o laço os lê do livro-razão. |
-| [`orquestrador/leitura_do_goal.py`](#orquestradorleituradogoal) | 399 | O estado do laço lido do livro-razão: o Goal, as fatias, as dúvidas e as verificações. |
+| [`orquestrador/leitura_do_goal.py`](#orquestradorleituradogoal) | 397 | O estado do laço lido do livro-razão: o Goal, as fatias, as dúvidas e as verificações. |
 | [`orquestrador/leitura_do_shell.py`](#orquestradorleituradoshell) | 399 | A leitura de um comando Bash em comandos simples, para a trava do git decidir sobre cada um. |
 | [`orquestrador/leituras_do_git.py`](#orquestradorleiturasdogit) | 184 | Quais invocações do git a trava deixa o agente rodar: só as leituras, com as opções que não gravam nem rodam nada. |
-| [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 392 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
-| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 229 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
-| [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 167 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
+| [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 347 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
+| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 225 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
+| [`orquestrador/nos_do_goal.py`](#orquestradornosdogoal) | 36 | Os nós que o laço grava sob o Goal, nas duas formas do livro-razão. |
+| [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
 | [`orquestrador/planejamento.py`](#orquestradorplanejamento) | 155 | O passo do plano: uma sessão do planejador, o documento do Goal commitado e o plano no livro-razão. |
 | [`orquestrador/rastro.py`](#orquestradorrastro) | 235 | O rastro de cada critério do Goal: o que o prova, o que o cobre, quem o atestou e o que o fere. |
 | [`orquestrador/rebase_no_clone.py`](#orquestradorrebasenoclone) | 234 | O rebase da branch do Goal sobre a base que andou, feito pelo orquestrador no clone do Goal. |
 | [`orquestrador/refazer_aceite.py`](#orquestradorrefazeraceite) | 263 | Refazer o aceite de um critério: o autor de aceite reescreve os testes dele, com o motivo do humano no briefing. |
 | [`orquestrador/refs_do_humano.py`](#orquestradorrefsdohumano) | 73 | As refs do repositório do humano que o orquestrador move: a base, na integração, e a branch do Goal, depois do rebase. |
+| [`orquestrador/registro_das_sessoes.py`](#orquestradorregistrodassessoes) | 63 | O que o laço guarda das sessões de papel que fogem do esperado: a trava mexida e o repositório do humano mexido. |
 | [`orquestrador/registro_do_rebase.py`](#orquestradorregistrodorebase) | 206 | O rebase no livro-razão: a Evidence dele, a ponta nova, os commits novos das fatias e dos Artifact, e a retomada depois da queda. |
 | [`orquestrador/regra_da_conferencia.py`](#orquestradorregradaconferencia) | 192 | A regra da conferência num ponto só: o que ela reprova e o código dá por `atende`, e a regressão que o código confirma. |
 | [`orquestrador/replanejamento.py`](#orquestradorreplanejamento) | 91 | Recusar o plano: o humano recusa, com o motivo, e o planejador o refaz com o recusado e o motivo no briefing. |
@@ -77,7 +79,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/segunda_opiniao.py`](#orquestradorsegundaopiniao) | 86 | A segunda opinião sobre o achado que uma opinião só rebaixaria: rebaixá-lo a acompanhamento exige que dois concordem. |
 | [`orquestrador/sessoes_de_papel.py`](#orquestradorsessoesdepapel) | 400 | A sessão de cada papel: o pedido com o prompt e o schema, a saída conferida e a telemetria. |
 | [`orquestrador/spec_do_goal.py`](#orquestradorspecdogoal) | 145 | A spec de um Goal que o gerente gravou, montada dos nós ligados a ele com o texto inteiro. |
-| [`orquestrador/status.py`](#orquestradorstatus) | 136 | O `--status` do orquestrador: onde o Goal está, o que prova que ele está pronto, o que cada fatia fez e quanto custou. |
+| [`orquestrador/status.py`](#orquestradorstatus) | 150 | O `--status` do orquestrador: onde o Goal está, o que prova que ele está pronto, o que cada fatia fez e quanto custou. |
 | [`orquestrador/suite.py`](#orquestradorsuite) | 183 | A suíte do projeto, rodada pelo orquestrador na área do Goal antes de cada commit. |
 | [`orquestrador/suite_sem_rastro.py`](#orquestradorsuitesemrastro) | 65 | A suíte que o orquestrador roda não deixa rastro na área: o que ela escreve nunca entra num commit do laço. |
 | [`orquestrador/tipo_da_verificacao.py`](#orquestradortipodaverificacao) | 271 | O tipo de cada verificação: a caçada uma vez, na primeira final; a do marco intermediário; a conferência depois de cada correção. |
@@ -964,7 +966,7 @@ O hook PreToolUse da trava do git: o Claude Code o chama antes de cada comando B
 
 ## `orquestrador/humano_mexido.py`
 
-O que a conferência achou no repositório do humano, e como a parada e a Note o dizem.
+O que a conferência achou no repositório do humano, e como a parada e a Evidence o dizem.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
@@ -973,7 +975,7 @@ O que a conferência achou no repositório do humano, e como a parada e a Note o
 
 ### `Durante`
 
-*DTO imutável* — O que rodou enquanto o repositório mudou: o texto da parada e da Note; se foi só o código do agente que o orquestrador
+*DTO imutável* — O que rodou enquanto o repositório mudou: o texto da parada e da Evidence; se foi só o código do agente que o orquestrador
 
 **Campos:** `texto: str`, `fora_da_sessao: bool`, `sessoes: str`
 
@@ -1168,6 +1170,7 @@ O estado do laço lido do livro-razão: o Goal, as fatias, as dúvidas e as veri
 - `lista(chave: str) -> tuple[str, ...]` — Uma propriedade de lista de textos da fatia.
 - `tentativas() -> int` `[property]` — Quantas sessões de executor a fatia já abriu, dúvidas inclusive.
 - `falhas() -> int` `[property]` — Quantas tentativas falharam (a saída inválida, a suíte vermelha, a sessão interrompida); a dúvida não conta.
+- `tentativas_que_falharam() -> tuple[Mapping[str, Any], ...]` `[property]` — A lista da Task: uma entrada por tentativa que falhou (número, erro e patch); vazia no Goal de antes da ontologia 2.0.
 - `duvida_aberta() -> DuvidaRegistrada | None` `[property]` — A dúvida que pausa a fatia, quando há.
 
 ### `MarcoRegistrado`
@@ -1181,7 +1184,6 @@ O estado do laço lido do livro-razão: o Goal, as fatias, as dúvidas e as veri
 ### Funções do módulo
 
 - `ler_estado(view: GrafoView, id_goal: str) -> EstadoDoGoal | None` — O estado do Goal no grafo; None quando o Goal não existe.
-- `setor_do_goal(view: GrafoView, id_goal: str) -> str` — O Setor que contém a Sessao que produziu o Goal; vazio quando não há.
 
 ## `orquestrador/leitura_do_shell.py`
 
@@ -1274,7 +1276,6 @@ O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`.
 | `RAMO_PADRAO` | `str` | `'main'` |
 | `ACAO_DA_REVISAO_DE_RISCO` | `str` | `'revisao_de_risco'` |
 | `CAMPOS_DA_ANCORA_DA_REVISAO` | `tuple[str, ...]` | `(m.CAMPO_COMMIT, CAMPO_ARVORE, CAMPO_ARQUIVOS)` |
-| `ROTULO_DO_SETOR` | `str` | `'Goals orquestrados'` |
 | `LIMITE_DO_ROTULO` | `int` | `120` |
 
 ### `GoalNovo`
@@ -1289,20 +1290,17 @@ O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`.
 
 *serviço* — As escritas do laço sobre um Goal, cada uma num lote do papel `orquestrador`.
 
-- `id_sessao() -> str` `[property]` — A Sessao do orquestrador que produz o que ele grava do Goal.
 - `view() -> GrafoView` — O grafo agora.
 - `gravar(operacoes: Sequence[ItemPatch], justificativa: str) -> None` — Submete o lote; a recusa vira `LoteRecusado` com o motivo do kernel.
-- `produzido(id_no: str, tipo: TipoNo, rotulo: str) -> list[ItemPatch]` — O nó de trabalho pendurado na Sessao do orquestrador.
-- `criar_goal(novo: GoalNovo) -> None` — Projeto e Setor do repositório (se faltam), a Sessao do Goal e o Goal com a spec e a configuração.
-- `adotar_goal(id_setor: str, spec: str, configuracao: m.ConfiguracaoDoGoal) -> None` — O Goal que o gerente criou passa a ser conduzido: a Sessao do orquestrador, a spec montada e a configuração.
+- `contido(id_no: str, tipo: TipoNo, rotulo: str) -> list[ItemPatch]` — O nó de trabalho pendurado no Goal por `contem`.
+- `criar_goal(novo: GoalNovo) -> None` — O Projeto do repositório (se falta) e o Goal que ele contém, com a spec e a configuração.
+- `adotar_goal(spec: str, configuracao: m.ConfiguracaoDoGoal) -> None` — O Goal que o gerente criou passa a ser conduzido: a spec montada e a configuração, sem Sessao nova.
 - `gravar_plano_proposto(dados: Mapping[str, Any]) -> None` — A saída conferida do planejador no Goal, antes de qualquer passo que possa cair no meio.
 - `iniciar_tentativa(id_task: str, tentativa: int) -> None` — A fatia entra em andamento, com a tentativa contada antes de a sessão abrir.
 - `guardar_entrega(id_task: str, entrega: Mapping[str, Any]) -> None` — A entrega pronta do executor fica na fatia (o .patch e a saída): a retomada refaz só a revisão.
 - `devolver_tentativa(id_task: str, tentativas: int) -> None` — A tentativa que a API recusou não conta: a fatia volta a pendente, com as tentativas de antes dela.
 - `concluir_fatia(id_task: str, tentativa: int) -> None` — O commit vira Artifact da fatia, com os `arquivos` lidos dele, e a fatia fecha.
-- `registrar_falha(id_task: str, tentativa: int) -> None` — A tentativa que falhou vira Note da fatia, e a fatia volta a pendente com o erro e a conta das falhas.
-- `registrar_trava_mexida(papel: str, fatia: str, motivo: str) -> None` — A sessão de papel que mexeu na trava do git vira Note da Sessao do Goal (e da fatia, quando há), com o papel e o motivo.
-- `registrar_humano_mexido(papel: str, fatia: str, mexido: HumanoMexido) -> None` — A janela da foto em que o repositório do humano mudou vira Note da Sessao do Goal (e da fatia), com o que rodou
+- `registrar_falha(id_task: str, tentativa: int) -> None` — A tentativa que falhou vira entrada na lista da fatia, e a fatia volta a pendente com o erro e a conta das falhas.
 - `registrar_revisao(id_task: str, tentativa: int) -> None` — O veredito da revisão da fatia de risco vira Evidence que deriva da fatia, com os Achados dela no mesmo lote.
 - `marcar_pendencia(id_task: str, motivo: str, pendencias: Sequence[Mapping[str, Any]]) -> None` — A fatia que falhou duas vezes sai da fila e vira pendência do Goal.
 - `abrir_duvida(id_task: str, tentativa: int) -> str` — A dúvida do executor vira Question que bloqueia a fatia; devolve o id dela.
@@ -1310,7 +1308,7 @@ O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`.
 - `criar_correcoes(id_evidencia: str, achados: Sequence[AchadoRegistrado]) -> None` — Os Achados bloqueantes do ciclo viram uma fatia de correção do marco, que deriva de todos eles.
 - `dividir_correcao(fatia: FatiaRegistrada, achados: Sequence[AchadoRegistrado]) -> None` — A correção agrupada que esgotou as tentativas sai do plano e vira uma fatia por achado, no mesmo ciclo.
 - `resolver(achados: Sequence[str], justificativa: str) -> None` — Os Achados corrigidos passam a resolvidos: a conferência os confirmou, e a verificação limpa do marco fecha o ciclo.
-- `fechar(commit_integrado: str) -> None` — O Goal fecha com o commit integrado, e a Sessao do orquestrador se encerra.
+- `fechar(commit_integrado: str) -> None` — O Goal fecha com o commit integrado.
 
 ### `LoteRecusado` (GraphowError)
 
@@ -1360,6 +1358,7 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 | `CAMPO_FALHAS` | `str` | `'falhas'` |
 | `CAMPO_ULTIMO_ERRO` | `str` | `'ultimo_erro'` |
 | `CAMPO_PATCH` | `str` | `'patch_da_tentativa'` |
+| `CAMPO_TENTATIVAS_QUE_FALHARAM` | `str` | `'tentativas_que_falharam'` |
 | `CAMPO_PENDENCIA` | `str` | `'pendencia'` |
 | `CAMPO_COMMIT` | `str` | `a.CAMPO_COMMIT` |
 | `CAMPO_CORRIGE` | `str` | `'corrige_verificacao'` |
@@ -1381,7 +1380,6 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 | `CAMPO_FINAL` | `str` | `a.CAMPO_FINAL` |
 | `CAMPO_PARECERES` | `str` | `a.CAMPO_PARECERES` |
 | `ACAO_DA_VERIFICACAO` | `str` | `a.ACAO_DA_VERIFICACAO` |
-| `ACAO_DA_TENTATIVA` | `str` | `'tentativa_que_falhou'` |
 | `ACAO_DA_TRAVA_MEXIDA` | `str` | `'trava_mexida'` |
 | `ACAO_DO_HUMANO_MEXIDO` | `str` | `'repositorio_do_humano_mexido'` |
 | `ACAO_DO_HUMANO_QUE_AVANCOU` | `str` | `'repositorio_do_humano_avancou'` |
@@ -1408,8 +1406,7 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 - `slug_de(texto: str) -> str` — Identificador estável, minúsculo, sem acento nem espaço.
 - `id_do_goal(slug: str) -> str` — O Goal que o orquestrador cria a partir de uma spec.
 - `id_do_projeto(slug_do_repositorio: str) -> str` — O Projeto que as fases 1 a 3 criavam para os Goals de um repositório (hoje só quem o nomeia sem resolver o repositório).
-- `id_do_setor(id_projeto: str) -> str` — O Setor dos Goals orquestrados de um Projeto (`orq-<slug>-goals` no Projeto `orq-<slug>`).
-- `id_da_sessao(id_goal: str) -> str` — A Sessao do orquestrador que produz o que ele grava do Goal (o contrato do papel a reconhece por este nome).
+- `id_da_sessao(id_goal: str) -> str` — A Sessao que o orquestrador das fases 1 a 3 criava para o Goal; hoje só marca o Goal conduzido de antes da ontologia 2.0.
 - `id_do_criterio(slug: str, codigo: str) -> str` — O Criterio de um critério de aceite criado pelo plano (na fase 1, uma Constraint com o mesmo id).
 - `id_da_decisao(slug: str, codigo: str) -> str` — A Decision de uma decisão registrada pelo plano.
 - `id_do_aceite(id_goal: str, versao: int) -> str` — O que o trailer `Graphow-Task` do commit dos testes de aceite diz, e o sufixo do Artifact dele.
@@ -1418,6 +1415,20 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 - `id_da_verificacao(id_goal: str, numero: int) -> str` — A Evidence da verificação de número dado do Goal.
 - `id_do_achado(id_goal: str, numero: int, indice: int) -> str` — O Achado de índice dado da verificação de número dado.
 - `id_da_fatia(slug: str, codigo: str) -> str` — A Task de uma fatia do plano ou de uma correção.
+
+## `orquestrador/nos_do_goal.py`
+
+Os nós que o laço grava sob o Goal, nas duas formas do livro-razão.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `MENSAGEM_DO_GOAL_DE_ANTES` | `str` | `'o Goal {id_goal} foi conduzido antes da ontologia 2.0 (tem a Sessao {s…` |
+
+### Funções do módulo
+
+- `e_de_antes_da_ontologia(view: GrafoView, id_goal: str) -> bool` — O Goal foi conduzido pelo orquestrador das fases 1 a 3: tem a Sessao `orq-sessao-<goal>` no grafo.
+- `mensagem_do_goal_de_antes(id_goal: str) -> str` — O que a chamada que escreveria no Goal de antes diz ao parar.
+- `nos_do_goal(view: GrafoView, id_goal: str) -> list[NoGrafo]` — Os nós que o Goal contém e os que a Sessao dele produziu (forma antiga), uma vez cada, na ordem em que as arestas estão.
 
 ## `orquestrador/pedidos_do_humano.py`
 
@@ -1597,6 +1608,19 @@ As refs do repositório do humano que o orquestrador move: a base, na integraç�
 - `worktree_do_ramo(repositorio: Path, ramo: str) -> str` — A pasta do worktree do repositório (o principal inclusive) em que a branch está aberta; vazio quando em nenhum.
 - `integrar_por_fast_forward(repositorio: Path, ramo: str, base: str) -> str` — Avança a base até o commit verificado, só por fast-forward e só se a base e a branch do Goal estão onde a conferência
 - `recusar_se_aberta(repositorio: Path, ramo: str) -> None` — Recusa mover a branch do Goal quando ela está aberta num worktree do repositório do humano, o checkout dele inclusive.
+
+## `orquestrador/registro_das_sessoes.py`
+
+O que o laço guarda das sessões de papel que fogem do esperado: a trava mexida e o repositório do humano mexido.
+
+### `RegistroDasSessoes`
+
+*DTO imutável* — Grava no livro-razão do Goal o que as sessões de papel deixaram de estranho, ancorado no HEAD do clone.
+
+**Campos:** `livro: LivroRazaoDoGoal`, `area: Path`, `repositorio: Path`
+
+- `trava_mexida(papel: str, fatia: str, motivo: str) -> None` — A sessão de papel que mexeu na trava do git vira Evidence do Goal (e da fatia, quando há), com o papel e o motivo.
+- `humano_mexido(papel: str, fatia: str, mexido: HumanoMexido) -> None` — A janela da foto em que o repositório do humano mudou vira Evidence do Goal (e da fatia), com o que rodou nela:
 
 ## `orquestrador/registro_do_rebase.py`
 
@@ -2085,6 +2109,7 @@ O `--status` do orquestrador: onde o Goal está, o que prova que ele está pront
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `SEGUNDOS_POR_MINUTO` | `float` | `60.0` |
+| `LIMITE_DO_ERRO` | `int` | `160` |
 
 ### Funções do módulo
 

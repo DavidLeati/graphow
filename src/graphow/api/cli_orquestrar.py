@@ -11,8 +11,10 @@ execução conduzir o Goal (`orquestrador/trava_do_goal.py`); o `--status` e o
 `--rastro` não a pedem.
 
 Sai com 0 quando o Goal fecha (ou no status), com 3 quando o laço para num
-portão que espera o humano ou o orçamento, ou quando outra execução conduz o
-Goal (parada `ocupado`), e com 1 na falha.
+portão que espera o humano ou o orçamento, quando outra execução conduz o
+Goal (parada `ocupado`) ou quando o Goal foi conduzido antes da ontologia 2.0
+(só leitura: a mensagem diz que `--status` e `--rastro` seguem valendo, e nada
+é gravado), e com 1 na falha.
 """
 
 import argparse
@@ -31,6 +33,7 @@ from graphow.orquestrador.esquemas import PAPEIS
 from graphow.orquestrador.laco import Orquestrador, PedidoInvalido
 from graphow.orquestrador.leitura_do_goal import ler_estado
 from graphow.orquestrador.modelo_do_goal import MODOS
+from graphow.orquestrador.nos_do_goal import e_de_antes_da_ontologia, mensagem_do_goal_de_antes
 from graphow.orquestrador.rastro import formatar_rastro, ler_rastro
 from graphow.orquestrador.pedidos_do_humano import (
     PEDIDO_CANCELAR,
@@ -135,6 +138,9 @@ def executar_orquestrar(argumentos: argparse.Namespace, ambiente: AmbienteDoOrqu
     telemetria = RepositorioTelemetria(ambiente.conexao, trava=ambiente.trava)
     if argumentos.status or argumentos.rastro:
         return _status(argumentos, ambiente, telemetria)
+    if argumentos.goal and e_de_antes_da_ontologia(ambiente.kernel.obter_view(), argumentos.goal):
+        ambiente.console.escrever_linha(mensagem_do_goal_de_antes(argumentos.goal))
+        return CODIGO_PARADO
     orquestrador = Orquestrador(_dependencias(argumentos, ambiente, telemetria))
     opcoes = _opcoes(argumentos)
     repositorio = Path(argumentos.repo).expanduser() if argumentos.repo else Path.cwd()

@@ -198,7 +198,7 @@ def test_commit_e_tag_do_humano_durante_a_sessao_sobrevivem_ao_laco_nominal(tmp_
     assert "v1-humano" in git(repositorio, "tag").split()
     estado = ler_estado(bancada.kernel.obter_view(), "goal-soma")
     assert estado is not None and [fatia.falhas for fatia in estado.fatias] == [0, 0]
-    (avanco,) = [no for no in bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.NOTE)
+    (avanco,) = [no for no in bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.EVIDENCE)
                  if no.obter_propriedade("acao") == "repositorio_do_humano_avancou"]
     assert [item.split(" (")[0] for item in avanco.obter_propriedade("avancos")] == [
         "ref refs/heads/feature andou por fast-forward", "ref refs/tags/v1-humano nova"]

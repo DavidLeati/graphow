@@ -115,7 +115,7 @@ def abrir_fatia_de_conflito(
     }
     id_task = m.id_da_fatia(contexto.configuracao.slug, codigo)
     titulo = f"Conflito com a base {contexto.configuracao.base}: " + (", ".join(arquivos[:3]) or "suite vermelha")
-    contexto.livro.gravar([*contexto.livro.produzido(id_task, TipoNo.TASK, titulo, propriedades=propriedades),
+    contexto.livro.gravar([*contexto.livro.contido(id_task, TipoNo.TASK, titulo, propriedades=propriedades),
                            aresta(contexto.id_goal, id_task, TipoAresta.DECOMPOE)], f"Fatia de conflito {codigo} do Goal {contexto.id_goal}")
     return id_task
 

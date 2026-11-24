@@ -50,8 +50,8 @@ def _estado(repositorio: Path) -> tuple[str, str, str, bytes]:
 
 
 def _notas_do_humano(bancada: Bancada, acao: str = "repositorio_do_humano_mexido") -> list[NoGrafo]:
-    """As Notes do repositório do humano (o que perdeu trabalho, por padrão) no livro-razão."""
-    notas = bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.NOTE)
+    """As Evidence do repositório do humano (o que perdeu trabalho, por padrão) no livro-razão."""
+    notas = bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.EVIDENCE)
     return [no for no in notas if no.obter_propriedade("acao") == acao]
 
 
@@ -364,7 +364,7 @@ def _rebase_do_outro_goal(bancada: Bancada) -> None:
         novo = feito.stdout.strip()
     livro = LivroRazaoDoGoal(bancada.kernel, GOAL_DO_OUTRO)
     propriedades = {"acao": ACAO_DO_REBASE, CAMPO_COMMIT_ANTES: antes, "commit": novo}
-    livro.gravar([*livro.produzido(f"rebase-{GOAL_DO_OUTRO}-1", TipoNo.EVIDENCE, "Rebase 1 do outro Goal", propriedades=propriedades),
+    livro.gravar([*livro.contido(f"rebase-{GOAL_DO_OUTRO}-1", TipoNo.EVIDENCE, "Rebase 1 do outro Goal", propriedades=propriedades),
                   aresta(f"rebase-{GOAL_DO_OUTRO}-1", GOAL_DO_OUTRO, TipoAresta.DERIVA_DE)], "Rebase do outro Goal")
     git(repositorio, "update-ref", RAMO_DO_OUTRO, novo, antes)
 

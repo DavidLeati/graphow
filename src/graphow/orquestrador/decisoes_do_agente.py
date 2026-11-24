@@ -49,7 +49,7 @@ def operacoes_das_decisoes(livro: LivroRazaoDoGoal, id_task: str, tentativa: int
         propriedades = {CAMPO_DECIDIDA_PELO_AGENTE: True, "fatia": id_task, "questao": str(decisao.get("questao", "")),
                         "texto": str(decisao.get("decisao", "")), "motivo": str(decisao.get("motivo", ""))}
         rotulo = f"Decidida pelo agente: {propriedades['texto'][:120]}"
-        operacoes += livro.produzido(id_no, TipoNo.DECISION, rotulo, propriedades=propriedades)
+        operacoes += livro.contido(id_no, TipoNo.DECISION, rotulo, propriedades=propriedades)
         operacoes.append(aresta(id_no, id_task, TipoAresta.ORIENTA))
     return operacoes
 

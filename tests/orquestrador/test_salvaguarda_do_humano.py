@@ -1,6 +1,6 @@
 """T3a7, item 3: a salvaguarda fica fora do repositório do humano e a recuperação sobrevive ao `git gc --prune=now`; T3a9,
-itens 2 e 3: o avanço aponta para ela, e ela sai quando o Goal fecha; T3a11, item 2: a que uma Note de perda cita fica;
-T3a14: a que uma Note de avanço cita com o que mostrar também fica."""
+itens 2 e 3: o avanço aponta para ela, e ela sai quando o Goal fecha; T3a11, item 2: a que uma Evidence de perda cita fica;
+T3a14: a que uma Evidence de avanço cita com o que mostrar também fica."""
 
 import base64
 import os
@@ -146,8 +146,8 @@ def test_checkout_e_retoque_e_avanco_com_o_comando_que_mostra_o_de_antes_edge_ca
     assert _listagem(repositorio / ".git") == estado, "o git show roda na pasta da salvaguarda, nao no humano"
 
 
-def test_note_do_avanco_do_checkout_com_retoque_traz_o_hash_da_salvaguarda_edge_case(tmp_path: Path) -> None:
-    """T3a9.3 (F3), no laço: a sessão do executor faz `checkout -- .` no humano e retoca NOTAS.txt; o laço segue, e a Note
+def test_evidence_do_avanco_do_checkout_com_retoque_traz_o_hash_da_salvaguarda_edge_case(tmp_path: Path) -> None:
+    """T3a9.3 (F3), no laço: a sessão do executor faz `checkout -- .` no humano e retoca NOTAS.txt; o laço segue, e a Evidence
     do avanço traz o hash da salvaguarda e o `git show` com ele."""
     roteiro = roteiro_farto()
     bancada = montar_bancada(tmp_path, roteiro)
@@ -198,8 +198,8 @@ def test_goal_que_fecha_apaga_a_salvaguarda_e_o_que_para_em_falha_a_deixa_edge_c
 
 def test_goal_que_fecha_depois_da_falha_com_perda_deixa_a_salvaguarda_citada_edge_case(tmp_path: Path) -> None:
     """T3a11.2 (S6): a sessão do executor apaga o não rastreado, e o laço para em FALHA citando a salvaguarda. Rodado de novo,
-    como a parada sugere, o Goal fecha sem o clone; a pasta que a Note da perda cita fica, a mensagem diz onde, e o
-    `recuperar` da Note devolve o arquivo depois do fechamento."""
+    como a parada sugere, o Goal fecha sem o clone; a pasta que a Evidence da perda cita fica, a mensagem diz onde, e o
+    `recuperar` da Evidence devolve o arquivo depois do fechamento."""
     roteiro = roteiro_farto()
     bancada = montar_bancada(tmp_path, roteiro)
     rascunho, pasta = bancada.repositorio / "rascunho.txt", bancada.raiz / "estado" / "goal-soma" / "salvaguarda-do-humano"
@@ -223,7 +223,7 @@ def test_goal_que_fecha_depois_da_falha_com_perda_deixa_a_salvaguarda_citada_edg
 
 def test_goal_que_fecha_com_avanco_que_cita_a_salvaguarda_deixa_a_pasta_edge_case(tmp_path: Path) -> None:
     """T3a14.1 (A5): a sessão do executor faz `checkout -- .` no humano e retoca NOTAS.txt. É avanço, o laço segue e o Goal
-    fecha no mesmo `iniciar`; a pasta que a Note do avanço cita fica, a mensagem diz onde, e o `ver_o_de_antes` da Note
+    fecha no mesmo `iniciar`; a pasta que a Evidence do avanço cita fica, a mensagem diz onde, e o `ver_o_de_antes` da Evidence
     devolve o trabalho do humano depois do fechamento."""
     roteiro = roteiro_farto()
     bancada = montar_bancada(tmp_path, roteiro)
@@ -238,7 +238,7 @@ def test_goal_que_fecha_com_avanco_que_cita_a_salvaguarda_deixa_a_pasta_edge_cas
     parada = bancada.orquestrador().iniciar_da_spec(bancada.spec, h, AUTONOMO)
 
     assert parada.fechou and (pasta / "HEAD").is_file() and not (pasta.parent / "area").exists(), parada.mensagem
-    assert f"A salvaguarda {pasta} fica no disco: a Note do avanco" in parada.mensagem, parada.mensagem
+    assert f"A salvaguarda {pasta} fica no disco: a Evidence do avanco" in parada.mensagem, parada.mensagem
     assert "Apague a pasta quando quiser" in parada.mensagem
     (avanco,) = _notas_do_humano(bancada, "repositorio_do_humano_avancou")
     (comando,) = avanco.obter_propriedade("ver_o_de_antes")
@@ -248,7 +248,7 @@ def test_goal_que_fecha_com_avanco_que_cita_a_salvaguarda_deixa_a_pasta_edge_cas
 
 def test_goal_que_fecha_com_avanco_sem_o_que_mostrar_apaga_a_salvaguarda_edge_case(tmp_path: Path) -> None:
     """T3a14.2: com um não rastreado no humano (a pasta existe), a sessão do executor só cria um arquivo novo ali. É avanço
-    sem conteúdo de antes para mostrar: a Note não cita nada que more na pasta, e o Goal que fecha a apaga, como na T3a9.4."""
+    sem conteúdo de antes para mostrar: a Evidence não cita nada que more na pasta, e o Goal que fecha a apaga, como na T3a9.4."""
     roteiro = roteiro_farto()
     bancada = montar_bancada(tmp_path, roteiro)
     h, pasta = bancada.repositorio, bancada.raiz / "estado" / "goal-soma" / "salvaguarda-do-humano"

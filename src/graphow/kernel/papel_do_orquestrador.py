@@ -43,7 +43,7 @@ com este papel (mcp/identidade_sessao.py), e é por isso que ele pode ser largo.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from graphow.core.aceite import PROPRIEDADES_DERIVADAS_DO_CRITERIO
@@ -130,6 +130,7 @@ class _Lote:
     conduzido: bool
     governam: frozenset[str] = frozenset()
     alcance: AlcanceDoGoal | None = None
+    tipos_novos: Mapping[str, TipoNo] = field(default_factory=dict)
 
     @property
     def sessao(self) -> str:
@@ -171,7 +172,7 @@ def _montar_lote(proposta: PropostaPatch, estado: GrafoEstado, goal: str) -> _Lo
         item.path.split("/")[2] for item in proposta.operacoes
         if item.op == OperacaoPatch.ADD and item.path.startswith("/nos/") and item.path.count("/") == SEGMENTOS_DO_ELEMENTO
     )
-    novas = list(_arestas_novas(proposta))
+    novas, tipos = list(_arestas_novas(proposta)), _tipos_dos_criados(proposta)
     arestas = [*((a.tipo.value, a.origem_id, a.destino_id) for a in estado.arestas.values()), *novas]
     sessao = sessao_do_goal(goal)
     goal_existente = estado.nos.get(goal)
@@ -180,9 +181,9 @@ def _montar_lote(proposta: PropostaPatch, estado: GrafoEstado, goal: str) -> _Lo
     governam = frozenset(origem for tipo, origem, destino in arestas if tipo in ARESTAS_QUE_GOVERNAM_O_GOAL and destino == goal)
     if sessao not in criados and sessao not in estado.nos:
         alcance = AlcanceDoGoal.montar(goal, estado, novas, criados=criados)
-        return _Lote(estado, goal, criados, frozenset(), alcance.acima, conduzido, governam | alcance.contidos, alcance)
+        return _Lote(estado, goal, criados, frozenset(), alcance.acima, conduzido, governam | alcance.contidos, alcance, tipos)
     produzidos = frozenset(destino for tipo, origem, destino in arestas if tipo == TipoAresta.PRODUZ.value and origem == sessao)
-    return _Lote(estado, goal, criados, produzidos, acima_de(sessao, arestas), conduzido, governam)
+    return _Lote(estado, goal, criados, produzidos, acima_de(sessao, arestas), conduzido, governam, tipos_novos=tipos)
 
 
 def _arestas_novas(proposta: PropostaPatch) -> Iterable[tuple[str, str, str]]:
@@ -205,7 +206,7 @@ def _motivo_da_recusa(segmentos: Sequence[str], item: ItemPatch, lote: _Lote) ->
         return _motivo_fora_do_goal(segmentos[1], lote, "nasce") or _motivo_na_criacao(item.value)
     no = lote.estado.nos.get(segmentos[1])
     if no is None:
-        return ""
+        return _motivo_no_criado_no_lote(segmentos, item, lote)
     if no.tipo == TipoNo.GOVERNANCA:
         return "a Governanca e do humano"
     if _derivada_do_criterio_do_goal(no, segmentos, lote):
@@ -215,6 +216,31 @@ def _motivo_da_recusa(segmentos: Sequence[str], item: ItemPatch, lote: _Lote) ->
         or _motivo_de_alcance(no, segmentos, lote)
         or _motivo_na_propriedade(no.tipo, segmentos, item)
     )
+
+
+def _motivo_no_criado_no_lote(segmentos: Sequence[str], item: ItemPatch, lote: _Lote) -> str:
+    """A propriedade que outra operação do lote põe num nó que o próprio lote cria vale a reserva do tipo dele, como se ele já existisse."""
+    tipo = lote.tipos_novos.get(segmentos[1])
+    return _motivo_na_propriedade(tipo, segmentos, item) if tipo is not None else ""
+
+
+def _tipos_dos_criados(proposta: PropostaPatch) -> dict[str, TipoNo]:
+    """O tipo de cada nó que o lote cria, pelo valor da operação; o tipo que a ontologia não conhece fica de fora."""
+    criacoes = ((item.path.split("/")[2], item.value) for item in proposta.operacoes if _cria_no(item))
+    return {id_no: tipo for id_no, valor in criacoes if (tipo := _tipo_do_no(valor)) is not None}
+
+
+def _cria_no(item: ItemPatch) -> bool:
+    """A operação cria um nó inteiro (`add /nos/<id>`)."""
+    return item.op == OperacaoPatch.ADD and item.path.startswith("/nos/") and item.path.count("/") == SEGMENTOS_DO_ELEMENTO
+
+
+def _tipo_do_no(valor: Any) -> TipoNo | None:
+    """O tipo que o valor de um nó diz; None quando ele não diz um que a ontologia conhece."""
+    try:
+        return TipoNo(valor.get("tipo")) if isinstance(valor, dict) else None
+    except ValueError:
+        return None
 
 
 def _motivo_fora_do_goal(id_no: str, lote: _Lote, verbo: str) -> str:

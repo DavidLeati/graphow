@@ -1,12 +1,15 @@
 """O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`.
 
 Cada passo do laço vira um lote só, que os quatro portões conferem como
-qualquer outro: o Goal e a Sessao que o produz, o plano (critérios como
+qualquer outro: o Goal, que o Projeto do repositório contém, o plano (critérios como
 Criterio, decisões como Decision, fatias como Task com as dependências), o
 início e o fim de cada tentativa, a dúvida que pausa uma fatia, o commit como
 Artifact, a ponta da branch do Goal e as fatias de correção, que derivam do
 Achado que corrigem. A verificação, com os Achados dela, é gravada por
 orquestrador/gravacao_da_verificacao.py.
+Tudo o que o laço grava do Goal pende dele por `contem`: nenhuma Sessao, nenhum Setor
+e nenhuma Note (a tentativa que falhou é uma lista na Task; a trava mexida e o
+repositório do humano mexido, Evidence: orquestrador/registro_das_sessoes.py).
 Um lote recusado é defeito do orquestrador, e não do agente: vira erro com o
 motivo do kernel, e o laço para.
 """
@@ -14,7 +17,6 @@ motivo do kernel, e o laço para.
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import PurePosixPath
-import secrets
 from typing import Any
 
 from graphow.core import aceite as a
@@ -27,7 +29,6 @@ from graphow.kernel.write_kernel import WriteKernel
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.conferencia_da_evidencia import CAMPO_ARVORE
 from graphow.orquestrador.correcoes import agrupar_o_ciclo, propriedades_da_correcao, titulo_da_correcao
-from graphow.orquestrador.humano_mexido import HumanoMexido, resumo
 from graphow.orquestrador.leitura_do_goal import AchadoRegistrado, FatiaRegistrada
 from graphow.orquestrador.saidas import SaidaDoExecutor
 from graphow.projection.graph_view import GrafoView
@@ -36,7 +37,6 @@ from graphow.projection.projeto_do_repositorio import ProjetoDoRepositorio
 RAMO_PADRAO: str = "main"
 ACAO_DA_REVISAO_DE_RISCO: str = "revisao_de_risco"
 CAMPOS_DA_ANCORA_DA_REVISAO: tuple[str, ...] = (m.CAMPO_COMMIT, CAMPO_ARVORE, CAMPO_ARQUIVOS)
-ROTULO_DO_SETOR: str = "Goals orquestrados"
 LIMITE_DO_ROTULO: int = 120
 
 
@@ -110,11 +110,6 @@ class LivroRazaoDoGoal:
         self.id_goal: str = id_goal
         self._ramo_id: str = ramo_id
 
-    @property
-    def id_sessao(self) -> str:
-        """A Sessao do orquestrador que produz o que ele grava do Goal."""
-        return m.id_da_sessao(self.id_goal)
-
     def view(self) -> GrafoView:
         """O grafo agora."""
         return self._kernel.obter_view(self._ramo_id)
@@ -132,56 +127,42 @@ class LivroRazaoDoGoal:
                 {"lote": justificativa, "motivo": recibo.mensagem, "modo": recibo.modo_de_falha or ""},
             )
 
-    def produzido(self, id_no: str, tipo: TipoNo, rotulo: str, *, propriedades: Mapping[str, Any]) -> list[ItemPatch]:
-        """O nó de trabalho pendurado na Sessao do orquestrador."""
-        return [no(id_no, tipo, rotulo, propriedades=propriedades), aresta(self.id_sessao, id_no, TipoAresta.PRODUZ)]
+    def contido(self, id_no: str, tipo: TipoNo, rotulo: str, *, propriedades: Mapping[str, Any]) -> list[ItemPatch]:
+        """O nó de trabalho pendurado no Goal por `contem`."""
+        return [no(id_no, tipo, rotulo, propriedades=propriedades), aresta(self.id_goal, id_no, TipoAresta.CONTEM)]
 
     def criar_goal(self, novo: GoalNovo) -> None:
-        """Projeto e Setor do repositório (se faltam), a Sessao do Goal e o Goal com a spec e a configuração.
+        """O Projeto do repositório (se falta) e o Goal que ele contém, com a spec e a configuração.
 
         O Projeto do hook que ainda não diz o repositório o ganha neste lote:
-        a primeira escrita no repositório o adota.
+        a primeira escrita no repositório o adota. Nenhuma Sessao nem Setor.
         """
         projeto = novo.projeto_a_gravar()
-        id_projeto, id_setor = projeto.id, m.id_do_setor(projeto.id)
-        view = self.view()
         operacoes: list[ItemPatch] = []
-        if not view.contem_no(id_projeto):
-            operacoes.append(no(id_projeto, TipoNo.PROJETO, projeto.rotulo, propriedades={CAMPO_REPOSITORIO: projeto.repositorio}))
+        if not self.view().contem_no(projeto.id):
+            operacoes.append(no(projeto.id, TipoNo.PROJETO, projeto.rotulo, propriedades={CAMPO_REPOSITORIO: projeto.repositorio}))
         elif projeto.gravar_repositorio:
-            operacoes.append(propriedade(id_projeto, CAMPO_REPOSITORIO, projeto.repositorio))
-        if not view.contem_no(id_setor):
-            operacoes += [no(id_setor, TipoNo.SETOR, ROTULO_DO_SETOR), aresta(id_projeto, id_setor, TipoAresta.CONTEM)]
+            operacoes.append(propriedade(projeto.id, CAMPO_REPOSITORIO, projeto.repositorio))
         propriedades = {
             m.CAMPO_STATUS: m.STATUS_PENDENTE,
             "descricao": f"Goal criado por graphow orquestrar a partir de uma spec ({novo.configuracao.slug}).",
             m.CAMPO_SPEC: novo.spec,
             m.CAMPO_ORQUESTRACAO: novo.configuracao.em_json(),
         }
-        operacoes += self._operacoes_da_sessao(id_setor)
-        operacoes += self.produzido(self.id_goal, TipoNo.GOAL, novo.rotulo, propriedades=propriedades)
+        operacoes += [no(self.id_goal, TipoNo.GOAL, novo.rotulo, propriedades=propriedades), aresta(projeto.id, self.id_goal, TipoAresta.CONTEM)]
         self.gravar(operacoes, f"Goal {self.id_goal} criado da spec")
 
-    def adotar_goal(
-        self, id_setor: str, spec: str, configuracao: m.ConfiguracaoDoGoal, *, projeto: ProjetoDoRepositorio | None = None
-    ) -> None:
-        """O Goal que o gerente criou passa a ser conduzido: a Sessao do orquestrador, a spec montada e a configuração.
+    def adotar_goal(self, spec: str, configuracao: m.ConfiguracaoDoGoal, *, projeto: ProjetoDoRepositorio | None = None) -> None:
+        """O Goal que o gerente criou passa a ser conduzido: a spec montada e a configuração, sem Sessao nova.
 
-        O Projeto do Goal, quando é o do hook e ainda não diz o repositório, o ganha no mesmo lote.
+        O Projeto que contém o Goal, quando é o do hook e ainda não diz o repositório, o ganha no mesmo lote.
         """
-        operacoes = [] if self.view().contem_no(self.id_sessao) else self._operacoes_da_sessao(id_setor)
-        if projeto is not None and projeto.gravar_repositorio:
-            operacoes.append(propriedade(projeto.id, CAMPO_REPOSITORIO, projeto.repositorio))
+        operacoes = [propriedade(projeto.id, CAMPO_REPOSITORIO, projeto.repositorio)] if projeto is not None and projeto.gravar_repositorio else []
         operacoes += [
             propriedade(self.id_goal, m.CAMPO_SPEC, spec),
             propriedade(self.id_goal, m.CAMPO_ORQUESTRACAO, configuracao.em_json()),
         ]
         self.gravar(operacoes, f"Goal {self.id_goal} adotado pelo orquestrador")
-
-    def _operacoes_da_sessao(self, id_setor: str) -> list[ItemPatch]:
-        """A Sessao do orquestrador, contida no Setor."""
-        rotulo = f"Orquestracao de {self.id_goal}"
-        return [no(self.id_sessao, TipoNo.SESSAO, rotulo, propriedades={"status": "ativa"}), aresta(id_setor, self.id_sessao, TipoAresta.CONTEM)]
 
     def gravar_plano_proposto(self, dados: Mapping[str, Any]) -> None:
         """A saída conferida do planejador no Goal, antes de qualquer passo que possa cair no meio."""
@@ -223,7 +204,7 @@ class LivroRazaoDoGoal:
         }
         self.gravar(
             [
-                *self.produzido(id_artefato, TipoNo.ARTIFACT, f"Commit {commit[:12]} da fatia {id_task}", propriedades=propriedades),
+                *self.contido(id_artefato, TipoNo.ARTIFACT, f"Commit {commit[:12]} da fatia {id_task}", propriedades=propriedades),
                 aresta(id_artefato, id_task, TipoAresta.DERIVA_DE),
                 propriedade(id_task, m.CAMPO_COMMIT, commit),
                 propriedade(id_task, m.CAMPO_STATUS, m.STATUS_CONCLUIDO),
@@ -236,18 +217,17 @@ class LivroRazaoDoGoal:
         )
 
     def registrar_falha(self, id_task: str, tentativa: int, *, erro: str, patch: str, falhas: int, nota: bool = True) -> None:
-        """A tentativa que falhou vira Note da fatia, e a fatia volta a pendente com o erro e a conta das falhas.
+        """A tentativa que falhou vira entrada na lista da fatia, e a fatia volta a pendente com o erro e a conta das falhas.
 
-        A rejeição da revisão de risco não vira Note: ela já está nos nós Achado
-        da revisão (`nota=False`), e a fatia só ganha o erro e a conta.
+        A rejeição da revisão de risco não entra na lista: ela já está nos nós
+        Achado da revisão (`nota=False`), e a fatia só ganha o erro e a conta.
         """
-        id_nota = f"nota-{id_task}-t{tentativa}"
-        propriedades = {"acao": m.ACAO_DA_TENTATIVA, "erro": erro, m.CAMPO_PATCH: patch, m.CAMPO_TENTATIVAS: tentativa}
-        rotulo = f"Tentativa {tentativa} de {id_task} falhou"
+        entrada = {"tentativa": tentativa, "erro": erro, "patch": patch}
+        anteriores = self.view().obter_no(id_task).obter_propriedade(m.CAMPO_TENTATIVAS_QUE_FALHARAM, [])
+        historico = [item for item in anteriores if isinstance(item, Mapping) and item.get("tentativa") != tentativa]
         self.gravar(
             [
-                *(self.produzido(id_nota, TipoNo.NOTE, rotulo, propriedades=propriedades) if nota else []),
-                *([aresta(id_nota, id_task, TipoAresta.DERIVA_DE)] if nota else []),
+                *([propriedade(id_task, m.CAMPO_TENTATIVAS_QUE_FALHARAM, [*historico, entrada])] if nota else []),
                 propriedade(id_task, m.CAMPO_ULTIMO_ERRO, erro),
                 propriedade(id_task, m.CAMPO_PATCH, patch),
                 propriedade(id_task, m.CAMPO_FALHAS, falhas),
@@ -256,30 +236,6 @@ class LivroRazaoDoGoal:
             ],
             f"Tentativa {tentativa} da fatia {id_task} falhou",
         )
-
-    def registrar_trava_mexida(self, papel: str, fatia: str, motivo: str) -> None:
-        """A sessão de papel que mexeu na trava do git vira Note da Sessao do Goal (e da fatia, quando há), com o papel e o motivo."""
-        id_nota = f"nota-trava-mexida-{papel}-{secrets.token_hex(4)}"
-        propriedades = {"acao": m.ACAO_DA_TRAVA_MEXIDA, "papel": papel, "fatia": fatia, "motivo": motivo}
-        rotulo = f"A sessao do {papel} mexeu na trava do git"
-        da_fatia = [aresta(id_nota, fatia, TipoAresta.DERIVA_DE)] if fatia else []
-        self.gravar([*self.produzido(id_nota, TipoNo.NOTE, rotulo, propriedades=propriedades), *da_fatia], rotulo)
-
-    def registrar_humano_mexido(self, papel: str, fatia: str, mexido: HumanoMexido) -> None:
-        """A janela da foto em que o repositório do humano mudou vira Note da Sessao do Goal (e da fatia), com o que rodou
-        nela: a que perdeu trabalho, com a salvaguarda e os comandos que a recuperam; a que só avançou, com o avanço, que
-        não para o laço; as duas, com o hash da salvaguarda e o `git show` que mostra o conteúdo de antes do que mudou."""
-        perdeu = bool(mexido.perdas)
-        id_nota = f"nota-humano-{'mexido' if perdeu else 'avancou'}-{papel}-{secrets.token_hex(4)}"
-        propriedades = {"acao": m.ACAO_DO_HUMANO_MEXIDO if perdeu else m.ACAO_DO_HUMANO_QUE_AVANCOU, "papel": papel, "fatia": fatia,
-                        "durante": mexido.durante_o(papel), "perdas": list(resumo(mexido.perdas)),
-                        "avancos": list(resumo(mexido.avancos)), "salvaguarda": mexido.salvaguarda.stash,
-                        "soltos": mexido.salvaguarda.soltos, "guardada_em": mexido.salvaguarda.pasta,
-                        "recuperar": list(mexido.recuperar), "ver_o_de_antes": list(mexido.ver_o_de_antes),
-                        "repositorio": str(mexido.repositorio)}
-        rotulo = f"O repositorio do humano {'perdeu trabalho' if perdeu else 'avancou'} durante {mexido.durante_o(papel)}"
-        da_fatia = [aresta(id_nota, fatia, TipoAresta.DERIVA_DE)] if fatia else []
-        self.gravar([*self.produzido(id_nota, TipoNo.NOTE, rotulo, propriedades=propriedades), *da_fatia], rotulo)
 
     def registrar_revisao(self, id_task: str, tentativa: int, *, dados: Mapping[str, Any], achados: Sequence[ItemPatch] = ()) -> None:
         """O veredito da revisão da fatia de risco vira Evidence que deriva da fatia, com os Achados dela no mesmo lote.
@@ -294,7 +250,7 @@ class LivroRazaoDoGoal:
                         "observacao": str(dados.get("observacao", "")), m.CAMPO_TENTATIVAS: tentativa,
                         **{chave: dados[chave] for chave in CAMPOS_DA_ANCORA_DA_REVISAO if chave in dados}}
         self.gravar(
-            [*self.produzido(id_evidencia, TipoNo.EVIDENCE, f"Revisao de risco de {id_task}: {veredito}", propriedades=propriedades),
+            [*self.contido(id_evidencia, TipoNo.EVIDENCE, f"Revisao de risco de {id_task}: {veredito}", propriedades=propriedades),
              aresta(id_evidencia, id_task, TipoAresta.DERIVA_DE), *achados],
             f"Revisao de risco da fatia {id_task} na tentativa {tentativa}",
         )
@@ -323,7 +279,7 @@ class LivroRazaoDoGoal:
         }
         self.gravar(
             [
-                *self.produzido(id_questao, TipoNo.QUESTION, pergunta.splitlines()[0], propriedades=propriedades),
+                *self.contido(id_questao, TipoNo.QUESTION, pergunta.splitlines()[0], propriedades=propriedades),
                 aresta(id_questao, id_task, TipoAresta.BLOQUEIA),
                 propriedade(id_task, m.CAMPO_PATCH, patch),
                 propriedade(id_task, m.CAMPO_STATUS, m.STATUS_PENDENTE),
@@ -355,7 +311,7 @@ class LivroRazaoDoGoal:
             id_task = m.id_da_fatia(slug, codigo)
             propriedades = {**propriedades_da_correcao(grupo), m.CAMPO_STATUS: m.STATUS_PENDENTE, m.CAMPO_FATIA: codigo,
                             m.CAMPO_ORDEM: ordem + indice, m.CAMPO_CORRIGE: id_evidencia, m.CAMPO_MARCO: marco, m.CAMPO_TENTATIVAS: 0}
-            operacoes += self.produzido(id_task, TipoNo.TASK, titulo_da_correcao(grupo), propriedades=propriedades)
+            operacoes += self.contido(id_task, TipoNo.TASK, titulo_da_correcao(grupo), propriedades=propriedades)
             operacoes.append(aresta(self.id_goal, id_task, TipoAresta.DECOMPOE))
             operacoes += [aresta(id_task, achado.id, TipoAresta.DERIVA_DE) for achado in grupo]
         operacoes.append(propriedade(self.id_goal, m.CAMPO_CICLOS, ciclo))
@@ -371,7 +327,7 @@ class LivroRazaoDoGoal:
             propriedades = {**propriedades_da_correcao((achado,)), m.CAMPO_STATUS: m.STATUS_PENDENTE, m.CAMPO_FATIA: codigo,
                             m.CAMPO_ORDEM: fatia.ordem, m.CAMPO_CORRIGE: fatia.texto(m.CAMPO_CORRIGE),
                             m.CAMPO_MARCO: fatia.texto(m.CAMPO_MARCO), m.CAMPO_TENTATIVAS: 0}
-            operacoes += self.produzido(id_task, TipoNo.TASK, titulo_da_correcao((achado,)), propriedades=propriedades)
+            operacoes += self.contido(id_task, TipoNo.TASK, titulo_da_correcao((achado,)), propriedades=propriedades)
             operacoes += [aresta(self.id_goal, id_task, TipoAresta.DECOMPOE), aresta(id_task, achado.id, TipoAresta.DERIVA_DE)]
         self.gravar(operacoes, f"Correcao {fatia.codigo} dividida em {len(achados)} fatias, uma por achado")
 
@@ -381,12 +337,11 @@ class LivroRazaoDoGoal:
             self.gravar([propriedade(achado, a.CAMPO_ESTADO, a.ESTADO_RESOLVIDO) for achado in achados], justificativa)
 
     def fechar(self, commit_integrado: str) -> None:
-        """O Goal fecha com o commit integrado, e a Sessao do orquestrador se encerra."""
+        """O Goal fecha com o commit integrado."""
         self.gravar(
             [
                 propriedade(self.id_goal, m.CAMPO_INTEGRADO_EM, commit_integrado),
                 propriedade(self.id_goal, m.CAMPO_STATUS, m.STATUS_CONCLUIDO),
-                propriedade(self.id_sessao, "status", "concluida"),
             ],
             f"Goal {self.id_goal} fechado em {commit_integrado[:12]}",
         )

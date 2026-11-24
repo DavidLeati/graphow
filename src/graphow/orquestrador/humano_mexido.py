@@ -1,4 +1,4 @@
-"""O que a conferência achou no repositório do humano, e como a parada e a Note o dizem.
+"""O que a conferência achou no repositório do humano, e como a parada e a Evidence o dizem.
 
 A conferência (orquestrador/conferencia_do_humano.py) separa a perda do
 avanço e devolve um `HumanoMexido`: as duas listas, a salvaguarda de antes, os
@@ -24,7 +24,7 @@ LIMITE_DE_MUDANCAS_NA_PARADA: int = 20
 
 @dataclass(frozen=True)
 class Durante:
-    """O que rodou enquanto o repositório mudou: o texto da parada e da Note; se foi só o código do agente que o orquestrador
+    """O que rodou enquanto o repositório mudou: o texto da parada e da Evidence; se foi só o código do agente que o orquestrador
     rodou fora da sessão, e as sessões da janela que não mexeram no que mudou."""
 
     texto: str = ""
@@ -58,7 +58,7 @@ class HumanoMexido:
     @property
     def ver_o_de_antes(self) -> tuple[str, ...]:
         """O `git show` que mostra, da salvaguarda e sem tocar no humano, o conteúdo de antes de cada arquivo listado que
-        mudou: é o que a Note do avanço cita (o `checkout -- .` seguido de um retoque é avanço)."""
+        mudou: é o que a Evidence do avanço cita (o `checkout -- .` seguido de um retoque é avanço)."""
         return comandos_para_ver(self.salvaguarda, self.rastreados_mudados, self.soltos_mudados)
 
     @property

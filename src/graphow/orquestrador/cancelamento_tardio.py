@@ -38,7 +38,7 @@ def anotar_o_cancelamento_tardio(livro: LivroRazaoDoGoal, estado: EstadoDoGoal, 
     motivo = str(estado.propriedades.get(a.CAMPO_MOTIVO_DO_CANCELAMENTO, ""))
     id_nota, rotulo = f"cancelamento-tardio-{id_goal}", f"Cancelamento do Goal {id_goal} depois da integracao"
     nota = {"acao": ACAO_DO_CANCELAMENTO_TARDIO, "base": base, m.CAMPO_COMMIT: integrado, "motivo": motivo, "texto": texto}
-    livro.gravar([*livro.produzido(id_nota, TipoNo.EVIDENCE, rotulo, propriedades=nota),
+    livro.gravar([*livro.contido(id_nota, TipoNo.EVIDENCE, rotulo, propriedades=nota),
                   aresta(id_nota, id_goal, TipoAresta.DERIVA_DE),
                   propriedade(id_goal, a.CAMPO_CANCELAMENTO_TARDIO, {"evidencia": id_nota, "integrado": integrado, "texto": texto})],
                  rotulo)

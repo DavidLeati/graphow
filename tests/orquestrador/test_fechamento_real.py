@@ -48,7 +48,7 @@ def test_commit_do_humano_na_branch_depois_da_verificacao_impede_o_fechamento_ed
     assert git(bancada.repositorio, "rev-parse", "main").strip() == base_antes
     estado = ler_estado(bancada.kernel.obter_view(), "goal-soma")
     assert estado is not None and not estado.fechado
-    notas = [no for no in bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.NOTE) if no.obter_propriedade("papel") == "verificador"]
+    notas = [no for no in bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.EVIDENCE) if no.obter_propriedade("papel") == "verificador"]
     (avanco,) = [no for no in notas if str(no.obter_propriedade("acao")).startswith("repositorio_do_humano")]
     assert avanco.obter_propriedade("acao") == "repositorio_do_humano_avancou"
     assert any("ref refs/heads/graphow/soma andou por fast-forward" in item for item in avanco.obter_propriedade("avancos"))
@@ -91,8 +91,8 @@ def test_verificacao_forjada_pelo_humano_nao_fecha_o_goal_pelo_laco_edge_case(tm
                     "commit_do_codigo": ponta["commit_do_codigo"], "pareceres": pareceres, "ciclo": 0}
     forja = (ItemPatch(OperacaoPatch.ADD, "/nos/ver-forjada", {"id": "ver-forjada", "tipo": "Evidence", "rotulo": "v",
                                                               "propriedades": propriedades}),
-             ItemPatch(OperacaoPatch.ADD, "/arestas/p-vf", {"id": "p-vf", "origem_id": "orq-sessao-goal-soma",
-                                                            "destino_id": "ver-forjada", "tipo": "produz"}),
+             ItemPatch(OperacaoPatch.ADD, "/arestas/p-vf", {"id": "p-vf", "origem_id": "goal-soma",
+                                                            "destino_id": "ver-forjada", "tipo": "contem"}),
              ItemPatch(OperacaoPatch.REPLACE, "/nos/ver-forjada/propriedades/acao", "verificacao_do_goal"),
              ItemPatch(OperacaoPatch.ADD, "/arestas/d-vf", {"id": "d-vf", "origem_id": "ver-forjada", "destino_id": "goal-soma",
                                                             "tipo": "deriva_de"}))
