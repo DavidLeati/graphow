@@ -1,4 +1,4 @@
-# Setor 14 — Geração deste Catálogo
+# Setor 13 — Geração deste Catálogo
 
 > Documento gerado a partir do código por `graphow docs-gerar`.
 > Não edite à mão: a próxima geração sobrescreve. Para mudar o texto de missão
@@ -10,7 +10,7 @@ Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Exis
 
 ## Inventário
 
-13 módulos · 1746 linhas · 38 classes
+13 módulos · 1740 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,7 +23,7 @@ Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Exis
 | [`documentacao/publicacao.py`](#documentacaopublicacao) | 141 | Publicação dos documentos gerados, com escrita atrás de interface injetável. |
 | [`documentacao/renderizador_indice.py`](#documentacaorenderizadorindice) | 147 | Renderização do índice de navegação da biblioteca de documentação. |
 | [`documentacao/renderizador_setor.py`](#documentacaorenderizadorsetor) | 128 | Renderização do dossiê Markdown de uma ala temática. |
-| [`documentacao/setores.py`](#documentacaosetores) | 179 | Definição das alas temáticas da biblioteca e montagem do catálogo. |
+| [`documentacao/setores.py`](#documentacaosetores) | 173 | Definição das alas temáticas da biblioteca e montagem do catálogo. |
 | [`documentacao/settings_claude.py`](#documentacaosettingsclaude) | 124 | Mescla dos hooks e das permissões do graphow no settings.json do Claude Code. |
 | [`documentacao/skill.py`](#documentacaoskill) | 71 | Instalação da skill do agente no diretório de skills do ambiente. |
 | [`documentacao/verificacao_guias.py`](#documentacaoverificacaoguias) | 263 | Confere os exemplos de linha de comando dos guias contra o parser real. |

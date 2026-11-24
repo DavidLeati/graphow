@@ -111,3 +111,11 @@ def test_subcomando_avaliar_e_recusado_edge_case() -> None:
     with pytest.raises(SystemExit):
         construir_parser().parse_args(["avaliar"])
 
+
+def test_subcomando_escopo_medir_e_recusado_edge_case() -> None:
+    """Caso de borda: o comando antigo de medicao de escopo saiu e o parser o recusa."""
+    comando = f"{'escopo'}-medir"
+    with pytest.raises(SystemExit):
+        construir_parser().parse_args([comando])
+
+
