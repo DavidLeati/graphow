@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**17 alas · 300 módulos · 45594 linhas · 519 classes**
+**17 alas · 294 módulos · 44171 linhas · 503 classes**
 
 ---
 
@@ -61,10 +61,10 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
-| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 13 | 1458 | 38 |
+| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 13 | 1439 | 38 |
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 30 | 5456 | 32 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 13 | 1766 | 38 |
-| 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 21 | 3508 | 38 |
+| 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 15 | 2104 | 22 |
 | 05 | [Motor Reativo](setores/05_reactive.md) | `graphow.reactive` | 10 | 896 | 13 |
 | 06 | [Divulgação Progressiva](setores/06_context.md) | `graphow.context` | 20 | 2685 | 30 |
 | 07 | [Linhagem e Ramificação](setores/07_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |

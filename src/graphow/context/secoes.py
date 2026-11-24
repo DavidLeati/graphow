@@ -45,9 +45,9 @@ class PrioridadeRetencao(IntEnum):
     BLOQUEIOS = 5
     DECISOES = 6
     APOIO = 7
-    # O que acompanha o alvo sem governá-lo (a governança vigente, as propostas
-    # fora do Goal). Cai antes de tudo, para nunca empurrar para fora do
-    # orçamento as decisões que valem para ele.
+    # O que acompanha o alvo sem governá-lo (a governança vigente). Cai antes
+    # de tudo, para nunca empurrar para fora do orçamento as decisões que
+    # valem para ele.
     CONTEXTO = 8
 
 
