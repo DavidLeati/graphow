@@ -104,3 +104,10 @@ def test_subcomandos_de_medicao_antigos_sao_recusados_edge_case(prefixo: str, ex
     """Caso de borda: os comandos da orquestração anterior saíram e o parser os recusa."""
     with pytest.raises(SystemExit):
         construir_parser().parse_args([f"{prefixo}-medir", *extras])
+
+
+def test_subcomando_avaliar_e_recusado_edge_case() -> None:
+    """Caso de borda: `graphow avaliar` saiu e o parser o recusa."""
+    with pytest.raises(SystemExit):
+        construir_parser().parse_args(["avaliar"])
+

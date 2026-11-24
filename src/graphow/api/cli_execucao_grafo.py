@@ -94,12 +94,8 @@ class ManipuladorComandosGrafo:
         return CODIGO_SUCESSO
 
     def _executar_medir_escala(self, argumentos: argparse.Namespace) -> int:
-        """Mede o grafo real: peso do canvas, custo de navegar e custo de buscar.
-
-        Corre contra o banco aberto, e nao contra o cenario gravado de
-        `graphow avaliar`: as duas medicoes respondem perguntas diferentes.
-        """
-        from graphow.avaliacao.escala import medir_escala
+        """Mede o grafo real: peso do canvas, custo de navegar e custo de buscar."""
+        from graphow.observability.escala import medir_escala
 
         for linha in medir_escala(self._kernel).formatar():
             self._console.escrever_linha(linha)

@@ -94,7 +94,6 @@ class ExecutorLinhaDeComando:
             "migrar-banco": self._executar_migrar_banco,
             "reparar-sequencias": self._executar_reparar_sequencias,
             "docs-gerar": self._executar_docs_gerar,
-            "avaliar": self._executar_avaliar,
             "escopo-medir": self._executar_escopo_medir,
             "skill-instalar": self._executar_skill_instalar,
             "setup": lambda contexto: executar_setup(contexto.argumentos, contexto.console, RAIZ_PROJETO),
@@ -153,18 +152,6 @@ class ExecutorLinhaDeComando:
             f"{len(diagnostico.ids_a_remover)} copias removidas, "
             f"{diagnostico.posicoes_alteradas} eventos renumerados"
         )
-
-    def _executar_avaliar(self, contexto: ContextoExecucao) -> int:
-        """Mede o corpus gravado e imprime o relatorio com os proprios limites.
-
-        A metrica principal nao era medida: o unico numero existente
-        vinha de uma mensagem de commit sobre uma vista.
-        """
-        from graphow.avaliacao import executar_avaliacao
-
-        for linha in executar_avaliacao().formatar():
-            contexto.console.escrever_linha(linha)
-        return CODIGO_SUCESSO
 
     def _executar_escopo_medir(self, contexto: ContextoExecucao) -> int:
         """Roda a regressao do escopo governado sobre o corpus anonimizado e imprime as tabelas A a E.

@@ -10,13 +10,56 @@ Traduz o modo de falha que o portão declarou em categoria MAST e recebe os span
 
 ## Inventário
 
-4 módulos · 262 linhas · 8 classes
+5 módulos · 516 linhas · 12 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
+| [`observability/escala.py`](#observabilityescala) | 254 | Medição de escala sobre o grafo que estiver aberto, não sobre um cenário gravado. |
 | [`observability/exportador_spans.py`](#observabilityexportadorspans) | 40 | Exportador de spans para arquivo NDJSON, uma linha por span. |
 | [`observability/mast_evaluator.py`](#observabilitymastevaluator) | 74 | Avaliador de falhas na taxonomia MAST (Cemri et al., 2025). |
 | [`observability/tracer.py`](#observabilitytracer) | 117 | Spans GenAI do Graphow: coleta em memória e forma serializável. |
+
+## `observability/escala.py`
+
+Medição de escala sobre o grafo que estiver aberto, não sobre um cenário gravado.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `ORCAMENTO_DA_MEDICAO` | `int` | `1500` |
+| `PROFUNDIDADE_MAXIMA_DA_DESCIDA` | `int` | `8` |
+| `TERMOS_DE_SONDAGEM` | `tuple[str, ...]` | `('dados', 'modelo', 'a')` |
+| `TIPOS_DE_CONTAINER` | `tuple[TipoNo, ...]` | `(TipoNo.PROJETO, TipoNo.SETOR, TipoNo.SESSAO)` |
+
+### `MedidaDeBusca`
+
+*DTO imutável* — Custo de uma busca, com e sem o limite de resultados.
+
+**Campos:** `termo: str`, `total_encontrado: int`, `tokens_sem_limite: int`, `tokens_com_limite: int`
+
+### `MedidaDeCanvas`
+
+*DTO imutável* — Peso do payload do canvas sob um recorte.
+
+**Campos:** `rotulo: str`, `nos: int`, `kilobytes: float`
+
+### `MedidorDeEscala`
+
+*serviço* — Roda as três medidas sobre a projeção do ramo informado.
+
+- `medir(ramo_id: str) -> RelatorioDeEscala` — Consolida o relatório de escala do ramo.
+
+### `RelatorioDeEscala`
+
+*DTO imutável* — Consolidação das três medidas que decidem se o grafo ainda cabe.
+
+**Campos:** `total_nos: int`, `total_arestas: int`, `canvas: tuple[MedidaDeCanvas, ...]`, `tokens_da_varredura: int`, `tokens_do_caminho_guiado: int`, `passos_do_caminho_guiado: tuple[str, ...]`, `buscas: tuple[MedidaDeBusca, ...]`, `nos_orfaos: tuple[str, ...]`, `milissegundos_do_rollup: float`, `tokens_do_panorama_da_raiz: int`
+
+- `fator_de_reducao_da_navegacao() -> float` `[property]` — Quantas vezes o caminho guiado é mais barato que a varredura cega.
+- `formatar() -> tuple[str, ...]` — Linhas legíveis do relatório, prontas para o console.
+
+### Funções do módulo
+
+- `medir_escala(kernel: WriteKernel, ramo_id: str) -> RelatorioDeEscala` — Ponto de entrada da medição de escala sobre um kernel já montado.
 
 ## `observability/exportador_spans.py`
 

@@ -470,9 +470,6 @@ graphow harness --fase fim --sessao sess-01 --resumo "3 tarefas concluidas"
 # O fim de um subagente (o hook SubagentStop antigo, que o setup não instala mais): um Run com os tokens e o modelo
 graphow harness --fase subagente --entrada-hook
 
-# Medir o tamanho da vista contra o despejo da sessão sobre o corpus gravado
-graphow avaliar
-
 # Medir a escala do grafo que está no banco: peso do canvas por recorte,
 # custo de navegar, custo de buscar e o custo do rollup com o fechamento
 graphow medir-escala
@@ -1496,11 +1493,7 @@ dois braços da memória: **retomar uma sessão encerrada** (a abertura da vista
 pelo fechamento e pela condensação contra expandir cada `Decision` e `Evidence`
 uma a uma) e **entre projetos** (um aprendizado do primeiro projeto chega à
 tarefa do segundo, e a que custo, contra despejar o primeiro projeto ou buscar
-às cegas):
-
-```bash
-graphow avaliar
-```
+às cegas).
 
 O relatório publica tokens por tarefa nos dois braços, a redução média, as
 intervenções humanas por tarefa e a calibração do contador em uso. Ele também

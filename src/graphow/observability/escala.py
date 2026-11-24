@@ -1,9 +1,7 @@
 """Medição de escala sobre o grafo que estiver aberto, não sobre um cenário gravado.
 
-O corpus de `tarefas_gravadas` é hermético de propósito: ele monta o próprio
-grafo para que a métrica de tokens por tarefa seja comparável entre execuções.
-Esta medição responde outra pergunta — "o meu grafo, do tamanho que ele está
-hoje, cabe na tela e no orçamento?" — e por isso corre contra o banco real.
+Esta medição responde à pergunta — "o meu grafo, do tamanho que ele está
+hoje, cabe na tela e no orçamento?" — e por isso corre contra o banco aberto.
 
 Ela existe para que a decisão de recortar tenha número antes e depois, em vez de
 impressão. Os três eixos são os que doíam: o tamanho do payload do canvas, o

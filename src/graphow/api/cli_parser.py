@@ -116,29 +116,13 @@ def _registrar_comando_de_notas(
     )
 
 
-def _registrar_comando_de_avaliacao(
-    subparsers: argparse._SubParsersAction,
-    parser_base: argparse.ArgumentParser,
-) -> None:
-    """Registra a medição do tamanho da vista contra o despejo da sessão.
-
-    Ela vive fora dos comandos de manutenção porque não cuida do banco do
-    usuário: monta o próprio cenário gravado e não escreve nada.
-    """
-    subparsers.add_parser(
-        "avaliar",
-        parents=[parser_base],
-        help="Mede o tamanho da vista contra o despejo da sessao sobre o corpus gravado (nenhum agente executa as tarefas)",
-    )
-
-
 def _registrar_comando_de_escopo(
     subparsers: argparse._SubParsersAction,
     parser_base: argparse.ArgumentParser,
 ) -> None:
     """Registra a regressao do escopo governado sobre o corpus de logs reais anonimizados.
 
-    Como `avaliar`, nao toca o banco do usuario: le o corpus gravado no repositorio
+    Nao toca o banco do usuario: le o corpus gravado no repositorio
     e monta o proprio cenario sintetico.
     """
     parser_escopo = subparsers.add_parser(
@@ -289,7 +273,6 @@ def construir_parser() -> argparse.ArgumentParser:
     _registrar_comandos_de_leitura(subparsers, parser_base)
     _registrar_comandos_de_mutacao(subparsers, parser_base)
     _registrar_comandos_de_manutencao(subparsers, parser_base)
-    _registrar_comando_de_avaliacao(subparsers, parser_base)
     _registrar_comando_de_escopo(subparsers, parser_base)
     registrar_comando_de_bancada(subparsers, parser_base)
     registrar_comando_de_orquestrar(subparsers, parser_base)
