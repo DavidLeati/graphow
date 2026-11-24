@@ -208,6 +208,65 @@ def test_leituras_cli_vista_e_canvas_rodam_sem_acrescentar_evento_nominal(
     assert _contar_eventos_sql(banco) == total
 
 
+def _evento_respostas_de_desvio(ultimo: EventoLog, id_goal: str) -> EventoLog:
+    """Cria evento no_atualizado gravando `respostas_de_desvio` no Goal do recorte."""
+    entrada = {"seq": ultimo.seq, "respondido_por": "pessoa-1", "papel": "humano", "raiz": None, "resposta": "seguir"}
+    return EventoLog(
+        id="evt-t4e2-desvio",
+        seq=ultimo.seq + 1,
+        timestamp_utc=ultimo.timestamp_utc,
+        autor="pessoa-1",
+        papel=PapelAutor.HUMANO,
+        origem=OrigemEvento.HUMANO,
+        tipo_evento=TipoEvento.NO_ATUALIZADO,
+        payload={"id": id_goal, "propriedades": {"respostas_de_desvio": [entrada]}},
+        ramo_id="main",
+        versao_ontologia=ultimo.versao_ontologia,
+    )
+
+
+def _conferir_vista_e_canvas_sem_escopo(kernel: WriteKernel, id_goal: str, *, exige_desvio: bool) -> None:
+    """Confere `ler_vista` sem secao de escopo e `/api/canvas` com as listas em `propriedades`."""
+    for papel in ("humano", "planejador"):
+        identidade = IdentidadeSessaoMCP.criar("compat", papel)
+        vista = FerramentasLeitura(ContextoFerramentaMCP(kernel=kernel, identidade=identidade)).ler_vista({"id_alvo": id_goal})
+        assert vista.get("sucesso") is True
+        conteudo = str(vista.get("conteudo") or "")
+        assert "Escopo Do Goal" not in conteudo and "Plano Do Goal" not in conteudo
+    with _servidor(kernel) as base:
+        with urllib.request.urlopen(f"{base}/api/canvas", timeout=5.0) as resp:
+            assert resp.status == 200
+            nos = {no["id"]: no for no in json.loads(resp.read().decode("utf-8"))["nos"]}
+    props = nos[id_goal]["propriedades"]
+    assert isinstance(props.get("planos"), list) and len(props["planos"]) >= 1
+    assert (not exige_desvio) or (isinstance(props.get("respostas_de_desvio"), list) and len(props["respostas_de_desvio"]) == 1)
+
+
+def test_goal_com_planos_e_respostas_de_desvio_abre_como_propriedade_sem_secao_de_escopo_nominal(
+    banco_real_carregado: tuple[Path, Path, int], tmp_path: Path,
+) -> None:
+    """T4e2.2: Goals do recorte com `planos` e `respostas_de_desvio` materializam sem escopo e mostram as listas no canvas."""
+    banco, _, total = banco_real_carregado
+    store, kernel = abrir_kernel_sqlite(banco)
+    try:
+        _conferir_vista_e_canvas_sem_escopo(kernel, "goal-028a18", exige_desvio=False)
+    finally:
+        store.fechar()
+    assert _contar_eventos_sql(banco) == total
+
+    eventos = [_evento_de(r) for r in _ler_registros()]
+    eventos.append(_evento_respostas_de_desvio(eventos[-1], "goal-028a18"))
+    banco_desvio = tmp_path / "com_desvio.db"
+    with SQLiteEventStore(banco_desvio) as loja:
+        loja.append_eventos(eventos)
+    store_d, kernel_d = abrir_kernel_sqlite(banco_desvio)
+    try:
+        _conferir_vista_e_canvas_sem_escopo(kernel_d, "goal-028a18", exige_desvio=True)
+    finally:
+        store_d.fechar()
+    assert _contar_eventos_sql(banco_desvio) == len(eventos)
+
+
 def test_recorte_versionado_nao_vaza_dados_pessoais_ou_caminhos_edge_case() -> None:
     """Nenhum arquivo gerado em `tests/compat/dados` contem dados pessoais ou caminhos de usuario."""
     with gzip.open(ARQUIVO_RECORTE, "rt", encoding="utf-8") as arquivo:

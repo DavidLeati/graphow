@@ -10,18 +10,17 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-22 módulos · 2889 linhas · 31 classes
+21 módulos · 2751 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 315 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
 | [`context/corte.py`](#contextcorte) | 106 | Escada de degradação da vista sob pressão de orçamento, em uma tabela só. |
-| [`context/escopo_do_goal.py`](#contextescopodogoal) | 128 | A seção de escopo da vista: o placar do Goal, em versão curta na Task e na Sessão. |
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 134 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
 | [`context/governanca_vigente.py`](#contextgovernancavigente) | 148 | A governança vigente dita ao agente: o protocolo e as vistas leem a mesma política. |
-| [`context/materializer.py`](#contextmaterializer) | 218 | Motor de materialização de vistas de contexto com orçamento de tokens. |
+| [`context/materializer.py`](#contextmaterializer) | 208 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
@@ -115,27 +114,6 @@ Escada de degradação da vista sob pressão de orçamento, em uma tabela só.
 ### Funções do módulo
 
 - `montar_escada_de_corte() -> tuple[PlanoDeCorte, ...]` — Consulta pura: os degraus, do texto mais completo ao mais enxuto.
-
-## `context/escopo_do_goal.py`
-
-A seção de escopo da vista: o placar do Goal, em versão curta na Task e na Sessão.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `TITULO_DA_SECAO_DE_ESCOPO` | `str` | `'Escopo Do Goal'` |
-| `TITULO_DA_SECAO_DE_PLANO` | `str` | `'Plano Do Goal'` |
-| `ORDEM_DE_EXIBICAO_DO_ESCOPO` | `int` | `1` |
-| `MAXIMO_DE_GOALS_NA_SESSAO` | `int` | `3` |
-| `PAPEIS_COM_PLACAR` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.PLANEJADOR, PapelAutor.HUMANO})` |
-| `AVISO_SEM_PLANO` | `str` | `'Plano: não aprovado — o executor não assume Tasks deste Goal até um ap…` |
-
-### Funções do módulo
-
-- `tem_plano_aprovado(view: GrafoView, id_goal: str) -> bool` — O Goal tem alguma versão de plano aprovada, de humano ou de árbitro: o que destrava o executor.
-- `limiares_da_politica(politica: PoliticaGovernanca) -> LimiaresDeDesvio` — K e M como a política os entrega.
-- `limiares_do_goal(view: GrafoView, id_goal: str) -> LimiaresDeDesvio` — K e M do Goal, como a política do Projeto que o contém os resolve.
-- `placar_do_goal(view: GrafoView, id_goal: str) -> PlacarDeEscopo` — O placar do Goal com os limiares da política.
-- `montar_secao_de_escopo(alvo: NoGrafo, view: GrafoView, papel: PapelAutor) -> SecaoContexto | None` — A seção de escopo que o papel lê no alvo; None quando o papel ou o alvo não a comportam.
 
 ## `context/evidencia_conferida.py`
 

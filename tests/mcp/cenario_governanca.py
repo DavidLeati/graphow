@@ -90,8 +90,19 @@ def definir_preset_do_projeto(kernel: WriteKernel, id_projeto: str, preset: str)
 
 
 def aprovar_plano(kernel: WriteKernel, id_goal: str, papel: str = "humano", autor: str = "") -> None:
-    """Aprova o plano do Goal: o executor só assume Task de Goal que tem um plano vigente."""
-    resposta = servidor(kernel, papel, autor).executar_ferramenta("aprovar_plano", {"id_goal": id_goal})
+    """Aprova o plano do Goal via patch ate T4e3 retirar a regra de Goal.planos do kernel."""
+    estado = kernel.obter_estado()
+    anteriores = list(estado.nos[id_goal].propriedades.get("planos") or [])
+    entrada = {
+        "versao": len(anteriores) + 1,
+        "seq": estado.versao_log,
+        "aprovado_por": autor or (AUTOR_DO_ARBITRO if papel == "arbitro" else "david"),
+        "papel": papel,
+    }
+    op = {"op": "replace", "path": f"/nos/{id_goal}/propriedades/planos", "value": [*anteriores, entrada]}
+    resposta = servidor(kernel, papel, autor).executar_ferramenta(
+        "propor_patch", {"operacoes": [op], "justificativa": f"Aprova plano de {id_goal}"}
+    )
     assert resposta["sucesso"] is True, resposta
 
 

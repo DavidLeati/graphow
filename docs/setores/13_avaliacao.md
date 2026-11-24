@@ -10,14 +10,14 @@ Corpus de tarefas gravadas e medição do tamanho da vista contra o despejo da s
 
 ## Inventário
 
-22 módulos · 3396 linhas · 45 classes
+22 módulos · 3397 linhas · 45 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`avaliacao/__init__.py`](#avaliacaoinit) | 47 | Harness de avaliação: mede o tamanho da vista contra o despejo da sessão sobre um corpus gravado. |
 | [`avaliacao/anonimizacao_log.py`](#avaliacaoanonimizacaolog) | 260 | Anonimização do log real para o corpus de regressão do escopo governado. |
 | [`avaliacao/cenario_entre_projetos.py`](#avaliacaocenarioentreprojetos) | 190 | Segundo projeto do corpus: mede se um aprendizado do primeiro chega a uma tarefa do segundo. |
-| [`avaliacao/cenario_expansao_lateral.py`](#avaliacaocenarioexpansaolateral) | 349 | O caso 14 para 121 da seção 2, montado pelos portões reais: a expansão lateral que o K pega antes da execução. |
+| [`avaliacao/cenario_expansao_lateral.py`](#avaliacaocenarioexpansaolateral) | 350 | O caso 14 para 121 da seção 2, montado pelos portões reais: a expansão lateral que o K pega antes da execução. |
 | [`avaliacao/cenario_memoria.py`](#avaliacaocenariomemoria) | 126 | Extensão do cenário gravado com a camada de memória: a sessão encerrada e condensada. |
 | [`avaliacao/corpus_escopo.py`](#avaliacaocorpusescopo) | 65 | Carrega o corpus anonimizado de escopo e o reconstrói por replay da projeção. |
 | [`avaliacao/entre_projetos.py`](#avaliacaoentreprojetos) | 160 | Braço entre projetos: um aprendizado do primeiro projeto chega à tarefa do segundo, e a que custo. |

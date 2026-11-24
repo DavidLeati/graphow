@@ -10,7 +10,7 @@ from graphow.kernel.write_kernel import WriteKernel
 from graphow.projection.classificacao_escopo import ClasseDeEscopo, classificar_tarefa_vigente
 from tests.kernel.cenario_escopo import montar_kernel_com_goal, submeter
 from tests.kernel.cenario_governanca import criar_aresta
-from tests.mcp.cenario_governanca import servidor
+from tests.mcp.cenario_governanca import aprovar_plano, servidor
 
 MAXIMA: str = "governanca_maxima"
 
@@ -35,8 +35,7 @@ def _kernel(*, com_plano: bool) -> WriteKernel:
     )
     assert submeter(kernel, PapelAutor.HUMANO, *apoio).sucesso
     if com_plano:
-        resposta = servidor(kernel, "humano").executar_ferramenta("aprovar_plano", {"id_goal": "goal"})
-        assert resposta["sucesso"] is True, resposta
+        aprovar_plano(kernel, "goal")
     return kernel
 
 

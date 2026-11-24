@@ -122,6 +122,25 @@ test("o Goal ganha o seletor de status no topo do inspetor e a linha some da tab
   assert.equal((html.match(/data-chave="status"/g) || []).length, 0);
 });
 
+test("o Goal com planos e respostas_de_desvio renderiza as duas listas como propriedades comuns, sem bloco de escopo", () => {
+  const inspetor = new InspectorView(raizDeMentira(), { state: estado(), indice: INDICE, acoes: { ehMarcador: () => false } });
+  const goal = {
+    id: "goal-legado",
+    tipo: "Goal",
+    rotulo: "Meta antiga",
+    propriedades: {
+      status: "concluido",
+      planos: [{ versao: 1, seq: 10, aprovado_por: "david", papel: "humano" }],
+      respostas_de_desvio: [{ seq: 12, respondido_por: "david", papel: "humano", raiz: null, resposta: "seguir" }],
+    },
+  };
+  inspetor.renderNo(goal);
+  const html = inspetor.raiz.innerHTML;
+  assert.doesNotMatch(html, /data-bloco="escopo"/);
+  assert.match(html, /data-chave="planos"/);
+  assert.match(html, /data-chave="respostas_de_desvio"/);
+});
+
 test("a leitura da Question mostra o selo so quando respondida pelo arbitro", () => {
   const leitura = new LeituraDaQuestaoView(raizDeMentira(), { state: estado(), indice: INDICE, acoes: {}, aoCarregar: null });
   const base = { id: "q-1", tipo: "Question", rotulo: "Q", propriedades: { status: "respondida", resposta: "sim", respondida_por: "arbitro-1" } };

@@ -110,11 +110,22 @@ def test_mcp_listar_ferramentas_nominal() -> None:
         "encerrar_sessao",
         "registrar_aprendizado",
         "promover_aprendizado",
-        "aprovar_plano",
-        "responder_desvio",
     }
     assert esperadas.issubset(nomes)
     assert esperadas == nomes
+    assert len(esperadas) == 23
+
+
+def test_mcp_ferramentas_de_escopo_governado_sao_desconhecidas_edge_case() -> None:
+    """T4e2.3: aprovar_plano e responder_desvio nao existem na listagem nem na execucao."""
+    servidor, _ = _configurar_servidor_com_dados("humano")
+    nomes = {ferramenta["name"] for ferramenta in servidor.listar_ferramentas()}
+    assert "aprovar_plano" not in nomes
+    assert "responder_desvio" not in nomes
+    for nome in ("aprovar_plano", "responder_desvio"):
+        resposta = servidor.executar_ferramenta(nome, {"id_goal": "g1", "resposta": "ok"})
+        assert resposta["sucesso"] is False
+        assert "Ferramenta desconhecida" in resposta["erro"]
 
 
 def test_mcp_schemas_nao_expoem_campo_papel_nominal() -> None:

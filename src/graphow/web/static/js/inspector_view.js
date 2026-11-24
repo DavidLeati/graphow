@@ -24,8 +24,6 @@ import {
   montarLinhaDePropriedade, ordenarChaves, valoresIguais,
 } from "./propriedades_editor.js";
 import { montarSeloDoArbitro, rotuloDaResposta } from "./selo_do_arbitro.js";
-import { aprovarPlano, responderDesvio } from "./escopo_gestos.js";
-import { htmlDoEscopo, htmlDoEscopoIndisponivel } from "./escopo_modelo.js";
 import { htmlDoRastro, htmlDoRastroIndisponivel } from "./rastro_do_criterio.js";
 import { formatarTextoDeLeitura } from "./texto_formatado.js";
 
@@ -159,7 +157,6 @@ export class InspectorView {
       </div>`;
     this.raiz.querySelectorAll("textarea").forEach((campo) => ajustarCampo(campo));
     if (no.tipo === "Aprendizado") this.completarAprendizado(no);
-    if (no.tipo === "Goal") this.completarEscopo(no);
     if (no.tipo === "Criterio") this.completarRastro(no);
   }
 
@@ -225,7 +222,6 @@ export class InspectorView {
     if (no.tipo === "Sessao") return this.montarBlocoDaSessao(no, desabilitado);
     if (no.tipo === "Aprendizado") return this.montarBlocoDoAprendizado(no, desabilitado);
     if (ehConteiner(no.tipo)) return this.montarResumoDoConteiner(no);
-    if (no.tipo === "Goal") return '<div data-bloco="escopo"></div>';
     if (no.tipo === "Criterio") return '<div data-bloco="rastro"></div>';
     return "";
   }
@@ -322,17 +318,7 @@ export class InspectorView {
     }
   }
 
-  /** O placar do Goal vem do servidor, que o monta da política do Projeto; o bloco nasce vazio e é preenchido em silêncio. */
-  async completarEscopo(no) {
-    // O servidor responde pelo ramo atual; com o log viajando, um placar de agora mentiria sobre o passado.
-    if (this.state.isTimeTraveling) return;
-    const resposta = await api.escopo(no.id, this.state.currentBranch);
-    const alvo = this.raiz.querySelector("[data-bloco=escopo]");
-    if (!alvo || this.noRenderizado?.id !== no.id) return;
-    alvo.innerHTML = resposta.sucesso ? htmlDoEscopo(resposta) : htmlDoEscopoIndisponivel(resposta.mensagem);
-  }
-
-  /** O rastro do Criterio vem do servidor (orquestrador/rastro.py); como o placar, o bloco nasce vazio e é preenchido. */
+  /** O rastro do Criterio vem do servidor (orquestrador/rastro.py); o bloco nasce vazio e é preenchido. */
   async completarRastro(no) {
     // A conferência é na ponta de agora: viajando no log, ela mentiria sobre o passado.
     if (this.state.isTimeTraveling) return;
@@ -340,16 +326,6 @@ export class InspectorView {
     const alvo = this.raiz.querySelector("[data-bloco=rastro]");
     if (!alvo || this.noRenderizado?.id !== no.id) return;
     alvo.innerHTML = resposta.sucesso ? htmlDoRastro(resposta) : htmlDoRastroIndisponivel(resposta.mensagem);
-  }
-
-  /** Um gesto de escopo (aprovar, responder) e, se o servidor o aceitou, o placar de depois no lugar do de antes. */
-  async gestoDeEscopo(gesto, formulario) {
-    const no = this.noRenderizado;
-    if (!no || no.tipo !== "Goal") return;
-    const placar = await gesto(no.id, this.state.currentBranch, formulario);
-    if (!placar || this.noRenderizado?.id !== no.id) return;
-    const alvo = this.raiz.querySelector("[data-bloco=escopo]");
-    if (alvo) alvo.innerHTML = htmlDoEscopo(placar);
   }
 
   /** Todo nó que pode ser origem de um aprendizado convida a registrá-lo dali. */
@@ -797,8 +773,6 @@ export class InspectorView {
       "remover-aresta": () => this.acoes.excluirAresta(selecao?.data),
       promover: () => this.acoes.promoverAprendizado(this.noRenderizado),
       "liberar-posse": () => this.acoes.liberarPosse(this.noRenderizado),
-      "aprovar-plano": () => this.gestoDeEscopo(aprovarPlano),
-      "responder-desvio": () => this.gestoDeEscopo(responderDesvio, alvo.closest("[data-escopo=responder]")),
       "registrar-aprendizado": () => this.acoes.registrarAprendizado({ origens: [this.noRenderizado.id], sessaoId: this.noRenderizado.sessao_id }),
     };
     tratadores[acao]?.();

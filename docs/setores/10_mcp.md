@@ -10,27 +10,26 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-18 módulos · 2781 linhas · 28 classes
+17 módulos · 2634 linhas · 26 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
 | [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 153 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
-| [`mcp/ferramentas_escopo.py`](#mcpferramentasescopo) | 116 | Ferramentas MCP do escopo governado: aprovar o plano de um Goal e responder ao alerta de desvio. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
 | [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 145 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
 | [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 244 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
 | [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
 | [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 240 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
-| [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
+| [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 235 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
 | [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 179 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção, decisões e ligação de escopo. |
-| [`mcp/server.py`](#mcpserver) | 145 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/server.py`](#mcpserver) | 143 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 104 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
-| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 347 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
+| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 322 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
 
 ## `mcp/construcao_operacoes.py`
 
@@ -122,28 +121,6 @@ Ferramentas MCP do caminho de volta: da resposta humana até o agente.
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de escalação aos seus executores.
 - `minhas_questoes(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Lista as dúvidas abertas por este autor, com resposta quando houver.
 - `aguardar_resposta(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Bloqueia até a dúvida ser encerrada pelo humano ou o prazo expirar.
-
-## `mcp/ferramentas_escopo.py`
-
-Ferramentas MCP do escopo governado: aprovar o plano de um Goal e responder ao alerta de desvio.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `TENTATIVAS_COM_SEQ_FRESCO` | `int` | `3` |
-
-### `AcrescimoNoGoal`
-
-*DTO imutável* — Qual lista de qual Goal recebe a entrada nova, em que ramo e com que justificativa.
-
-**Campos:** `id_goal: str`, `campo: str`, `ramo_id: str`, `justificativa: str`
-
-### `FerramentasEscopo`
-
-*serviço* — Gestos `aprovar_plano` e `responder_desvio`, que o kernel reserva à política.
-
-- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de escopo aos seus executores.
-- `aprovar_plano(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a próxima versão do plano do Goal, com o `seq` do log de agora.
-- `responder_desvio(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a resposta ao alerta de desvio do Goal; com `raiz`, a dada àquela decisão.
 
 ## `mcp/ferramentas_exclusao.py`
 

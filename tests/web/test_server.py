@@ -141,6 +141,39 @@ def test_servidor_http_rota_desconhecida_retorna_404_edge_case() -> None:
         servidor.parar()
 
 
+def _exigir_404(base_url: str, metodo: str, caminho: str, corpo: bytes | None) -> None:
+    """Confere que a rota removida responde 404."""
+    cabecalhos = cabecalhos_de_escrita(base_url) if metodo == "POST" else {}
+    req = urllib.request.Request(f"{base_url}{caminho}", data=corpo, headers=cabecalhos, method=metodo)
+    try:
+        urllib.request.urlopen(req)
+        assert False, f"{metodo} {caminho} deveria ter retornado 404"
+    except urllib.error.HTTPError as err:
+        assert err.code == 404, (metodo, caminho, err.code)
+
+
+def test_rotas_de_escopo_governado_retornam_404_edge_case() -> None:
+    """T4e2.1: as rotas do escopo governado foram removidas e devolvem 404."""
+    kernel = WriteKernel(InMemoryEventStore())
+    porta = _obter_porta_livre()
+    servidor = GraphowWebServer(kernel, EnderecoServidor(porta=porta))
+    servidor.iniciar(bloqueante=False)
+    time.sleep(0.05)
+
+    base_url = f"http://127.0.0.1:{porta}"
+    try:
+        sessao_id = _pendurar_sessao(base_url)
+        _postar_no(base_url, {"tipo": "Goal", "rotulo": "Meta", "id_no": "g-escopo", "sessao_id": sessao_id})
+        for metodo, caminho, corpo in (
+            ("GET", "/api/escopo?goal=g-escopo", None),
+            ("POST", "/api/escopo/aprovar_plano", b'{"goal":"g-escopo"}'),
+            ("POST", "/api/escopo/responder_desvio", b'{"goal":"g-escopo","resposta":"ok"}'),
+        ):
+            _exigir_404(base_url, metodo, caminho, corpo)
+    finally:
+        servidor.parar()
+
+
 def test_servidor_http_delete_elementos_edge_case() -> None:
     """Valida requisição DELETE para exclusão de nós."""
     store = InMemoryEventStore()

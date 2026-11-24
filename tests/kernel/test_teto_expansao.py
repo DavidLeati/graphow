@@ -6,7 +6,14 @@ from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
-from tests.kernel.cenario_escopo import montar_kernel_com_goal, submeter
+from tests.kernel.cenario_escopo import (
+    definir_lista,
+    entrada_da_resposta,
+    entrada_do_plano,
+    lista_do_goal,
+    montar_kernel_com_goal,
+    submeter,
+)
 from tests.kernel.cenario_governanca import criar_aresta, criar_no
 from tests.mcp.cenario_governanca import servidor
 
@@ -46,9 +53,11 @@ def _kernel_com_plano(teto: int | None = None) -> WriteKernel:
 
 
 def _humano(kernel: WriteKernel, ferramenta: str, **argumentos: Any) -> None:
-    """O humano exerce o gesto pela ferramenta."""
-    resposta = servidor(kernel, "humano").executar_ferramenta(ferramenta, {"id_goal": "goal", **argumentos})
-    assert resposta["sucesso"] is True, resposta
+    """O humano grava a entrada da lista do Goal pelo patch do kernel."""
+    campo = "planos" if ferramenta == "aprovar_plano" else "respostas_de_desvio"
+    entrada = entrada_do_plano(kernel, HUMANO) if campo == "planos" else entrada_da_resposta(kernel, HUMANO, **argumentos)
+    recibo = submeter(kernel, HUMANO, definir_lista(campo, [*lista_do_goal(kernel, campo), entrada]))
+    assert recibo.sucesso is True, recibo.mensagem
 
 
 def _criar(kernel: WriteKernel, id_task: str, papel: PapelAutor = PLANEJADOR, sessao: str = "sess") -> ResultadoSubmissao:

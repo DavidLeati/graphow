@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from graphow.context.escopo_do_goal import limiares_do_goal, placar_do_goal
+from graphow.context.governanca_vigente import resolver_politica_na_vista
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.governanca import ID_GOVERNANCA_GLOBAL
 from graphow.core.types import PapelAutor, StatusTask, TipoAresta, TipoNo
@@ -21,7 +21,7 @@ from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 from graphow.projection.fila_trabalho import PRIORIDADE_POR_STATUS, FilaDeTrabalho, TarefaExecutavel
-from graphow.projection.placar_escopo import LimiaresDeDesvio, PlacarDeEscopo
+from graphow.projection.placar_escopo import LimiaresDeDesvio, PlacarDeEscopo, montar_placar
 
 ID_PROJETO: str = "proj"
 ID_SETOR: str = "setor"
@@ -198,7 +198,8 @@ class _Cenario:
     @property
     def limiares(self) -> LimiaresDeDesvio:
         """K e M da política vigente."""
-        return limiares_do_goal(self.kernel.obter_view(), ID_GOAL)
+        politica = resolver_politica_na_vista(ID_GOAL, self.kernel.obter_view())
+        return LimiaresDeDesvio(por_raiz=politica.limiar_desvio_por_raiz, por_goal=politica.limiar_desvio_por_goal)
 
     def submeter(self, papel: PapelAutor, *operacoes: ItemPatch) -> ResultadoSubmissao:
         """Submete o lote sob o papel, com o autor do cenário para ele."""
@@ -208,7 +209,7 @@ class _Cenario:
 
     def placar(self) -> PlacarDeEscopo:
         """O placar do Goal com os limiares da política."""
-        return placar_do_goal(self.kernel.obter_view(), ID_GOAL)
+        return montar_placar(self.kernel.obter_view(), ID_GOAL, self.limiares)
 
     def tentar_emergente(self, numero: int) -> ResultadoSubmissao:
         """O planejador tenta criar a emergente `numero`."""

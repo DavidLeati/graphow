@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-32 módulos · 3861 linhas · 62 classes
+30 módulos · 3666 linhas · 59 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,7 +19,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/composicao.py`](#webcomposicao) | 42 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 233 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 355 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 345 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
@@ -28,7 +28,6 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/ontologia_publica.py`](#webontologiapublica) | 44 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
 | [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 119 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
 | [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 397 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
-| [`web/rest_escopo_controller.py`](#webrestescopocontroller) | 128 | Controlador REST do escopo de um Goal: o placar e os dois gestos do humano, aprovar o plano e responder o desvio. |
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
 | [`web/rest_governanca_controller.py`](#webrestgovernancacontroller) | 217 | Controlador REST da governança: o que a tela de configurações lê e o que o humano grava nela. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
@@ -36,12 +35,11 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rest_propostas_controller.py`](#webrestpropostascontroller) | 110 | Controlador REST das propostas fora do Goal: a caixa do humano. |
 | [`web/rest_simulation_controller.py`](#webrestsimulationcontroller) | 57 | Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto. |
 | [`web/rest_timeline_controller.py`](#webresttimelinecontroller) | 76 | Controlador REST especializado na Timeline de eventos bitemporais e Replay Temporal. |
-| [`web/rotas_escopo.py`](#webrotasescopo) | 53 | As rotas HTTP do escopo (o placar e os dois gestos do humano), fora do roteador pelo mesmo motivo das de memória e propostas. |
 | [`web/rotas_governanca.py`](#webrotasgovernanca) | 138 | As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 54 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_propostas.py`](#webrotaspropostas) | 37 | As rotas HTTP da caixa de propostas fora do Goal, fora do roteador pelo mesmo motivo das da memória. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 399 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 395 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -255,12 +253,6 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 **Campos:** `afirmacao: str`, `id_sessao: str`, `origens: Sequence[str]`, `como_aplicar: str`, `id_aprendizado: str | None`, `ramo_id: str`
 
-### `RequisicaoRespostaDeDesvio`
-
-*DTO imutável* — DTO imutável de entrada da resposta do humano ao alerta de desvio de um Goal.
-
-**Campos:** `id_goal: str`, `resposta: str`, `raiz: str | None`, `ramo_id: str`
-
 ### `RequisicaoSalvarLayout`
 
 *DTO imutável* — DTO imutável de entrada para persistir o arranjo visual do grafo.
@@ -473,18 +465,6 @@ Controlador REST especializado para operações de leitura e mutação visual do
 
 **Campos:** `autor: str`, `papel: str`, `ramo_id: str`, `justificativa: str`
 
-## `web/rest_escopo_controller.py`
-
-Controlador REST do escopo de um Goal: o placar e os dois gestos do humano, aprovar o plano e responder o desvio.
-
-### `EscopoWebController`
-
-*serviço* — Lê o placar de escopo de um Goal do ramo e recebe do humano os gestos que o movem.
-
-- `ler(id_goal: str, ramo_id: str) -> RespostaHttpWeb` — O placar do Goal, se há plano aprovado e os limiares com a origem; 400 sem id, 404 sem Goal.
-- `aprovar_plano(id_goal: str, ramo_id: str) -> RespostaHttpWeb` — Congela as Tasks atuais do Goal como a próxima versão do plano; devolve o placar de depois.
-- `responder_desvio(req: RequisicaoRespostaDeDesvio) -> RespostaHttpWeb` — Grava a resposta do humano ao desvio, com a raiz quando ela é de uma decisão; devolve o placar de depois.
-
 ## `web/rest_fork_controller.py`
 
 Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural.
@@ -592,27 +572,6 @@ Controlador REST especializado na Timeline de eventos bitemporais e Replay Tempo
 
 - `obter_eventos(ramo_id: str, autor: str | None, papel: str | None) -> list[dict[str, Any]]` — Recupera lista cronológica de eventos com filtros opcionais por autor e papel.
 - `obter_estado_na_versao(versao_alvo: int, ramo_id: str) -> DadosCanvasVisual` — Reconstrói o estado do grafo exatamente como existia na versão de log informada.
-
-## `web/rotas_escopo.py`
-
-As rotas HTTP do escopo (o placar e os dois gestos do humano), fora do roteador pelo mesmo motivo das de memória e propostas.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `RAMO_PADRAO` | `str` | `'main'` |
-| `CAMINHO_APROVAR_PLANO` | `str` | `'/api/escopo/aprovar_plano'` |
-| `CAMINHO_RESPONDER_DESVIO` | `str` | `'/api/escopo/responder_desvio'` |
-
-### `ManipuladorComEscopo` (Protocol)
-
-*serviço* — O que esta rota usa do manipulador HTTP: o servidor e a resposta JSON.
-
-**Campos:** `server: Any`
-
-### Funções do módulo
-
-- `tratar_get_escopo(manipulador: ManipuladorComEscopo, params: Mapping[str, list[str]]) -> None` — Publica o placar de escopo do Goal pedido em `goal`, no ramo de `ramo`.
-- `tratar_post_escopo(manipulador: ManipuladorComEscopo, caminho: str) -> bool` — Atende aprovar o plano e responder o desvio, sob a identidade do servidor; False se o caminho não é deles.
 
 ## `web/rotas_governanca.py`
 
