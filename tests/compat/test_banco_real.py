@@ -267,6 +267,25 @@ def test_goal_com_planos_e_respostas_de_desvio_abre_como_propriedade_sem_secao_d
     assert _contar_eventos_sql(banco_desvio) == len(eventos)
 
 
+def test_projeto_e_goal_materializam_sem_secao_de_propostas_nominal(
+    banco_real_carregado: tuple[Path, Path, int],
+) -> None:
+    """T4e5.2: Projeto e Goal do recorte materializam sem a secao de propostas."""
+    banco, _, total = banco_real_carregado
+    id_goal = str(_ler_manifesto()["goals"][0]["id"])
+    store, kernel = abrir_kernel_sqlite(banco)
+    try:
+        id_projeto = next(no.id for no in kernel.obter_view("main").listar_todos_os_nos() if no.tipo == TipoNo.PROJETO)
+        for papel, id_alvo in ((p, alvo) for p in ("humano", "planejador") for alvo in (id_projeto, id_goal)):
+            ferramentas = FerramentasLeitura(ContextoFerramentaMCP(kernel=kernel, identidade=IdentidadeSessaoMCP.criar("compat", papel)))
+            vista = ferramentas.ler_vista({"id_alvo": id_alvo})
+            assert vista.get("sucesso") is True and str(vista.get("conteudo") or "").strip()
+            assert "Propostas Fora Do Goal" not in str(vista.get("conteudo"))
+    finally:
+        store.fechar()
+    assert _contar_eventos_sql(banco) == total
+
+
 def test_recorte_versionado_nao_vaza_dados_pessoais_ou_caminhos_edge_case() -> None:
     """Nenhum arquivo gerado em `tests/compat/dados` contem dados pessoais ou caminhos de usuario."""
     with gzip.open(ARQUIVO_RECORTE, "rt", encoding="utf-8") as arquivo:

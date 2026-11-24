@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-21 módulos · 2751 linhas · 31 classes
+20 módulos · 2685 linhas · 30 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -20,12 +20,11 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 134 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
 | [`context/governanca_vigente.py`](#contextgovernancavigente) | 148 | A governança vigente dita ao agente: o protocolo e as vistas leem a mesma política. |
-| [`context/materializer.py`](#contextmaterializer) | 208 | Motor de materialização de vistas de contexto com orçamento de tokens. |
+| [`context/materializer.py`](#contextmaterializer) | 207 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/politicas.py`](#contextpoliticas) | 316 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
-| [`context/propostas_fora_do_goal.py`](#contextpropostasforadogoal) | 65 | A seção de propostas fora do Goal, só na vista do humano. |
 | [`context/protocolo.py`](#contextprotocolo) | 135 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 56 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
@@ -331,24 +330,6 @@ Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disc
 ### `PoliticaPlanejador` (PoliticaBase)
 
 *serviço* — Planejador: a decomposição do alvo e as dúvidas abertas dentro dela.
-
-## `context/propostas_fora_do_goal.py`
-
-A seção de propostas fora do Goal, só na vista do humano.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `TITULO_DA_SECAO_DE_PROPOSTAS` | `str` | `'Propostas Fora Do Goal'` |
-| `ORDEM_DE_EXIBICAO_DAS_PROPOSTAS` | `int` | `8` |
-| `TIPOS_COM_SECAO_DE_PROPOSTAS` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO, TipoNo.GOAL})` |
-
-### `PoliticaHumano` (PoliticaPlanejador)
-
-*serviço* — Humano: lê como o planejador e, no Projeto e no Goal, vê também as propostas à espera dele.
-
-### Funções do módulo
-
-- `montar_secao_de_propostas(alvo: NoGrafo, ambiente: AmbienteDoRecorte) -> SecaoContexto` — As propostas abertas do Projeto, ou as que nasceram de uma Task do Goal; vazia para outro alvo.
 
 ## `context/protocolo.py`
 

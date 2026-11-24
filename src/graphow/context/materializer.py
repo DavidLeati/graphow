@@ -16,7 +16,6 @@ from graphow.context.politicas import (
     PoliticaExecutor,
     PoliticaPlanejador,
 )
-from graphow.context.propostas_fora_do_goal import PoliticaHumano
 from graphow.context.renderizacao import RenderizadorContexto, TextoRenderizado
 from graphow.context.secoes import (
     PrioridadeRetencao,
@@ -109,7 +108,7 @@ class MaterializadorContexto:
     POLITICAS_POR_PAPEL: dict[PapelAutor, PoliticaContexto] = {
         PapelAutor.PLANEJADOR: PoliticaPlanejador(),
         PapelAutor.EXECUTOR: PoliticaExecutor(),
-        PapelAutor.HUMANO: PoliticaHumano(),
+        PapelAutor.HUMANO: PoliticaPlanejador(),
         PapelAutor.ARBITRO: PoliticaArbitro(),
     }
 

@@ -15,9 +15,6 @@ CAMPO_TIPO_CONSTRAINT: str = "tipo"
 CONSTRAINT_CRITERIO_ACEITE: str = "criterio_aceite"
 CONSTRAINT_FRONTEIRA: str = "fronteira"
 
-# Note.acao: a descoberta fora dos critérios vira proposta, não Task.
-ACAO_PROPOSTA_FORA_DO_GOAL: str = "proposta_fora_do_goal"
-
 # Evidence.acao: o veredito da revisão de escopo sobre uma raiz de decisão.
 ACAO_VEREDITO_DE_ESCOPO: str = "veredito_de_escopo"
 

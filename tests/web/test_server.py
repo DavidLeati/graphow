@@ -174,6 +174,25 @@ def test_rotas_de_escopo_governado_retornam_404_edge_case() -> None:
         servidor.parar()
 
 
+def test_rotas_de_propostas_retornam_404_edge_case() -> None:
+    """T4e5.1: as rotas das propostas fora do Goal foram removidas e devolvem 404."""
+    kernel = WriteKernel(InMemoryEventStore())
+    porta = _obter_porta_livre()
+    servidor = GraphowWebServer(kernel, EnderecoServidor(porta=porta))
+    servidor.iniciar(bloqueante=False)
+    time.sleep(0.05)
+
+    base_url = f"http://127.0.0.1:{porta}"
+    try:
+        for metodo, caminho, corpo in (
+            ("GET", "/api/propostas", None),
+            ("POST", "/api/propostas/decisoes", b'{"id_proposta":"p1","status":"aceita"}'),
+        ):
+            _exigir_404(base_url, metodo, caminho, corpo)
+    finally:
+        servidor.parar()
+
+
 def test_servidor_http_delete_elementos_edge_case() -> None:
     """Valida requisição DELETE para exclusão de nós."""
     store = InMemoryEventStore()

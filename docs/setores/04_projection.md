@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-22 módulos · 3635 linhas · 39 classes
+21 módulos · 3508 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -29,7 +29,6 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/instantaneo.py`](#projectioninstantaneo) | 156 | Reconstrução de um ramo a partir do último instantâneo guardado, conferido contra o log. |
 | [`projection/placar_escopo.py`](#projectionplacarescopo) | 318 | O placar de escopo de um Goal: o plano, o desvio desde a referência e os gatilhos K e M. |
 | [`projection/projecao_sincronizada.py`](#projectionprojecaosincronizada) | 108 | Projeção que reconsulta o log antes de responder, em vez de confiar num cache eterno. |
-| [`projection/propostas.py`](#projectionpropostas) | 127 | As propostas fora do Goal que o agente deixou para o humano decidir. |
 | [`projection/ranking_busca.py`](#projectionrankingbusca) | 191 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
 | [`projection/revisao.py`](#projectionrevisao) | 146 | A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles. |
@@ -470,34 +469,6 @@ Projeção que reconsulta o log antes de responder, em vez de confiar num cache 
 - `registrar_estado_recem_commitado(ramo_id: str, projecao: ProjecaoDoRamo) -> None` — Adota a projeção calculada pelo próprio kernel logo após o commit.
 - `obter_indice(ramo_id: str) -> IndiceDeRollup` — Índice de rollup do ramo, reconciliado com tudo que há no log.
 - `descartar(ramo_id: str) -> None` — Esquece a projeção do ramo, forçando reconstrução na próxima consulta.
-
-## `projection/propostas.py`
-
-As propostas fora do Goal que o agente deixou para o humano decidir.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `CAMPO_STATUS_DA_PROPOSTA` | `str` | `'status'` |
-| `CAMPO_ORIGENS_DA_PROPOSTA` | `str` | `'origens'` |
-| `STATUS_PROPOSTA_ABERTA` | `str` | `'aberta'` |
-| `STATUS_PROPOSTA_ACEITA` | `str` | `'aceita'` |
-| `STATUS_PROPOSTA_DESCARTADA` | `str` | `'descartada'` |
-| `STATUS_DE_DECISAO_DO_HUMANO` | `frozenset[str]` | `frozenset({STATUS_PROPOSTA_ACEITA, STATUS_PROPOSTA_DESCARTADA})` |
-| `ARESTAS_DE_DESCIDA_DO_GOAL` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ})` |
-| `SALTOS_DA_ORIGEM_ATE_A_TASK` | `int` | `3` |
-
-### `PropostaForaDoGoal`
-
-*DTO imutável* — Uma proposta aberta: o que se propõe, de onde veio e em que Projeto está.
-
-**Campos:** `id: str`, `rotulo: str`, `status: str`, `projeto_id: str | None`, `origens: tuple[str, ...]`, `sessao_id: str | None`, `seq_criacao: int`, `autor: str`, `papel: str`
-
-### Funções do módulo
-
-- `eh_proposta_fora_do_goal(no: NoGrafo) -> bool` — A Note marcada como proposta fora do Goal, qualquer que seja o status.
-- `status_da_proposta(no: NoGrafo) -> str` — O status da proposta; ausente conta como aberta.
-- `listar_propostas_abertas(view: GrafoView, id_projeto: str | None) -> tuple[PropostaForaDoGoal, ...]` — As propostas abertas na ordem do log, só as do Projeto quando ele é dado.
-- `propostas_do_goal(view: GrafoView, id_goal: str) -> tuple[PropostaForaDoGoal, ...]` — As abertas cuja origem é uma Task do Goal ou deriva de uma; sem origem, ficam só no Projeto.
 
 ## `projection/ranking_busca.py`
 

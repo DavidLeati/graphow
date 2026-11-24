@@ -8,7 +8,6 @@ def test_constantes_de_convencao_tem_os_nomes_do_contrato_nominal() -> None:
     assert escopo.CAMPO_TIPO_CONSTRAINT == "tipo"
     assert escopo.CONSTRAINT_CRITERIO_ACEITE == "criterio_aceite"
     assert escopo.CONSTRAINT_FRONTEIRA == "fronteira"
-    assert escopo.ACAO_PROPOSTA_FORA_DO_GOAL == "proposta_fora_do_goal"
     assert escopo.ACAO_VEREDITO_DE_ESCOPO == "veredito_de_escopo"
     assert escopo.CAMPO_ATENDE_CRITERIO == "atende_criterio"
     assert escopo.CAMPO_FASE == "fase"

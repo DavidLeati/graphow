@@ -10,13 +10,13 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 
 ## Inventário
 
-13 módulos · 1461 linhas · 38 classes
+13 módulos · 1458 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`core/aceite.py`](#coreaceite) | 118 | O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escrevem do Critério, do Achado e da verificação. |
 | [`core/composicao_governanca.py`](#corecomposicaogovernanca) | 61 | Composição da política de um nó contido por mais de um Projeto: em cada gesto, a mais restritiva. |
-| [`core/escopo.py`](#coreescopo) | 33 | Convenções do escopo governado: as propriedades e os valores que as regras de escopo leem. |
+| [`core/escopo.py`](#coreescopo) | 30 | Convenções do escopo governado: as propriedades e os valores que as regras de escopo leem. |
 | [`core/events.py`](#coreevents) | 93 | Definições de eventos de log transacionais append-only do Graphow. |
 | [`core/exceptions.py`](#coreexceptions) | 65 | Hierarquia de exceções de domínio cirúrgicas do Graphow. |
 | [`core/falhas.py`](#corefalhas) | 88 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
@@ -116,7 +116,6 @@ Convenções do escopo governado: as propriedades e os valores que as regras de 
 | `CAMPO_TIPO_CONSTRAINT` | `str` | `'tipo'` |
 | `CONSTRAINT_CRITERIO_ACEITE` | `str` | `'criterio_aceite'` |
 | `CONSTRAINT_FRONTEIRA` | `str` | `'fronteira'` |
-| `ACAO_PROPOSTA_FORA_DO_GOAL` | `str` | `'proposta_fora_do_goal'` |
 | `ACAO_VEREDITO_DE_ESCOPO` | `str` | `'veredito_de_escopo'` |
 | `CAMPO_ATENDE_CRITERIO` | `str` | `'atende_criterio'` |
 | `CAMPO_FASE` | `str` | `'fase'` |

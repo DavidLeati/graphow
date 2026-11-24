@@ -80,8 +80,6 @@ export const api = {
   memoria: (ramo) => pedir(`/api/memoria?${montarQuery({ ramo })}`),
   registrarAprendizado: (corpo) => pedir("/api/memoria/aprendizados", comCorpo("POST", corpo)),
   promoverAprendizado: (corpo) => pedir("/api/memoria/promocoes", comCorpo("POST", corpo)),
-  propostas: (ramo) => pedir(`/api/propostas?${montarQuery({ ramo })}`),
-  decidirProposta: (corpo) => pedir("/api/propostas/decisoes", comCorpo("POST", corpo)),
   // O rastro do Criterio no Goal que ele escopa: testes, fatias, verificação e achados (o mesmo do `--rastro`).
   rastro: (criterio, ramo) => pedir(`/api/rastro?${montarQuery({ criterio, ramo })}`),
   // Gesto humano: devolve a posse de qualquer dono, para a tarefa que um agente deixou travada.
