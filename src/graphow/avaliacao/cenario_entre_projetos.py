@@ -4,8 +4,8 @@ Três aprendizados são destilados na sessão do primeiro projeto e promovidos
 pelo humano de três formas: um vale para todo projeto, um vale só para o
 primeiro projeto mas casa lexicalmente com uma tarefa do segundo, e um vale só
 para o primeiro projeto e não casa com nada. As três tarefas do segundo projeto
-dependem, cada uma, de um deles. É o que mede se herança mais léxico atravessam
-projetos, e onde um índice semântico teria o que fazer.
+dependem, cada uma, de um deles. Pela decisão 17, o casamento lexical não
+atravessa mais projetos: apenas o global chega sem índice semântico.
 """
 
 from collections.abc import Sequence
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from graphow.avaliacao.cenario_memoria import AUTOR_HUMANO, montar_cenario_com_memoria
 from graphow.avaliacao.tarefas_gravadas import ID_PROJETO, ID_SESSAO, DescricaoDeNo, Ligacao
-from graphow.context.aprendizados_aplicaveis import MECANISMO_HERANCA, MECANISMO_LEXICO
+from graphow.context.aprendizados_aplicaveis import MECANISMO_HERANCA
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR
 from graphow.core.types import PapelAutor, StatusSessao, StatusTask, TipoAresta, TipoNo
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
@@ -64,7 +64,7 @@ TAREFAS_ENTRE_PROJETOS: tuple[TarefaEntreProjetos, ...] = (
         titulo="Definir a politica de eviccao do cache de vistas",
         descricao="O cache de vistas materializadas cresce sem teto e precisa de politica.",
         id_aprendizado_esperado=ID_APRENDIZADO_LEXICO,
-        mecanismo_esperado=MECANISMO_LEXICO,
+        mecanismo_esperado=MECANISMO_NENHUM,
     ),
     TarefaEntreProjetos(
         id="t2-migracao",

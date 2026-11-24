@@ -5,10 +5,11 @@ na hierarquia ou por busca textual, e o agente precisava saber a palavra para
 reencontrar o que aprendeu. A seção monta a memória em três passos, do mais
 barato ao mais caro. A herança pela hierarquia resolve o mesmo projeto ou setor
 sem busca nenhuma, como as restrições herdadas. O casamento lexical cobre o
-aprendizado promovido a outro lugar cujo texto casa com o alvo. O índice
-semântico é injetável e nulo por padrão: sem configurar, não custa nada e não
-traz dependência. A leitura de cada Aprendizado (alcance, origem, substituição
-e a linha que a vista carrega) fica em `context/memoria.py`.
+aprendizado promovido a outro lugar do mesmo projeto cujo texto casa com o alvo
+em ao menos duas palavras, ordenado pela raridade delas entre os vigentes. O
+índice semântico é injetável e nulo por padrão: sem configurar, não custa nada
+e não traz dependência. A leitura de cada Aprendizado (alcance, origem,
+substituição e a linha que a vista carrega) fica em `context/memoria.py`.
 
 Nem toda linha vai inteira. Com vinte aprendizados promovidos num projeto, toda
 tarefa dele herdava vinte linhas com como aplicar e origem, e a seção sozinha
@@ -21,9 +22,11 @@ não o de identificador menor.
 """
 
 from abc import ABC, abstractmethod
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
+from fractions import Fraction
 
 from graphow.context.exploracao import DirecaoTravessia, ExploradorSubgrafo, PedidoExploracao
 from graphow.context.memoria import (
@@ -36,8 +39,9 @@ from graphow.context.memoria import (
 from graphow.context.secoes import GrupoDeLinhas, PrioridadeRetencao, SecaoContexto
 from graphow.core.models import NoGrafo
 from graphow.core.ontologia import ARESTAS_DE_CONTENCAO
+from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.projection.graph_view import GrafoView
-from graphow.projection.ranking_busca import contar_palavras_casadas, palavras_significativas
+from graphow.projection.ranking_busca import contar_palavras_casadas, palavras_casadas, palavras_significativas
 
 TITULO_APRENDIZADOS: str = "Aprendizados Aplicaveis"
 ORDEM_DE_EXIBICAO_DOS_APRENDIZADOS: int = 2
@@ -45,6 +49,7 @@ CAMPO_DESCRICAO: str = "descricao"
 PROFUNDIDADE_DA_HERANCA: int = 8
 LIMITE_DE_CASAMENTOS_LEXICAIS: int = 5
 LIMITE_DE_LINHAS_INTEIRAS_POR_HERANCA: int = 5
+MINIMO_DE_PALAVRAS_CASADAS: int = 2
 SUFIXO_DE_LINHAS_CURTAS: str = "linhas curtas: expandir_no traz como aplicar e origem"
 MECANISMO_HERANCA: str = "heranca"
 MECANISMO_LEXICO: str = "lexico"
@@ -90,6 +95,7 @@ class PedidoDeMemoria:
     view: GrafoView
     indice: IndiceSemantico = field(default_factory=IndiceSemanticoNulo)
     agora: str = ""
+    incluir_descricao: bool = True
 
     @property
     def instante(self) -> str:
@@ -98,7 +104,9 @@ class PedidoDeMemoria:
 
     @property
     def texto_do_alvo(self) -> str:
-        """Título e descrição do alvo, que é o que o léxico e o índice comparam."""
+        """Título e, quando pedido, descrição do alvo, que é o que o léxico e o índice comparam."""
+        if not self.incluir_descricao:
+            return self.alvo.rotulo.strip()
         descricao = str(self.alvo.obter_propriedade(CAMPO_DESCRICAO, ""))
         return f"{self.alvo.rotulo} {descricao}".strip()
 
@@ -117,6 +125,7 @@ class AprendizadoAplicavel:
     alcance: str
     casamento: int = 0
     inteiro: bool = True
+    peso: float = 0.0
 
 
 def montar_secao_de_aprendizados(pedido: PedidoDeMemoria) -> SecaoContexto:
@@ -124,7 +133,7 @@ def montar_secao_de_aprendizados(pedido: PedidoDeMemoria) -> SecaoContexto:
     vigentes = aprendizados_vigentes(pedido.view, pedido.instante)
     herdados = _por_heranca(pedido, vigentes)
     restantes = _excluir(vigentes, herdados)
-    lexicais = _por_lexico(pedido, restantes)
+    lexicais = _por_lexico(pedido, restantes, vigentes)
     semanticos = _por_indice(pedido, _excluir(restantes, lexicais))
     candidatos = (
         _grupo("Aprendizado herdado", herdados, pedido.view),
@@ -201,20 +210,79 @@ def _ancestrais_por_contencao(alvo: NoGrafo, view: GrafoView) -> frozenset[str]:
     return frozenset({alvo.id} | {no.id for no in ancestrais})
 
 
-def _por_lexico(pedido: PedidoDeMemoria, candidatos: Sequence[NoGrafo]) -> tuple[AprendizadoAplicavel, ...]:
-    """Aprendizados cujo texto casa com o do alvo: os mais casados primeiro, depois os mais recentes."""
+def _por_lexico(
+    pedido: PedidoDeMemoria,
+    candidatos: Sequence[NoGrafo],
+    vigentes: Sequence[NoGrafo] = (),
+) -> tuple[AprendizadoAplicavel, ...]:
+    """Aprendizados do mesmo Projeto com ao menos duas palavras em comum, ordenados por raridade."""
     palavras = pedido.palavras_do_alvo
-    if not palavras:
+    if len(palavras) < MINIMO_DE_PALAVRAS_CASADAS:
         return ()
-    pontuados = [(contar_palavras_casadas(no, palavras), no) for no in candidatos]
-    casados = sorted(
-        (par for par in pontuados if par[0] > 0),
-        key=lambda par: (-par[0], -par[1].ordem.seq_criacao, par[1].id),
-    )
+    mesmo_projeto = _filtrar_mesmo_projeto(pedido, candidatos)
+    if not mesmo_projeto:
+        return ()
+    frequencias = _frequencia_nos_vigentes(vigentes or candidatos, palavras)
+    casados = _pontuar_lexicais(mesmo_projeto, palavras, frequencias)
     return tuple(
-        AprendizadoAplicavel(no=no, mecanismo=MECANISMO_LEXICO, alcance=MECANISMO_LEXICO, casamento=casamento)
-        for casamento, no in casados[:LIMITE_DE_CASAMENTOS_LEXICAIS]
+        AprendizadoAplicavel(
+            no=no,
+            mecanismo=MECANISMO_LEXICO,
+            alcance=MECANISMO_LEXICO,
+            casamento=quantidade,
+            peso=float(peso),
+        )
+        for peso, quantidade, no in casados[:LIMITE_DE_CASAMENTOS_LEXICAIS]
     )
+
+
+def _filtrar_mesmo_projeto(pedido: PedidoDeMemoria, candidatos: Sequence[NoGrafo]) -> tuple[NoGrafo, ...]:
+    """Mantém só aprendizados cujo alcance pertence a um Projeto que também contém o alvo."""
+    rastreador = RastreadorProjetoAncestral()
+    projetos_alvo = frozenset(rastreador.rastrear_todos(pedido.alvo.id, pedido.view.estado))
+    if not projetos_alvo:
+        return ()
+    return tuple(
+        no
+        for no in candidatos
+        if _projetos_do_aprendizado(no, pedido.view, rastreador) & projetos_alvo
+    )
+
+
+def _projetos_do_aprendizado(
+    no: NoGrafo,
+    view: GrafoView,
+    rastreador: RastreadorProjetoAncestral,
+) -> frozenset[str]:
+    """Os Projetos que contêm, pela contenção, os nós para os quais o aprendizado vale."""
+    projetos: set[str] = set()
+    for alcance in alcances_de(no, view):
+        if alcance != ALCANCE_GLOBAL:
+            projetos.update(rastreador.rastrear_todos(alcance, view.estado))
+    return frozenset(projetos)
+
+
+def _frequencia_nos_vigentes(vigentes: Sequence[NoGrafo], palavras: frozenset[str]) -> Counter[str]:
+    """Em quantos aprendizados vigentes cada palavra do alvo aparece."""
+    contagem: Counter[str] = Counter()
+    for no in vigentes:
+        contagem.update(palavras_casadas(no, palavras))
+    return contagem
+
+
+def _pontuar_lexicais(
+    candidatos: Sequence[NoGrafo],
+    palavras: frozenset[str],
+    frequencias: Counter[str],
+) -> list[tuple[Fraction, int, NoGrafo]]:
+    """Filtra por ao menos duas palavras em comum e ordena pela soma do inverso da frequência."""
+    pontuados: list[tuple[Fraction, int, NoGrafo]] = []
+    for no in candidatos:
+        casadas = palavras_casadas(no, palavras)
+        if len(casadas) >= MINIMO_DE_PALAVRAS_CASADAS:
+            peso = sum((Fraction(1, frequencias[palavra] or 1) for palavra in casadas), Fraction(0))
+            pontuados.append((peso, len(casadas), no))
+    return sorted(pontuados, key=lambda item: (-item[0], -item[2].ordem.seq_criacao, item[2].id))
 
 
 def _por_indice(pedido: PedidoDeMemoria, candidatos: Sequence[NoGrafo]) -> tuple[AprendizadoAplicavel, ...]:

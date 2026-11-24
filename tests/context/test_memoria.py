@@ -164,14 +164,74 @@ def test_expirado_e_nao_promovido_nao_aparecem_edge_case() -> None:
     assert "apr-solto" not in conteudo
 
 
-def test_outro_projeto_recebe_o_global_e_o_casamento_lexical_nominal() -> None:
-    """Sem conhecer a palavra: o texto da tarefa casa com o aprendizado do outro projeto."""
+def test_outro_projeto_recebe_o_global_e_nao_casa_lexicalmente_entre_projetos_nominal() -> None:
+    """Decisao 17 (T4p1.1): duas palavras em comum nao atravessam projetos por casamento lexical."""
     conteudo = _vista(_montar_kernel(), "task-b")
 
     assert "[apr-global]" in conteudo
-    assert "[apr-setor]" in conteudo
+    assert "[apr-setor]" not in conteudo
     assert "[apr-proj]" not in conteudo
-    assert conteudo.index("[apr-global]") < conteudo.index("[apr-setor]")
+
+
+def test_mesmo_projeto_em_outro_setor_casa_com_duas_palavras_e_recusa_uma_so_nominal() -> None:
+    """T4p1.2: aprendizado promovido a outro Setor do mesmo Projeto exige ao menos duas palavras em comum."""
+    kernel = _montar_kernel()
+    _submeter(
+        kernel,
+        [
+            _no("setor-a2", TipoNo.SETOR, "Outro Setor"),
+            _aresta("proj-a", "setor-a2", TipoAresta.CONTEM),
+            *_aprendizado("apr-duas", "Estrategia de eviccao com cache dedicado"),
+            _aresta("apr-duas", "setor-a2", TipoAresta.VALE_PARA),
+            *_aprendizado("apr-uma", "Estrategia com cache simples"),
+            _aresta("apr-uma", "setor-a2", TipoAresta.VALE_PARA),
+        ],
+    )
+    _submeter(
+        kernel,
+        [
+            _no("sess-a2", TipoNo.SESSAO, "Sessao A2"),
+            _aresta("setor-a2", "sess-a2", TipoAresta.CONTEM),
+            _no("task-a2", TipoNo.TASK, "Ajustar cache sem eviccao", status="pendente"),
+            _aresta("sess-a2", "task-a2", TipoAresta.PRODUZ),
+        ],
+    )
+
+    conteudo_a = _vista(kernel, "task-a")
+    conteudo_uma = _vista(kernel, "task-a")
+
+    assert "[apr-duas]" in conteudo_a
+    assert "[apr-uma]" not in conteudo_uma
+
+
+def test_casamento_lexical_ordena_pela_raridade_das_palavras_entre_vigentes_nominal() -> None:
+    """Palavras raras entre os aprendizados vigentes vencem palavras comuns mais recentes."""
+    kernel = _montar_kernel()
+    _submeter(
+        kernel,
+        [
+            _no("setor-a2", TipoNo.SETOR, "Outro Setor"),
+            _aresta("proj-a", "setor-a2", TipoAresta.CONTEM),
+            _no("sess-a2", TipoNo.SESSAO, "Sessao A2"),
+            _aresta("setor-a2", "sess-a2", TipoAresta.CONTEM),
+            _no("task-a2", TipoNo.TASK, "Calibrar shard quorum eviccao cache", status="pendente"),
+            _aresta("sess-a2", "task-a2", TipoAresta.PRODUZ),
+            *_aprendizado("apr-raro", "Ajuste de shard com quorum fixo"),
+            _aresta("apr-raro", "setor-a", TipoAresta.VALE_PARA),
+            *_aprendizado("apr-comum-1", "Politica de eviccao de cache 1"),
+            _aresta("apr-comum-1", "proj-b", TipoAresta.VALE_PARA),
+            *_aprendizado("apr-comum-2", "Politica de eviccao de cache 2"),
+            _aresta("apr-comum-2", "proj-b", TipoAresta.VALE_PARA),
+            *_aprendizado("apr-comum", "Politica de eviccao do cache local"),
+            _aresta("apr-comum", "setor-a", TipoAresta.VALE_PARA),
+        ],
+    )
+    view = kernel.obter_view()
+
+    secao = montar_secao_de_aprendizados(PedidoDeMemoria(alvo=view.obter_no("task-a2"), view=view))
+    lexicais = next(grupo for grupo in secao.grupos if "lexical" in grupo.rotulo)
+
+    assert lexicais.ids == ("apr-raro", "apr-comum")
 
 
 def test_sem_palavra_em_comum_so_o_global_chega_edge_case() -> None:

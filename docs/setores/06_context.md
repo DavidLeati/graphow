@@ -10,11 +10,11 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-22 módulos · 2821 linhas · 31 classes
+22 módulos · 2889 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 247 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
+| [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 315 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
 | [`context/corte.py`](#contextcorte) | 106 | Escada de degradação da vista sob pressão de orçamento, em uma tabela só. |
 | [`context/escopo_do_goal.py`](#contextescopodogoal) | 128 | A seção de escopo da vista: o placar do Goal, em versão curta na Task e na Sessão. |
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
@@ -48,6 +48,7 @@ A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por her
 | `PROFUNDIDADE_DA_HERANCA` | `int` | `8` |
 | `LIMITE_DE_CASAMENTOS_LEXICAIS` | `int` | `5` |
 | `LIMITE_DE_LINHAS_INTEIRAS_POR_HERANCA` | `int` | `5` |
+| `MINIMO_DE_PALAVRAS_CASADAS` | `int` | `2` |
 | `SUFIXO_DE_LINHAS_CURTAS` | `str` | `'linhas curtas: expandir_no traz como aplicar e origem'` |
 | `MECANISMO_HERANCA` | `str` | `'heranca'` |
 | `MECANISMO_LEXICO` | `str` | `'lexico'` |
@@ -57,7 +58,7 @@ A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por her
 
 *DTO imutável* — Um aprendizado que alcançou o alvo: por qual mecanismo, quanto casa com ele e em que forma vai.
 
-**Campos:** `no: NoGrafo`, `mecanismo: str`, `alcance: str`, `casamento: int`, `inteiro: bool`
+**Campos:** `no: NoGrafo`, `mecanismo: str`, `alcance: str`, `casamento: int`, `inteiro: bool`, `peso: float`
 
 ### `IndiceSemantico` (ABC)
 
@@ -77,10 +78,10 @@ A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por her
 
 *DTO imutável* — O que a seção precisa: o alvo, a projeção, o índice e o instante de referência.
 
-**Campos:** `alvo: NoGrafo`, `view: GrafoView`, `indice: IndiceSemantico`, `agora: str`
+**Campos:** `alvo: NoGrafo`, `view: GrafoView`, `indice: IndiceSemantico`, `agora: str`, `incluir_descricao: bool`
 
 - `instante() -> str` `[property]` — Instante ISO contra o qual `valido_ate` é comparado; o relógio, se não vier.
-- `texto_do_alvo() -> str` `[property]` — Título e descrição do alvo, que é o que o léxico e o índice comparam.
+- `texto_do_alvo() -> str` `[property]` — Título e, quando pedido, descrição do alvo, que é o que o léxico e o índice comparam.
 - `palavras_do_alvo() -> frozenset[str]` `[property]` — As palavras que dizem do que o alvo trata: decidem o casamento e a linha inteira.
 
 ### Funções do módulo

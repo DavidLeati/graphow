@@ -172,10 +172,15 @@ def palavras_significativas(texto: str) -> frozenset[str]:
     )
 
 
+def palavras_casadas(no: NoGrafo, palavras: frozenset[str]) -> frozenset[str]:
+    """As palavras informadas que aparecem inteiras no rótulo ou nas propriedades do nó."""
+    texto = f"{no.rotulo.lower()} {_texto_das_propriedades(no)}"
+    return palavras & _palavras(texto)
+
+
 def contar_palavras_casadas(no: NoGrafo, palavras: frozenset[str]) -> int:
     """Quantas das palavras aparecem inteiras no rótulo ou nas propriedades do nó."""
-    texto = f"{no.rotulo.lower()} {_texto_das_propriedades(no)}"
-    return len(palavras & _palavras(texto))
+    return len(palavras_casadas(no, palavras))
 
 
 def _faixa_de_status(no: NoGrafo) -> int:

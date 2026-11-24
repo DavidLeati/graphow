@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-22 módulos · 3630 linhas · 39 classes
+22 módulos · 3635 linhas · 39 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -30,7 +30,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/placar_escopo.py`](#projectionplacarescopo) | 318 | O placar de escopo de um Goal: o plano, o desvio desde a referência e os gatilhos K e M. |
 | [`projection/projecao_sincronizada.py`](#projectionprojecaosincronizada) | 108 | Projeção que reconsulta o log antes de responder, em vez de confiar num cache eterno. |
 | [`projection/propostas.py`](#projectionpropostas) | 127 | As propostas fora do Goal que o agente deixou para o humano decidir. |
-| [`projection/ranking_busca.py`](#projectionrankingbusca) | 186 | Ordenação e corte dos resultados de busca textual no grafo. |
+| [`projection/ranking_busca.py`](#projectionrankingbusca) | 191 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
 | [`projection/revisao.py`](#projectionrevisao) | 146 | A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles. |
 | [`projection/rollup.py`](#projectionrollup) | 221 | Resumo agregado de cada subárvore de contenção, calculado uma vez por commit. |
@@ -547,6 +547,7 @@ Ordenação e corte dos resultados de busca textual no grafo.
 
 - `ranquear(nos: Sequence[NoGrafo], criterio: CriterioBusca) -> ResultadoDaBusca` — Ordena os nós por relevância ao termo e corta no limite pedido.
 - `palavras_significativas(texto: str) -> frozenset[str]` — Palavras do texto que dizem de que ele trata: sem as curtas, as vazias e os números.
+- `palavras_casadas(no: NoGrafo, palavras: frozenset[str]) -> frozenset[str]` — As palavras informadas que aparecem inteiras no rótulo ou nas propriedades do nó.
 - `contar_palavras_casadas(no: NoGrafo, palavras: frozenset[str]) -> int` — Quantas das palavras aparecem inteiras no rótulo ou nas propriedades do nó.
 
 ## `projection/reducer.py`

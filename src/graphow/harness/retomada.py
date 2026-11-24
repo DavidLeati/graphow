@@ -84,7 +84,7 @@ def _linha_de_onde(setor: NoGrafo, pedido: PedidoDeRetomada) -> str:
 
 def _linhas_de_aprendizados(setor: NoGrafo, view: GrafoView) -> tuple[str, ...]:
     """Os promovidos que alcançam o Setor e os nascidos nele ainda sem promoção, os mais novos primeiro."""
-    secao = montar_secao_de_aprendizados(PedidoDeMemoria(alvo=setor, view=view))
+    secao = montar_secao_de_aprendizados(PedidoDeMemoria(alvo=setor, view=view, incluir_descricao=False))
     locais = _aprendizados_locais(setor, view, excluidos=frozenset(secao.ids_incluidos))
     linhas = [*secao.linhas, *(formatar_aprendizado(no, view) for no in locais)]
     if not linhas:

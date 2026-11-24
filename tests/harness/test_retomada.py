@@ -3,6 +3,7 @@
 from graphow.context.fechamento import ACAO_DE_CONDENSACAO
 from graphow.context.protocolo import TITULO_DO_PROTOCOLO
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
+from graphow.harness.ambiente_padrao import DESCRICAO_DO_SETOR_DE_MEMORIA
 from graphow.harness.retomada import (
     LIMITE_DE_APRENDIZADOS,
     SEM_APRENDIZADOS,
@@ -273,3 +274,64 @@ def test_protocolo_da_retomada_le_a_governanca_do_projeto_da_sessao_nominal() ->
     assert "Governanca arbitragem_maxima" in texto
     assert "Promover aprendizado e encerrar a sessao sao gestos humanos" not in texto
     assert "Seguem humanos: promocao global de aprendizado" in texto
+
+
+def test_repositorio_sem_aprendizado_nao_recebe_o_de_outro_projeto_que_cita_harness_nominal() -> None:
+    """T4p1.4: descricao fixa do Setor Memoria nao puxa aprendizado de outro Projeto que cita 'harness'."""
+    kernel = montar_kernel_em_memoria()
+    _submeter(
+        kernel,
+        [
+            _no("proj-1", TipoNo.PROJETO, "meu-repo"),
+            _no("setor-1", TipoNo.SETOR, "Memoria", descricao=DESCRICAO_DO_SETOR_DE_MEMORIA),
+            _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
+            _no("sess-nova", TipoNo.SESSAO, "Sessao nova"),
+            _aresta("setor-1", "sess-nova", TipoAresta.CONTEM),
+            _no("proj-2", TipoNo.PROJETO, "outro-repo"),
+            _no("setor-2", TipoNo.SETOR, "Memoria", descricao=DESCRICAO_DO_SETOR_DE_MEMORIA),
+            _aresta("proj-2", "setor-2", TipoAresta.CONTEM),
+            _no("sess-2", TipoNo.SESSAO, "Sessao 2", status="concluida"),
+            _aresta("setor-2", "sess-2", TipoAresta.CONTEM),
+            _no("evi-2", TipoNo.EVIDENCE, "Medicao"),
+            _aresta("sess-2", "evi-2", TipoAresta.PRODUZ),
+            _no("apr-harness", TipoNo.APRENDIZADO, "O harness de validacao mede o modelo"),
+            _aresta("sess-2", "apr-harness", TipoAresta.PRODUZ),
+            _aresta("apr-harness", "evi-2", TipoAresta.DERIVA_DE),
+            _aresta("apr-harness", "setor-2", TipoAresta.VALE_PARA),
+        ],
+    )
+
+    vista = _vista(kernel)
+
+    assert SEM_APRENDIZADOS in vista
+    assert "apr-harness" not in "\n".join(vista)
+
+
+def test_retomada_compara_so_o_rotulo_sem_a_descricao_fixa_do_setor_nominal() -> None:
+    """Mesmo dentro do mesmo Projeto, a vista de retomada compara apenas o rotulo do Setor."""
+    kernel = montar_kernel_em_memoria()
+    _submeter(
+        kernel,
+        [
+            _no("proj-1", TipoNo.PROJETO, "meu-repo"),
+            _no("setor-1", TipoNo.SETOR, "Memoria", descricao=DESCRICAO_DO_SETOR_DE_MEMORIA),
+            _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
+            _no("sess-nova", TipoNo.SESSAO, "Sessao nova"),
+            _aresta("setor-1", "sess-nova", TipoAresta.CONTEM),
+            _no("setor-outro", TipoNo.SETOR, "Outro"),
+            _aresta("proj-1", "setor-outro", TipoAresta.CONTEM),
+            _no("sess-outro", TipoNo.SESSAO, "Sessao outro", status="concluida"),
+            _aresta("setor-outro", "sess-outro", TipoAresta.CONTEM),
+            _no("evi-1", TipoNo.EVIDENCE, "Medicao"),
+            _aresta("sess-outro", "evi-1", TipoAresta.PRODUZ),
+            _no("apr-desc", TipoNo.APRENDIZADO, "O harness cria o ambiente padrao"),
+            _aresta("sess-outro", "apr-desc", TipoAresta.PRODUZ),
+            _aresta("apr-desc", "evi-1", TipoAresta.DERIVA_DE),
+            _aresta("apr-desc", "setor-outro", TipoAresta.VALE_PARA),
+        ],
+    )
+
+    vista = _vista(kernel)
+
+    assert SEM_APRENDIZADOS in vista
+    assert "apr-desc" not in "\n".join(vista)
