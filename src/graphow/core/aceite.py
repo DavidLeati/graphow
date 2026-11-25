@@ -74,6 +74,11 @@ TIPO_DECISAO: str = "decisao"
 TIPO_RESTRICAO: str = "restricao"
 TIPOS_DA_DECISION: tuple[str, ...] = (TIPO_DECISAO, TIPO_RESTRICAO)
 
+# O Goal que o `definir_goal` grava: o fora do escopo (lista de textos) e o que ficou em aberto (texto)
+# são propriedades dele, lidas pela spec do Goal ao lado da Constraint `fronteira` do gerente antigo.
+CAMPO_FORA_DO_ESCOPO: str = "fora_do_escopo"
+CAMPO_EM_ABERTO: str = "em_aberto"
+
 # O Achado: a gravidade que o código decide, e o estado. O bloqueante nasce
 # aberto, fica corrigido quando a fatia de correção entrega e resolvido quando
 # uma conferência o dá por corrigido e a verificação do marco sai limpa (o que

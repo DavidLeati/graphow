@@ -144,37 +144,15 @@ def test_fila_do_goal_traz_o_que_decide_o_despacho_nominal() -> None:
     assert por_id["t2"]["arquivos_alvo"] == ["b.py"]
 
 
-def test_planejador_le_a_tarefa_como_o_executor_frio_nominal() -> None:
-    """A política do planejador não monta a seção de decisões; a perspectiva do executor monta."""
+def test_ler_vista_le_pela_politica_da_sessao_e_recusa_a_perspectiva_nominal() -> None:
+    """T4g1: a política do planejador não monta a seção de decisões, e a `perspectiva` de agente saiu do `ler_vista`: o campo volta recusado."""
     _, planejador = _montar()
     _criar(planejador, "t1", decisoes=["dec"])
 
     propria = planejador.executar_ferramenta("ler_vista", {"id_alvo": "t1"})
-    fria = planejador.executar_ferramenta("ler_vista", {"id_alvo": "t1", "perspectiva": "executor"})
+    recusada = planejador.executar_ferramenta("ler_vista", {"id_alvo": "t1", "perspectiva": "executor"})
 
     assert propria["perspectiva"] == "planejador"
     assert "Decisoes Que Governam Esta Tarefa" not in propria["conteudo"]
-    assert fria["perspectiva"] == "executor"
-    assert "## Decisoes Que Governam Esta Tarefa\n- [dec]" in fria["conteudo"]
-
-
-def test_perspectiva_fora_dos_papeis_de_agente_e_recusada_edge_case() -> None:
-    """Caso de borda: ler como 'sistema' ou 'humano' não é perspectiva de agente."""
-    _, planejador = _montar()
-    _criar(planejador, "t1")
-
-    recibo = planejador.executar_ferramenta("ler_vista", {"id_alvo": "t1", "perspectiva": "sistema"})
-
-    assert recibo["sucesso"] is False
-    assert "perspectiva" in recibo["erro"]
-
-
-def test_perspectiva_do_revisor_por_task_saiu_edge_case() -> None:
-    """Caso de borda: a revisão por Task deixou de ser o padrão, e a vista do revisor saiu com ela."""
-    _, planejador = _montar()
-    _criar(planejador, "t1")
-
-    recibo = planejador.executar_ferramenta("ler_vista", {"id_alvo": "t1", "perspectiva": "revisor"})
-
-    assert recibo["sucesso"] is False
-    assert "use executor, planejador" in recibo["erro"]
+    assert recusada["sucesso"] is False
+    assert "campo nao previsto 'perspectiva'" in recusada["erro"]

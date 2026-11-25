@@ -10,11 +10,11 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 
 ## Inventário
 
-14 módulos · 1540 linhas · 38 classes
+14 módulos · 1545 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`core/aceite.py`](#coreaceite) | 127 | O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escrevem do Critério, do Achado e da verificação. |
+| [`core/aceite.py`](#coreaceite) | 132 | O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escrevem do Critério, do Achado e da verificação. |
 | [`core/composicao_governanca.py`](#corecomposicaogovernanca) | 61 | Composição da política de um nó contido por mais de um Projeto: em cada gesto, a mais restritiva. |
 | [`core/escopo.py`](#coreescopo) | 11 | Convenções do escopo governado que ainda têm leitor: o tipo do Constraint. |
 | [`core/events.py`](#coreevents) | 93 | Definições de eventos de log transacionais append-only do Graphow. |
@@ -74,6 +74,8 @@ O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escre
 | `TIPO_DECISAO` | `str` | `'decisao'` |
 | `TIPO_RESTRICAO` | `str` | `'restricao'` |
 | `TIPOS_DA_DECISION` | `tuple[str, ...]` | `(TIPO_DECISAO, TIPO_RESTRICAO)` |
+| `CAMPO_FORA_DO_ESCOPO` | `str` | `'fora_do_escopo'` |
+| `CAMPO_EM_ABERTO` | `str` | `'em_aberto'` |
 | `CAMPO_GRAVIDADE` | `str` | `'gravidade'` |
 | `GRAVIDADE_BLOQUEANTE` | `str` | `'bloqueante'` |
 | `GRAVIDADE_ACOMPANHAMENTO` | `str` | `'acompanhamento'` |

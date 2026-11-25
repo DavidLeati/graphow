@@ -25,7 +25,7 @@ class PedidoSubmissaoMCP:
     operacoes: tuple[ItemPatch, ...]
     justificativa: str
     ramo_id: str = RAMO_PADRAO
-    identificadores_criados: dict[str, str] = field(default_factory=dict)
+    identificadores_criados: dict[str, Any] = field(default_factory=dict)
 
 
 class SubmissorPatchMCP:

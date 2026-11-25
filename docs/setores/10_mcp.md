@@ -10,26 +10,32 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-17 módulos · 2575 linhas · 26 classes
+23 módulos · 3036 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
+| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 137 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
+| [`mcp/descricao_da_questao.py`](#mcpdescricaodaquestao) | 51 | A dúvida (Question) como a ferramenta MCP a devolve. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
-| [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 153 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
+| [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 170 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano. |
+| [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
-| [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 145 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
+| [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
 | [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 239 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
 | [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
 | [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 238 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
-| [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 235 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
+| [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 122 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
+| [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
 | [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 132 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões. |
-| [`mcp/server.py`](#mcpserver) | 143 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
+| [`mcp/server.py`](#mcpserver) | 161 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 104 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
-| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 317 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
+| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 271 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
+| [`mcp/validacao_dos_argumentos.py`](#mcpvalidacaodosargumentos) | 23 | Os argumentos de uma chamada, conferidos contra o `inputSchema` da ferramenta antes do manipulador. |
 
 ## `mcp/construcao_operacoes.py`
 
@@ -55,6 +61,30 @@ Construtores de operações JSON Patch reutilizados pelas ferramentas MCP.
 - `montar_operacao_remover_no(id_no: str) -> ItemPatch` — Monta a operação RFC 6902 de remoção de um nó.
 - `montar_operacao_remover_aresta(id_aresta: str) -> ItemPatch` — Monta a operação RFC 6902 de remoção de uma aresta.
 - `montar_operacao_definir_propriedade(id_no: str, chave: str, valor: object) -> ItemPatch` — Monta a operação RFC 6902 que define uma propriedade de um nó existente.
+
+## `mcp/definicoes_do_gerente_e_do_humano.py`
+
+As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `STATUS_DA_QUESTAO` | `tuple[str, ...]` | `('aberta', 'respondida', 'descartada')` |
+| `DEFINICOES_DO_GERENTE_E_DO_HUMANO` | `list[Definicao]` | `[_ferramenta('ler_vista', "Le o contexto de um no (Projeto, Goal, Task,…` |
+| `NOMES_DAS_OITO` | `frozenset[str]` | `frozenset((definicao['name'] for definicao in DEFINICOES_DO_GERENTE_E_D…` |
+
+## `mcp/descricao_da_questao.py`
+
+A dúvida (Question) como a ferramenta MCP a devolve.
+
+### `DescricaoQuestao`
+
+*DTO imutável* — Instantâneo de uma dúvida aberta pelo agente e do que houve com ela.
+
+**Campos:** `id: str`, `titulo: str`, `pergunta: str`, `status: str`, `resposta: str`, `respondida_por: str`
+
+- `de_no(no: NoGrafo) -> 'DescricaoQuestao'` — Projeta o nó Question na forma que a ferramenta devolve.
+- `em_dicionario() -> dict[str, str]` — Forma serializável para a resposta MCP.
+- `foi_encerrada() -> bool` `[property]` — Uma dúvida deixa de bloquear quando sai do status 'aberta'.
 
 ## `mcp/espera.py`
 
@@ -96,6 +126,24 @@ Relógio e política de espera do long-poll MCP, isolados para permitir teste.
 - `aguardar(segundos: float) -> None` — Avança o relógio sem suspender o processo.
 - `esperas_registradas() -> tuple[float, ...]` `[property]` — Intervalos pelos quais o código pediu para esperar.
 
+## `mcp/ferramentas_do_gerente.py`
+
+Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPOS_DO_CRITERIO_EDITAVEIS` | `tuple[str, ...]` | `(a.CAMPO_TEXTO, a.CAMPO_VERIFICACAO)` |
+
+### `FerramentasDoGerente`
+
+*serviço* — O que o gerente grava e lê do grafo: Goal, decisões, dúvidas e o portão do plano.
+
+- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas do gerente aos seus executores.
+- `definir_goal(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria ou atualiza o Goal e o que pende dele, num lote só.
+- `registrar_decisao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava uma Decision (ou restrição) num Goal que já existe; `substitui` aponta a que ela troca.
+- `aprovar_plano(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Aprova o plano e os testes de aceite do Goal, pelo mesmo caminho do `graphow orquestrar --aprovar-plano`.
+- `questoes(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As dúvidas do Goal ou do repositório; com `aguardar_segundos`, espera uma aberta ou o prazo.
+
 ## `mcp/ferramentas_escalacao.py`
 
 Ferramentas MCP do caminho de volta: da resposta humana até o agente.
@@ -103,16 +151,6 @@ Ferramentas MCP do caminho de volta: da resposta humana até o agente.
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `CAMPO_AUTOR_DA_QUESTAO` | `str` | `'aberta_por'` |
-
-### `DescricaoQuestao`
-
-*DTO imutável* — Instantâneo de uma dúvida aberta pelo agente e do que houve com ela.
-
-**Campos:** `id: str`, `titulo: str`, `pergunta: str`, `status: str`, `resposta: str`, `respondida_por: str`
-
-- `de_no(no: NoGrafo) -> 'DescricaoQuestao'` — Projeta o nó Question na forma que a ferramenta devolve.
-- `em_dicionario() -> dict[str, str]` — Forma serializável para a resposta MCP.
-- `foi_encerrada() -> bool` `[property]` — Uma dúvida deixa de bloquear quando sai do status 'aberta'.
 
 ### `FerramentasEscalacao`
 
@@ -142,7 +180,6 @@ Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais.
 | :--- | :--- | :--- |
 | `ORCAMENTO_TOKENS_PADRAO` | `int` | `1500` |
 | `ESCOPO_ATIVO` | `str` | `'ativo'` |
-| `PERSPECTIVAS_DE_VISTA` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.PLANEJADOR, PapelAutor.EXECUTOR})` |
 
 ### `FerramentasLeitura`
 
@@ -150,7 +187,7 @@ Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais.
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de leitura aos seus executores.
 - `proximas_tarefas(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Devolve as tarefas executáveis da sessão, em ordem estável de atendimento.
-- `ler_vista(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Materializa o subgrafo focal pela política do papel da sessão, ou da perspectiva pedida.
+- `ler_vista(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Materializa o subgrafo focal pela política do papel da sessão.
 - `expandir_no(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Devolve a ficha completa de um nó específico e suas arestas incidentes.
 - `buscar(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Pesquisa textual ranqueada, cortada no limite e sempre com o total.
 
@@ -241,6 +278,32 @@ Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres.
 - `resumir_em_titulo(texto: str) -> str` — Reduz o corpo da pergunta ao título curto que o card exibe.
 - `titulo_da_questao(argumentos: Mapping[str, Any]) -> str` — Título informado pelo agente, ou o começo do corpo quando ele omite.
 
+## `mcp/goal_do_gerente.py`
+
+O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `PREFIXO_DO_GOAL` | `str` | `'goal'` |
+| `CODIGO_DE_CRITERIO` | `re.Pattern[str]` | `re.compile('C[1-9]\\d*')` |
+| `CAMPO_ROTULO` | `str` | `'rotulo'` |
+
+### `ArgumentoRecusado` (GraphowError)
+
+*serviço* — O argumento tem o tipo certo, mas não dá para gravar: o contexto diz o campo.
+
+### Funções do módulo
+
+- `id_livre(view: GrafoView, prefixo: str, usados: Sequence[str]) -> str` — O primeiro `<prefixo>-<n>` que nenhum nó usa e que o lote ainda não tomou.
+- `id_do_goal_novo(view: GrafoView, titulo: str) -> str` — `goal-<slug do titulo>`, ou o primeiro `-2`, `-3`... livre.
+- `goal_existente(view: GrafoView, id_goal: str) -> NoGrafo` — O Goal; qualquer outro id volta recusado com o campo.
+- `propriedades_do_goal(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As propriedades do Goal que a chamada traz: descrição, fora do escopo e em aberto; o omitido fica de fora.
+- `codigos_dos_criterios(criterios: Sequence[Mapping[str, Any]]) -> list[str]` — O código de cada critério, em maiúscula; o que não é `C<n>` ou se repete é recusado com o campo.
+- `operacoes_de_criterios(view: GrafoView, id_goal: str, criterios: Sequence[Mapping[str, Any]]) -> tuple[list[ItemPatch], list[str]]` — Os Criterio novos do Goal, com o `contem` e o `escopa`, e os ids deles.
+- `operacoes_de_decisao(view: GrafoView, id_goal: str, decisao: Mapping[str, Any]) -> tuple[list[ItemPatch], str]` — A Decision do Goal (decisão ou restrição), com o motivo, e o id dela; `substitui` aponta a que ela troca.
+- `criterios_do_goal(view: GrafoView, id_goal: str) -> dict[str, NoGrafo]` — Os Criterio que o Goal contém, pelo código.
+- `operacoes_de_atualizacao(id_goal: str, argumentos: Mapping[str, Any]) -> list[ItemPatch]` — O título e as propriedades do Goal que a chamada traz, replace a replace.
+
 ## `mcp/identidade_sessao.py`
 
 Identidade imutável de uma sessão MCP e política de autorização por ferramenta.
@@ -248,7 +311,7 @@ Identidade imutável de uma sessão MCP e política de autorização por ferrame
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `PAPEIS_VALIDOS_EM_SESSAO` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO, PapelAutor.PLANEJADOR, PapelAutor.EXECUTO…` |
-| `FERRAMENTAS_EXCLUSIVAS_DO_HUMANO` | `frozenset[str]` | `frozenset({'configurar_governanca', 'configurar_autonomia_projeto'})` |
+| `FERRAMENTAS_EXCLUSIVAS_DO_HUMANO` | `frozenset[str]` | `frozenset({'configurar_governanca', 'configurar_autonomia_projeto', 'de…` |
 | `GESTO_POR_FERRAMENTA` | `Mapping[str, Gesto]` | `MappingProxyType({'responder_questao': Gesto.RESPONDER_QUESTAO, 'promov…` |
 | `RAMO_PADRAO_DA_POLITICA` | `str` | `'main'` |
 | `CAMPO_ID_DO_ALVO_POR_FERRAMENTA` | `Mapping[str, str]` | `MappingProxyType({'responder_questao': 'id_questao', 'promover_aprendiz…` |
@@ -300,6 +363,16 @@ O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arqui
 - `arestas_de_orientacao(id_task: str, argumentos: Mapping[str, Any]) -> tuple[EspecificacaoAresta, ...]` — Uma aresta `orienta` de cada Decision declarada para a Task nova.
 - `aresta_de_espera_da_correcao(id_task: str, argumentos: Mapping[str, Any]) -> tuple[EspecificacaoAresta, ...]` — A tarefa corrigida passa a depender da correção.
 
+## `mcp/questoes_do_goal.py`
+
+As dúvidas de um Goal ou de um repositório, lidas do grafo.
+
+### Funções do módulo
+
+- `goals_do_pedido(view: GrafoView, argumentos: Mapping[str, Any]) -> list[str]` — O Goal pedido, ou os Goals do Projeto do repositório; sem um nem outro, o pedido é recusado.
+- `questoes_dos_goals(view: GrafoView, ids_goal: list[str]) -> list[dict[str, str]]` — As Questions de cada Goal, na ordem em que nasceram, com o Goal e a fatia que cada uma bloqueia.
+- `ha_questao_aberta(questoes: list[dict[str, str]]) -> bool` — Alguma das dúvidas segue aberta.
+
 ## `mcp/server.py`
 
 Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
@@ -307,6 +380,7 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `CAMPO_PAPEL_RECUSADO` | `str` | `'papel'` |
+| `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in DEFINICOE…` |
 
 ### `GraphowMCPServer`
 
@@ -396,7 +470,7 @@ Submissão de patches originados em ferramentas MCP sob a identidade da sessão.
 
 *DTO imutável* — Descrição imutável de um lote de operações a submeter ao kernel.
 
-**Campos:** `operacoes: tuple[ItemPatch, ...]`, `justificativa: str`, `ramo_id: str`, `identificadores_criados: dict[str, str]`
+**Campos:** `operacoes: tuple[ItemPatch, ...]`, `justificativa: str`, `ramo_id: str`, `identificadores_criados: dict[str, Any]`
 
 ### `SubmissorPatchMCP`
 
@@ -415,5 +489,17 @@ Definições formais de schemas para ferramentas MCP expostas a agentes LLM.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `DEFINICOES_FERRAMENTAS_MCP` | `list[dict[str, Any]]` | `[{'name': 'ler_vista', 'description': "Materializa uma vista de context…` |
+| `DEFINICOES_FERRAMENTAS_MCP` | `list[dict[str, Any]]` | `[*DEFINICOES_DO_GERENTE_E_DO_HUMANO, {'name': 'propor_patch', 'descript…` |
+
+## `mcp/validacao_dos_argumentos.py`
+
+Os argumentos de uma chamada, conferidos contra o `inputSchema` da ferramenta antes do manipulador.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `RAIZ_DOS_ARGUMENTOS` | `str` | `'argumentos'` |
+
+### Funções do módulo
+
+- `recusa_dos_argumentos(nome_ferramenta: str, argumentos: Mapping[str, Any], esquema: Mapping[str, Any]) -> str` — O que está errado nos argumentos, campo a campo; vazio quando eles conferem.
 

@@ -64,7 +64,8 @@ def _problemas_do_objeto(valor: dict[str, Any], esquema: Mapping[str, Any], cami
     propriedades: Mapping[str, Any] = esquema.get("properties", {})
     problemas = [f"{caminho}: falta '{chave}'" for chave in esquema.get("required", ()) if chave not in valor]
     if esquema.get("additionalProperties") is False:
-        problemas.extend(f"{caminho}: campo nao previsto '{chave}'" for chave in valor if chave not in propriedades)
+        aceitos = ", ".join(propriedades)
+        problemas.extend(f"{caminho}: campo nao previsto '{chave}' (aceitos: {aceitos})" for chave in valor if chave not in propriedades)
     for chave, subesquema in propriedades.items():
         if chave in valor:
             problemas.extend(validar_contra_esquema(valor[chave], subesquema, f"{caminho}.{chave}"))

@@ -46,6 +46,10 @@ FERRAMENTAS_EXCLUSIVAS_DO_HUMANO: frozenset[str] = frozenset(
     {
         "configurar_governanca",
         "configurar_autonomia_projeto",
+        # O gerente grava como o humano, e o portão do plano é do humano: o servidor abre só com esse papel.
+        "definir_goal",
+        "registrar_decisao",
+        "aprovar_plano",
     }
 )
 

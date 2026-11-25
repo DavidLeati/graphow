@@ -110,22 +110,24 @@ def test_mcp_listar_ferramentas_nominal() -> None:
         "encerrar_sessao",
         "registrar_aprendizado",
         "promover_aprendizado",
+        "definir_goal",
+        "registrar_decisao",
+        "questoes",
+        "aprovar_plano",
     }
     assert esperadas.issubset(nomes)
     assert esperadas == nomes
-    assert len(esperadas) == 23
+    assert len(esperadas) == 27
 
 
 def test_mcp_ferramentas_de_escopo_governado_sao_desconhecidas_edge_case() -> None:
-    """T4e2.3: aprovar_plano e responder_desvio nao existem na listagem nem na execucao."""
+    """T4e2.3: responder_desvio nao existe na listagem nem na execucao. (O aprovar_plano voltou na T4g1, como o portao do plano do orquestrador.)"""
     servidor, _ = _configurar_servidor_com_dados("humano")
     nomes = {ferramenta["name"] for ferramenta in servidor.listar_ferramentas()}
-    assert "aprovar_plano" not in nomes
     assert "responder_desvio" not in nomes
-    for nome in ("aprovar_plano", "responder_desvio"):
-        resposta = servidor.executar_ferramenta(nome, {"id_goal": "g1", "resposta": "ok"})
-        assert resposta["sucesso"] is False
-        assert "Ferramenta desconhecida" in resposta["erro"]
+    resposta = servidor.executar_ferramenta("responder_desvio", {"id_goal": "g1", "resposta": "ok"})
+    assert resposta["sucesso"] is False
+    assert "Ferramenta desconhecida" in resposta["erro"]
 
 
 def test_mcp_schemas_nao_expoem_campo_papel_nominal() -> None:
@@ -261,7 +263,7 @@ def test_mcp_ferramenta_desconhecida_e_erro_tratado_edge_case() -> None:
 def test_mcp_argumento_obrigatorio_ausente_edge_case() -> None:
     """Caso de borda: argumento obrigatório ausente vira erro nomeado, não exceção crua."""
     servidor, _ = _configurar_servidor_com_dados("executor")
-    resultado = servidor.executar_ferramenta("expandir_no", {})
+    resultado = servidor.executar_ferramenta("concluir_tarefa", {})
     assert resultado["sucesso"] is False
     assert "Argumento obrigatorio ausente" in resultado["erro"]
 

@@ -59,11 +59,11 @@ def montar_spec_do_goal(view: GrafoView, id_goal: str) -> SpecDoGoal:
         str(goal.obter_propriedade("descricao") or ""),
         _secao("Criterios de aceite (definidos pelo humano: mantenha o id e o texto)",
                [f"- {codigo} ({no.id}, {_verificacao(no)}): {_texto(no)}" for codigo, no in com_c]),
-        _secao("Fora do escopo", _itens_da_fronteira(restricoes)),
+        _secao("Fora do escopo", [*_itens_da_fronteira(restricoes), *_itens_do_goal(goal)]),
         _secao("Restricoes", [*(f"- {no.rotulo}" for no in restricoes if no.tipo == TipoNo.CONSTRAINT and not _tipo_da_restricao(no)),
                               *(f"- {_texto(no)}" for no in restricoes_decididas)]),
         _secao("Decisoes do humano (mantenha o id)", [_linha_da_decisao(view, codigo, no) for codigo, no in com_d]),
-        _secao("Em aberto", [str(goal.obter_propriedade("em_aberto") or "")]),
+        _secao("Em aberto", [str(goal.obter_propriedade(a.CAMPO_EM_ABERTO) or "")]),
     ]
     texto = "\n\n".join(parte for parte in partes if parte.strip()) + "\n"
     fixados = IdsFixados(criterios=tuple(codigo for codigo, _ in com_c), decisoes=tuple(codigo for codigo, _ in com_d))
@@ -134,6 +134,12 @@ def _itens_da_fronteira(restricoes: Iterable[NoGrafo]) -> list[str]:
         itens = no.obter_propriedade("itens") if _tipo_da_restricao(no) == CONSTRAINT_FRONTEIRA else None
         linhas.extend(f"- {item}" for item in itens or [] if isinstance(itens, list))
     return linhas
+
+
+def _itens_do_goal(goal: NoGrafo) -> list[str]:
+    """O fora do escopo que o `definir_goal` guarda no próprio Goal (a propriedade `fora_do_escopo`), um item por linha."""
+    itens = goal.obter_propriedade(a.CAMPO_FORA_DO_ESCOPO)
+    return [f"- {item}" for item in itens] if isinstance(itens, list) else []
 
 
 def _linha_da_decisao(view: GrafoView, codigo: str, no: NoGrafo) -> str:

@@ -83,6 +83,13 @@ def juntar_observacoes(*partes: str) -> str:
     return "; ".join(parte for parte in partes if parte)
 
 
+def operacoes_do_projeto(view: GrafoView, projeto: ProjetoDoRepositorio) -> list[ItemPatch]:
+    """O que o lote do primeiro Goal escreve do Projeto: criá-lo com a raiz, ou gravar a raiz no ambiente do hook que ainda não a diz."""
+    if not view.contem_no(projeto.id):
+        return [no(projeto.id, TipoNo.PROJETO, projeto.rotulo, propriedades={CAMPO_REPOSITORIO: projeto.repositorio})]
+    return [propriedade(projeto.id, CAMPO_REPOSITORIO, projeto.repositorio)] if projeto.gravar_repositorio else []
+
+
 @dataclass(frozen=True)
 class GoalNovo:
     """O Goal que nasce de uma spec: onde ele mora no grafo e o que ele guarda."""
@@ -138,11 +145,7 @@ class LivroRazaoDoGoal:
         a primeira escrita no repositório o adota. Nenhuma Sessao nem Setor.
         """
         projeto = novo.projeto_a_gravar()
-        operacoes: list[ItemPatch] = []
-        if not self.view().contem_no(projeto.id):
-            operacoes.append(no(projeto.id, TipoNo.PROJETO, projeto.rotulo, propriedades={CAMPO_REPOSITORIO: projeto.repositorio}))
-        elif projeto.gravar_repositorio:
-            operacoes.append(propriedade(projeto.id, CAMPO_REPOSITORIO, projeto.repositorio))
+        operacoes = operacoes_do_projeto(self.view(), projeto)
         propriedades = {
             m.CAMPO_STATUS: m.STATUS_PENDENTE,
             "descricao": f"Goal criado por graphow orquestrar a partir de uma spec ({novo.configuracao.slug}).",

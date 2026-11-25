@@ -1,34 +1,15 @@
-"""Definições formais de schemas para ferramentas MCP expostas a agentes LLM."""
+"""Definições formais de schemas para ferramentas MCP expostas a agentes LLM.
+
+As oito do gerente e do humano (com schema completo, validado pelo servidor) estão em
+`definicoes_do_gerente_e_do_humano.py`; aqui ficam as antigas, que a T4g2 apaga.
+"""
 
 from typing import Any
 
+from graphow.mcp.definicoes_do_gerente_e_do_humano import DEFINICOES_DO_GERENTE_E_DO_HUMANO
+
 DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
-    {
-        "name": "ler_vista",
-        "description": "Materializa uma vista de contexto do subgrafo com orçamento estrito de tokens. Num contêiner (Projeto, Setor, Sessao) a vista traz o panorama agregado dos filhos — quantas tarefas fecharam, quantas seguem abertas — em vez de listar a subárvore. Comece pelo Projeto e desça só onde houver trabalho aberto. Numa Sessao é o primeiro passo do trabalho: a vista traz a seção 'Aprendizados Aplicaveis', com o que outras sessões já aprenderam, e, se a sessão está encerrada, o fechamento dela.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "id_alvo": {"type": "string", "description": "ID do nó alvo a ser inspecionado."},
-                "orcamento_tokens": {"type": "integer", "default": 1500, "description": "Limite máximo de tokens da vista."},
-                "escopo": {"type": "string", "enum": ["tudo", "ativo"], "default": "tudo", "description": "'ativo' poda a navegação para o que está perto de trabalho não concluído. O padrão é 'tudo': Decision e Evidence são a memória que evita re-decidir, e escondê-las por default custa mais do que economiza."},
-                "raio_do_escopo": {"type": "integer", "default": 1, "description": "Saltos a partir do trabalho aberto quando escopo='ativo'. Acima de 1 o recorte cresce rápido."},
-                "perspectiva": {"type": "string", "enum": ["planejador", "executor"], "description": "Lê o alvo como esse papel o lê; omitida, vale o papel da sessão. Lida com perspectiva='executor', a Task mostra se quem nunca viu a conversa a executaria só com aquilo."},
-            },
-            "required": ["id_alvo"],
-        },
-    },
-    {
-        "name": "expandir_no",
-        "description": "Obtém detalhes completos e arestas incidentes de um nó específico sob demanda.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "id_no": {"type": "string", "description": "ID do nó a ser expandido."},
-            },
-            "required": ["id_no"],
-        },
-    },
+    *DEFINICOES_DO_GERENTE_E_DO_HUMANO,
     {
         "name": "propor_patch",
         "description": "Propõe mutações no estado compartilhado via JSON Patch RFC 6902 com validação atômica. Todo nó criado, exceto Projeto, precisa no mesmo lote de uma aresta de contenção chegando nele (produz vinda da Sessao, ou decompoe); sem ela o lote é recusado com no_fora_da_hierarquia. Formas aceitas: add e remove em /nos/<id> e /arestas/<id>, add e replace em /nos/<id>/rotulo, add, replace e remove em /nos/<id>/propriedades/<chave>; o resto volta com caminho_invalido. add só cria: o id do caminho é o do campo id do valor e não pode existir ainda (elemento_ja_existente); para editar um nó, use replace no rótulo ou numa propriedade. É por aqui que o trabalho vira memória: registre Evidence (fato observado: leitura, fonte consultada, saída de verificação) e Decision (escolha com motivo) produzidas pela sessão assim que acontecem, não só no fim; é delas que o fechamento, a condensação e o Aprendizado saem.",
@@ -127,21 +108,6 @@ DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "buscar",
-        "description": "Busca textual ranqueada sobre rótulos e propriedades. Devolve os melhores resultados em linha esquelética (id, tipo, rótulo, posição no log), junto de 'total' e 'truncado' para você saber se vale refinar o termo.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "termo": {"type": "string", "description": "Termo a pesquisar."},
-                "tipos_no": {"type": "array", "items": {"type": "string"}, "description": "Filtro de tipos de nó."},
-                "limite": {"type": "integer", "default": 5, "description": "Quantos resultados devolver, no máximo 50. Casamento no rótulo vence casamento em propriedade, palavra inteira vence prefixo, e o que está aberto vence o que foi encerrado."},
-                "escopo": {"type": "string", "enum": ["tudo", "ativo"], "default": "tudo", "description": "'ativo' restringe a busca ao que está perto de trabalho não concluído."},
-                "raio_do_escopo": {"type": "integer", "default": 1, "description": "Saltos a partir do trabalho aberto quando escopo='ativo'."},
-            },
-            "required": ["termo"],
-        },
-    },
-    {
         "name": "criar_projeto",
         "description": "Cria um nó de Projeto raiz configurando o nível de autonomia dos agentes.",
         "inputSchema": {
@@ -199,18 +165,6 @@ DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
                 "corrige": {"type": "string", "description": "Na tarefa de correção, o id da Evidence de revisão rejeitada que a motivou. Com id_tarefa_pai, a tarefa rejeitada passa a depender da correção e sai da fila até ela fechar."},
             },
             "required": ["titulo", "id_sessao"],
-        },
-    },
-    {
-        "name": "responder_questao",
-        "description": "Responde e resolve um nó Question, destravando tarefas que estavam bloqueadas por ele. É o gesto responder_questao da política de governança: do humano, ou do árbitro quando a política do projeto da Question o entrega; planejador, executor e revisor são recusados. O árbitro não responde a Question que ele mesmo abriu. Grava respondida_por e respondida_por_papel.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "id_questao": {"type": "string", "description": "ID da Question a ser respondida."},
-                "resposta": {"type": "string", "description": "Conteúdo da resposta ou decisão esclarecedora."},
-            },
-            "required": ["id_questao", "resposta"],
         },
     },
     {

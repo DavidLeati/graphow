@@ -16,9 +16,8 @@ from pathlib import Path
 
 from graphow.core import aceite as a
 from graphow.core.exceptions import GraphowError
-from graphow.core.types import PapelAutor
-from graphow.kernel.patch_models import DadosPropostaPatch, PropostaPatch
 from graphow.orquestrador import modelo_do_goal as m
+from graphow.orquestrador.aprovacao_do_plano import aprovar_o_plano
 from graphow.orquestrador.atendimento_dos_pedidos import conferir_pedido
 from graphow.orquestrador.autor_de_aceite import escrever_aceite
 from graphow.orquestrador.cancelamento_tardio import cancelamento_ja_integrado
@@ -46,7 +45,7 @@ from graphow.orquestrador.git_do_goal import descartar_mudancas, preparar_area, 
 from graphow.orquestrador.janela_do_humano import ConfiguracaoDaJanela, JanelaDoHumano
 from graphow.orquestrador.janela_gravada import JANELA_GRAVADA
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
-from graphow.orquestrador.livro_razao import GoalNovo, LivroRazaoDoGoal, propriedade
+from graphow.orquestrador.livro_razao import GoalNovo, LivroRazaoDoGoal
 from graphow.orquestrador.pedidos_do_humano import (
     PEDIDO_RECUSAR_PLANO,
     PEDIDO_REFAZER_ACEITE,
@@ -109,25 +108,8 @@ class Orquestrador:
             return Parada(id_goal, MotivoDaParada.OCUPADO, ocupado.mensagem)
 
     def aprovar_plano(self, id_goal: str, autor: str) -> str:
-        """O portão do plano do orquestrador: o humano aprova junto o plano e os testes de aceite, no commit deles.
-
-        É do orquestrador, e não o gesto `aprovar_plano` do escopo governado:
-        o laço não depende das regras que a fase 4 apaga. A aprovação guarda o
-        commit dos testes de aceite, e só vale para ele.
-        """
-        self._exigir_goal_novo(id_goal)
-        estado = ler_estado(self._view(), id_goal)
-        if estado is None or estado.plano is None or estado.aceite is None:
-            raise PedidoInvalido("o Goal ainda nao tem o plano e os testes de aceite para aprovar", {"id_goal": id_goal})
-        aprovacao = {"papel": PapelAutor.HUMANO.value, "por": autor, "documento": str(estado.aceite.get("commit", ""))}
-        dados = DadosPropostaPatch(
-            autor=autor, papel=PapelAutor.HUMANO, justificativa=f"Aprovacao do plano do Goal {id_goal}",
-            operacoes=(propriedade(id_goal, m.CAMPO_APROVACAO_DO_PLANO, aprovacao),),
-        )
-        recibo = self._dependencias.kernel.submeter_patch(PropostaPatch.criar(dados))
-        if not recibo.sucesso:
-            raise PedidoInvalido("a aprovacao do plano foi recusada", {"id_goal": id_goal, "motivo": recibo.mensagem})
-        return f"Plano e testes de aceite do Goal {id_goal} aprovados por {autor} (em {str(aprovacao['documento'])[:12]})."
+        """O portão do plano do orquestrador: o humano aprova junto o plano e os testes de aceite (orquestrador/aprovacao_do_plano.py)."""
+        return aprovar_o_plano(self._dependencias.kernel, id_goal, autor)
 
     def pedir(self, id_goal: str, pedido: NovoPedido) -> str:
         """Grava o pedido do humano (orquestrador/pedidos_do_humano.py), conferido contra o Goal como ele está.
