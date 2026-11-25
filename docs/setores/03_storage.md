@@ -10,7 +10,7 @@ Repositórios de eventos, locks, linhagem de ramos e a telemetria das sessões d
 
 ## Inventário
 
-13 módulos · 1766 linhas · 38 classes
+13 módulos · 1792 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,7 @@ Repositórios de eventos, locks, linhagem de ramos e a telemetria das sessões d
 | [`storage/reparo_sequencia.py`](#storagereparosequencia) | 236 | Diagnóstico e reparo de sequências duplicadas no log de eventos. |
 | [`storage/repositorio_com_linhagem.py`](#storagerepositoriocomlinhagem) | 89 | Repositório de eventos que compõe a leitura de um ramo com a herança do pai. |
 | [`storage/sqlite_store.py`](#storagesqlitestore) | 272 | Implementação SQLite append-only do repositório de eventos. |
-| [`storage/telemetria_de_sessoes.py`](#storagetelemetriadesessoes) | 226 | A telemetria das sessões `claude -p` que o orquestrador roda, numa tabela própria do banco. |
+| [`storage/telemetria_de_sessoes.py`](#storagetelemetriadesessoes) | 252 | A telemetria das sessões `claude -p` que o orquestrador roda, numa tabela própria do banco. |
 
 ## `storage/composicao.py`
 
@@ -413,7 +413,9 @@ A telemetria das sessões `claude -p` que o orquestrador roda, numa tabela próp
 | `ESTADO_CONCLUIDA` | `str` | `'concluida'` |
 | `ESTADO_RECUPERADA` | `str` | `'recuperada'` |
 | `COLUNA_DO_ESTADO` | `str` | `'estado'` |
-| `DDL_COLUNA_DO_ESTADO` | `str` | `f"ALTER TABLE telemetria_de_sessoes ADD COLUMN {COLUNA_DO_ESTADO} TEXT …` |
+| `COLUNA_DO_REPOSITORIO` | `str` | `'repositorio'` |
+| `COLUNAS_ACRESCENTADAS` | `dict[str, str]` | `{COLUNA_DO_ESTADO: f"ALTER TABLE telemetria_de_sessoes ADD COLUMN {COLU…` |
+| `PAPEL_DO_HUMANO` | `str` | `'humano'` |
 | `DDL_INDICE_DO_GOAL` | `str` | `'CREATE INDEX IF NOT EXISTS idx_telemetria_goal ON telemetria_de_sessoe…` |
 | `COLUNAS` | `tuple[str, ...]` | `('id_goal', 'papel', 'fatia', 'tentativa', 'session_id', 'retomada', 'm…` |
 | `CHAVE_DO_TOTAL_DE_TOKENS` | `str` | `'total'` |
@@ -425,13 +427,14 @@ A telemetria das sessões `claude -p` que o orquestrador roda, numa tabela próp
 - `registrar(registro: SessaoRegistrada) -> int` — Acrescenta a invocação e devolve o id da linha.
 - `atualizar(id_linha: int, registro: SessaoRegistrada) -> None` — Reescreve a linha da invocação: a que nasceu em andamento recebe o fim dela.
 - `listar(id_goal: str) -> tuple[SessaoRegistrada, ...]` — As invocações do Goal, na ordem em que foram registradas.
+- `da_sessao_do_humano(session_id: str) -> SessaoRegistrada | None` — A linha da sessão do humano com este id, a mais recente; None se o hook ainda não a abriu.
 - `totais(id_goal: str) -> TotaisDeTelemetria` — Os totais do Goal inteiro.
 
 ### `SessaoRegistrada`
 
 *DTO imutável* — Uma invocação de `claude -p` do orquestrador, como a tabela a guarda.
 
-**Campos:** `id_goal: str`, `papel: str`, `fatia: str`, `tentativa: int`, `session_id: str`, `retomada: bool`, `modelo: str`, `inicio: str`, `fim: str`, `duracao_s: float`, `custo_usd: float | None`, `tokens: Mapping[str, int] | None`, `turnos: int | None`, `codigo_saida: int | None`, `tempo_esgotado: bool`, `is_error: bool`, `erro: str`, `arquivo_stream: str`, `comando: tuple[str, ...]`, `estado: str`, `id_linha: int`
+**Campos:** `id_goal: str`, `papel: str`, `fatia: str`, `tentativa: int`, `session_id: str`, `retomada: bool`, `modelo: str`, `inicio: str`, `fim: str`, `duracao_s: float`, `custo_usd: float | None`, `tokens: Mapping[str, int] | None`, `turnos: int | None`, `codigo_saida: int | None`, `tempo_esgotado: bool`, `is_error: bool`, `erro: str`, `arquivo_stream: str`, `comando: tuple[str, ...]`, `estado: str`, `repositorio: str`, `id_linha: int`
 
 - `tokens_total() -> int | None` `[property]` — A soma das quatro categorias, quando o resultado as disse.
 - `em_linha() -> tuple[Any, ...]` — Os valores na ordem das colunas.

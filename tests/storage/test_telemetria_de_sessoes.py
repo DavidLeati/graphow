@@ -128,3 +128,62 @@ def test_banco_de_antes_da_coluna_estado_ganha_a_coluna_ao_abrir_edge_case(tmp_p
 
     (antigo,) = repositorio.listar("goal-a")
     assert (antigo.estado, antigo.custo_usd) == (ESTADO_CONCLUIDA, 1.25)
+
+
+DDL_DA_TABELA_DE_ANTES: str = """
+    CREATE TABLE telemetria_de_sessoes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, id_goal TEXT NOT NULL, papel TEXT NOT NULL,
+        fatia TEXT NOT NULL DEFAULT '', tentativa INTEGER NOT NULL DEFAULT 1, session_id TEXT NOT NULL DEFAULT '',
+        retomada INTEGER NOT NULL DEFAULT 0, modelo TEXT NOT NULL DEFAULT '', inicio TEXT NOT NULL DEFAULT '',
+        fim TEXT NOT NULL DEFAULT '', duracao_s REAL NOT NULL DEFAULT 0, custo_usd REAL, tokens_json TEXT,
+        turnos INTEGER, codigo_saida INTEGER, tempo_esgotado INTEGER NOT NULL DEFAULT 0,
+        is_error INTEGER NOT NULL DEFAULT 0, erro TEXT NOT NULL DEFAULT '', arquivo_stream TEXT NOT NULL DEFAULT '',
+        comando_json TEXT NOT NULL DEFAULT '[]', estado TEXT NOT NULL DEFAULT 'concluida'
+    );
+"""
+
+
+def _conexao_com_a_tabela_de_antes(caminho: Path) -> sqlite3.Connection:
+    """Um banco que já tinha a telemetria dos Goals da bancada: sem a coluna `repositorio`, com duas linhas."""
+    conexao = sqlite3.connect(caminho)
+    conexao.executescript(DDL_DA_TABELA_DE_ANTES)
+    conexao.execute("INSERT INTO telemetria_de_sessoes (id_goal, papel, session_id, custo_usd) VALUES ('goal-a', 'executor', 's1', 0.5)")
+    conexao.execute("INSERT INTO telemetria_de_sessoes (id_goal, papel, session_id, custo_usd) VALUES ('goal-a', 'verificador', 's2', 1.0)")
+    conexao.commit()
+    return conexao
+
+
+def test_banco_sem_a_coluna_repositorio_ganha_a_coluna_e_mantem_as_linhas_nominal(tmp_path: Path) -> None:
+    """T4f5.4: a tabela de antes abre, ganha `repositorio` vazio nas linhas que tem e segue somando o custo do Goal."""
+    conexao = _conexao_com_a_tabela_de_antes(tmp_path / "antigo.db")
+
+    repositorio = RepositorioTelemetria(conexao)
+
+    colunas = {linha[1] for linha in conexao.execute("PRAGMA table_info(telemetria_de_sessoes);")}
+    assert "repositorio" in colunas
+    linhas = repositorio.listar("goal-a")
+    assert [(linha.papel, linha.session_id, linha.repositorio) for linha in linhas] == [("executor", "s1", ""), ("verificador", "s2", "")]
+    assert repositorio.totais("goal-a").custo_usd == 1.5
+
+
+def test_a_sessao_do_humano_nao_entra_nos_totais_de_nenhum_goal_nominal() -> None:
+    """T4f5.4: a linha do humano tem `id_goal` vazio; o total de um Goal conta só as sessões de papel dele."""
+    repositorio = RepositorioTelemetria(sqlite3.connect(":memory:"))
+    repositorio.registrar(_registro())
+    repositorio.registrar(SessaoRegistrada(id_goal="", papel="humano", session_id="humana", repositorio="C:/repo", custo_usd=9.0))
+
+    assert repositorio.totais("goal-a").invocacoes == 1
+    assert repositorio.totais("goal-a").custo_usd == 0.5
+    humana = repositorio.da_sessao_do_humano("humana")
+    assert humana is not None and (humana.id_goal, humana.repositorio) == ("", "C:/repo")
+    assert repositorio.da_sessao_do_humano("s1") is None
+
+
+def test_abrir_a_telemetria_de_novo_nao_duplica_coluna_nem_apaga_linhas_edge_case(tmp_path: Path) -> None:
+    """Caso de borda: abrir duas vezes o banco migrado é idempotente."""
+    conexao = _conexao_com_a_tabela_de_antes(tmp_path / "antigo.db")
+
+    RepositorioTelemetria(conexao)
+    repositorio = RepositorioTelemetria(conexao)
+
+    assert len(repositorio.listar("goal-a")) == 2

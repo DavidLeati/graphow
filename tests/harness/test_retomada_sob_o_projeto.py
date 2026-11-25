@@ -1,6 +1,6 @@
 """A vista de retomada traz o que foi promovido, com a sessão pendurada no Projeto ou sob um Setor (T4o1.4, leitor da promoção)."""
 
-from graphow.harness.retomada import PedidoDeRetomada, montar_vista_de_retomada
+from graphow.harness.retomada import LIMITE_DE_PENDENCIAS, PedidoDeRetomada, montar_vista_de_retomada
 from graphow.kernel.write_kernel import WriteKernel
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no, submeter
 
@@ -30,14 +30,14 @@ def _kernel() -> WriteKernel:
     )
 
 
-def _vista(kernel: WriteKernel, id_sessao: str, id_setor: str) -> str:
-    """A vista de retomada da sessão, dita a partir do contêiner dela."""
-    pedido = PedidoDeRetomada(view=kernel.obter_view(), id_sessao=id_sessao, id_setor=id_setor)
+def _vista(kernel: WriteKernel, id_sessao: str, id_projeto: str) -> str:
+    """A vista de retomada da sessão, dita a partir do Projeto do repositório."""
+    pedido = PedidoDeRetomada(view=kernel.obter_view(), id_sessao=id_sessao, id_projeto=id_projeto)
     return "\n".join(montar_vista_de_retomada(pedido))
 
 
 def test_sessao_pendurada_no_projeto_recebe_o_promovido_ao_setor_e_ao_projeto_nominal() -> None:
-    """A sessão da forma C pende do Projeto: o hook passa o Projeto como contêiner, e o promovido ao Setor chega por herança."""
+    """A sessão da forma C pende do Projeto: o alvo da vista é o Projeto, e o promovido ao Setor chega por herança."""
     kernel = _kernel()
     assert submeter(kernel, (no("sess-nova", "Sessao"), aresta("proj", "sess-nova", "contem"))).sucesso
 
@@ -52,6 +52,55 @@ def test_sessao_sob_outro_setor_do_projeto_recebe_o_promovido_ao_setor_vizinho_n
     kernel = _kernel()
     assert submeter(kernel, (no("sess-nova", "Sessao"), aresta("setor-2", "sess-nova", "contem"))).sucesso
 
-    texto = _vista(kernel, "sess-nova", "setor-2")
+    texto = _vista(kernel, "sess-nova", "proj")
 
     assert "[apr-do-setor]" in texto
+
+
+def test_linha_de_onde_da_sessao_pendurada_no_projeto_nao_inventa_setor_nominal() -> None:
+    """A linha de onde diz o Projeto e a sessão; antes saía `Sem projeto | Setor <Projeto>` para a Sessao sob o Projeto."""
+    kernel = _kernel()
+    assert submeter(kernel, (no("sess-nova", "Sessao"), aresta("proj", "sess-nova", "contem"))).sucesso
+
+    linhas = _vista(kernel, "sess-nova", "proj").splitlines()
+
+    assert linhas[1] == "Projeto proj (proj) | Sessao sess-nova"
+    assert "Sem projeto" not in "\n".join(linhas)
+
+
+def test_goals_abertos_e_duvidas_abertas_do_projeto_aparecem_e_os_fechados_nao_nominal() -> None:
+    """O Goal sob o Projeto e a Question que pende do Goal entram; o Goal concluído e a dúvida respondida ficam de fora."""
+    kernel = _kernel()
+    lote = (
+        no("goal-aberto", "Goal", status="em_andamento"),
+        aresta("proj", "goal-aberto", "contem"),
+        no("goal-feito", "Goal", status="concluido"),
+        aresta("proj", "goal-feito", "contem"),
+        no("q-aberta", "Question", status="aberta", pergunta="Qual o formato?"),
+        aresta("goal-aberto", "q-aberta", "contem"),
+        no("q-respondida", "Question", status="respondida", pergunta="Ja resolvida"),
+        aresta("goal-aberto", "q-respondida", "contem"),
+    )
+    assert submeter(kernel, lote).sucesso
+
+    texto = _vista(kernel, "sess-nova", "proj")
+
+    assert "- [goal-aberto] goal-aberto (status em_andamento)" in texto
+    assert "- [q-aberta] Qual o formato?" in texto
+    assert "goal-feito" not in texto and "q-respondida" not in texto
+
+
+def test_goals_alem_do_limite_sao_contados_nao_escondidos_edge_case() -> None:
+    """Caso de borda: a lista tem teto, e o que passou dele vira uma linha que diz quantos ficaram de fora."""
+    kernel = _kernel()
+    lote = tuple(
+        item
+        for numero in range(LIMITE_DE_PENDENCIAS + 3)
+        for item in (no(f"goal-{numero:02d}", "Goal"), aresta("proj", f"goal-{numero:02d}", "contem"))
+    )
+    assert submeter(kernel, lote).sucesso
+
+    linhas = _vista(kernel, "sess-nova", "proj").splitlines()
+
+    assert sum(1 for linha in linhas if linha.startswith("- [goal-")) == LIMITE_DE_PENDENCIAS
+    assert any(linha.startswith("- ... e mais 3") for linha in linhas)

@@ -1,176 +1,120 @@
-"""Serviço que liga os hooks do ambiente ao grafo: abre, marca e fecha a execução.
+"""Serviço que liga os hooks do ambiente à telemetria e, se ela existir, à Sessao do grafo.
 
-`HookHarnessAdapter` e `ConventionHarnessAdapter` não tinham chamador algum: as
-classes existiam, nenhum script as invocava, e nenhum evento de execução era
-emitido. Este serviço é o chamador que faltava, e o subcomando `graphow harness`
-é a porta pela qual os hooks o alcançam.
-
-A sessão nasce onde o hook mandar ou, sem `--setor`, no ambiente padrão do
-repositório em que ele roda: o Projeto com o nome da pasta e o Setor `Memoria`.
-Sem isso o hook sem Setor só registrava telemetria, e a memória não acontecia.
+O hook não cria nó. O SessionStart abre a linha da sessão do humano na telemetria
+e o SessionEnd a fecha com o consumo lido da transcrição; a Sessao do grafo, que
+nasce na primeira escrita de memória, só muda de status, e só se já existe: o
+`concluida` no fim e a volta a `ativa` no início de uma sessão retomada. Sem a
+Sessao no grafo, o disparo não grava evento algum.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+import os
+from pathlib import Path
 
-from graphow.core.events import TipoEvento
-from graphow.core.types import StatusSessao, TipoAresta
-from graphow.harness.ambiente_padrao import AmbientePadrao, GarantidorDeAmbientePadrao
+from graphow.core.repositorio import localizar_raiz_do_repositorio, texto_da_raiz
+from graphow.core.models import NoGrafo
+from graphow.core.types import StatusSessao, TipoNo
+from graphow.harness.entrada_hook import MODELO_DESCONHECIDO
 from graphow.harness.hook_adapter import HookHarnessAdapter
 from graphow.harness.identidade_harness import IdentidadeHarness
 from graphow.harness.interfaces import AdaptadorDeHarness
-from graphow.kernel.execucao import PedidoDeExecucao
+from graphow.harness.telemetria_do_humano import SessaoDoHook, abrir_linha, fechar_linha
+from graphow.harness.transcricao import LeituraDaTranscricao
 from graphow.kernel.write_kernel import WriteKernel
+from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
 
 
 class FaseDoHarness(str, Enum):
-    """Momentos do ciclo de vida que o ambiente comunica ao grafo.
-
-    `subagente` é o fim de um subagente despachado pela sessão: vira um Run
-    próprio, pendurado na sessão que o despachou, sem abrir nem fechar sessão.
-    """
+    """Os dois momentos do ciclo de vida que o ambiente comunica: o SessionStart e o SessionEnd."""
 
     INICIO = "inicio"
-    PROGRESSO = "progresso"
     FIM = "fim"
-    SUBAGENTE = "subagente"
-
-
-EVENTO_POR_FASE: Mapping[FaseDoHarness, TipoEvento] = {
-    FaseDoHarness.INICIO: TipoEvento.EXECUCAO_SOLICITADA,
-    FaseDoHarness.PROGRESSO: TipoEvento.EXECUCAO_INICIADA,
-    FaseDoHarness.FIM: TipoEvento.EXECUCAO_CONCLUIDA,
-    FaseDoHarness.SUBAGENTE: TipoEvento.EXECUCAO_CONCLUIDA,
-}
 
 
 @dataclass(frozen=True)
 class PedidoDeCicloDeVida:
-    """O que o hook informa ao grafo em cada disparo.
+    """O que o hook informa em cada disparo.
 
-    `diretorio_de_trabalho` é de onde o hook rodou: é ele que nomeia o ambiente
-    padrão quando `id_setor` vem vazio. Vazio também, vale o diretório do processo.
-    `resumo` é o que alguém declara sobre a sessão; `motivo` é o que o ambiente
-    diz do disparo (`source` no início, `reason` no fim) e vai para o Run.
+    `diretorio_de_trabalho` é de onde o hook rodou: a raiz do repositório dele vai
+    para a telemetria. `leitura` é a transcrição, lida só no fim. `resumo` é o que
+    alguém declara sobre a sessão e vai para a Sessao do grafo, se ela existe.
     """
 
     fase: FaseDoHarness
     id_sessao: str
-    id_setor: str = ""
-    modelo: str = "desconhecido"
+    modelo: str = MODELO_DESCONHECIDO
     resumo: str = ""
     ramo_id: str = "main"
-    metadados: Mapping[str, Any] = field(default_factory=dict)
     diretorio_de_trabalho: str = ""
-    motivo: str = ""
-    id_agente: str = ""
-
-    @property
-    def id_run(self) -> str:
-        """Identificador estável do Run: um por sessão, para as fases dela; um por subagente despachado."""
-        if self.id_agente:
-            return f"run-{self.id_sessao}-{self.id_agente}"
-        return f"run-{self.id_sessao}"
+    leitura: LeituraDaTranscricao = field(default_factory=LeituraDaTranscricao)
 
 
 @dataclass(frozen=True)
 class ResultadoCicloDeVida:
-    """Recibo do que o serviço conseguiu registrar no grafo."""
+    """Recibo do que o serviço fez: se deu certo, a raiz do repositório e se havia Sessao no grafo."""
 
     sucesso: bool
-    id_run: str
     mensagem: str
-    versao_log: int = 0
-    id_setor: str = ""
+    repositorio: str = ""
+    sessao_no_grafo: bool = False
 
 
 class ServicoHarness:
-    """Traduz cada disparo do hook em escrita no grafo, sob identidade fixada."""
+    """Traduz cada disparo do hook em telemetria e, quando a Sessao já existe, em troca de status."""
 
     def __init__(
         self,
         kernel: WriteKernel,
+        telemetria: RepositorioTelemetria,
+        *,
         identidade: IdentidadeHarness | None = None,
         adaptador: AdaptadorDeHarness | None = None,
-        *,
-        garantidor: GarantidorDeAmbientePadrao | None = None,
     ) -> None:
         self._kernel: WriteKernel = kernel
-        self._identidade: IdentidadeHarness = identidade or IdentidadeHarness()
-        self._adaptador: AdaptadorDeHarness = adaptador or HookHarnessAdapter(kernel, self._identidade)
-        self._garantidor: GarantidorDeAmbientePadrao = garantidor or GarantidorDeAmbientePadrao(
-            kernel, self._identidade
-        )
+        self._telemetria: RepositorioTelemetria = telemetria
+        self._adaptador: AdaptadorDeHarness = adaptador or HookHarnessAdapter(kernel, identidade)
 
     def registrar(self, pedido: PedidoDeCicloDeVida) -> ResultadoCicloDeVida:
-        """Executa o efeito da fase sobre a sessão e emite o evento de execução."""
-        id_setor = self._ajustar_sessao(pedido)
-        recibo = self._kernel.registrar_execucao(self._montar_pedido_de_execucao(pedido))
-        return ResultadoCicloDeVida(
-            sucesso=recibo.sucesso,
-            id_run=pedido.id_run,
-            mensagem=recibo.mensagem,
-            versao_log=recibo.versao_log,
-            id_setor=id_setor,
+        """Abre ou fecha a linha da telemetria e acerta o status da Sessao, se ela existe."""
+        diretorio = Path(pedido.diretorio_de_trabalho) if pedido.diretorio_de_trabalho.strip() else Path(os.getcwd())
+        sessao = SessaoDoHook(
+            id=pedido.id_sessao,
+            repositorio=texto_da_raiz(localizar_raiz_do_repositorio(diretorio)),
+            modelo=pedido.modelo,
         )
-
-    def _ajustar_sessao(self, pedido: PedidoDeCicloDeVida) -> str:
-        """Abre a Sessao no início e a fecha no fim, ignorando fases intermediárias.
-
-        O evento de execução é registrado de qualquer forma: um hook que roda
-        fora de uma sessão declarada ainda produz telemetria válida. Devolve o
-        Setor em que a sessão está, quando a fase o conhece.
-        """
+        existe = self._sessao_do_grafo(pedido) is not None
         if pedido.fase == FaseDoHarness.INICIO:
-            return self._abrir_sessao(pedido)
-        if pedido.fase == FaseDoHarness.SUBAGENTE:
-            return ""
-        if pedido.fase == FaseDoHarness.FIM and self._sessao_existe(pedido):
-            self._adaptador.registrar_fim_sessao(pedido.id_sessao, pedido.resumo)
-        return ""
+            abrir_linha(self._telemetria, sessao)
+            sucesso = self._reabrir_se_encerrada(pedido) if existe else True
+        else:
+            fechar_linha(self._telemetria, sessao, pedido.leitura)
+            sucesso = self._concluir_se_aberta(pedido) if existe else True
+        mensagem = f"sessao {pedido.id_sessao}: telemetria {'aberta' if pedido.fase == FaseDoHarness.INICIO else 'fechada'}"
+        return ResultadoCicloDeVida(sucesso, mensagem, sessao.repositorio, sessao_no_grafo=existe)
 
-    def _abrir_sessao(self, pedido: PedidoDeCicloDeVida) -> str:
-        """Sessão existente é retomada, reaberta se o fim já a encerrou; sem Setor, o ambiente padrão responde."""
-        if self._sessao_existe(pedido):
-            self._reabrir_se_encerrada(pedido)
-            return self._setor_da_sessao(pedido)
-        id_setor = pedido.id_setor or self._garantidor.garantir(
-            AmbientePadrao.do_diretorio(pedido.diretorio_de_trabalho), pedido.ramo_id
-        )
-        if id_setor:
-            self._adaptador.registrar_inicio_sessao(pedido.id_sessao, id_setor, dict(pedido.metadados))
-        return id_setor
-
-    def _reabrir_se_encerrada(self, pedido: PedidoDeCicloDeVida) -> None:
+    def _reabrir_se_encerrada(self, pedido: PedidoDeCicloDeVida) -> bool:
         """O ambiente retoma sessões que o hook de fim já encerrou; o status volta a dizer a verdade.
 
         Sem isto a sessão retomada seguia `concluida` enquanto o agente
         trabalhava nela, e o painel a mostrava fechada com o fechamento parado.
         """
-        sessao = self._kernel.obter_view(pedido.ramo_id).obter_no(pedido.id_sessao)
-        if sessao is None or str(sessao.obter_propriedade("status")) != StatusSessao.CONCLUIDA.value:
-            return
-        self._adaptador.registrar_reabertura_sessao(pedido.id_sessao)
+        if self._status_da_sessao(pedido) != StatusSessao.CONCLUIDA.value:
+            return True
+        return self._adaptador.registrar_reabertura_sessao(pedido.id_sessao)
 
-    def _sessao_existe(self, pedido: PedidoDeCicloDeVida) -> bool:
-        """Consulta se há uma Sessao no grafo para fechar."""
-        return self._kernel.obter_view(pedido.ramo_id).contem_no(pedido.id_sessao)
+    def _concluir_se_aberta(self, pedido: PedidoDeCicloDeVida) -> bool:
+        """Conclui a Sessao que não está concluída; a que já está só recebe o resumo, se alguém o declarou."""
+        if self._status_da_sessao(pedido) == StatusSessao.CONCLUIDA.value and not pedido.resumo:
+            return True
+        return self._adaptador.registrar_fim_sessao(pedido.id_sessao, pedido.resumo)
 
-    def _setor_da_sessao(self, pedido: PedidoDeCicloDeVida) -> str:
-        """O Setor que contém a sessão já aberta, para o recibo dizer onde ela está."""
-        arestas = self._kernel.obter_view(pedido.ramo_id).obter_arestas_entrada(pedido.id_sessao, TipoAresta.CONTEM)
-        return arestas[0].origem_id if arestas else ""
+    def _sessao_do_grafo(self, pedido: PedidoDeCicloDeVida) -> NoGrafo | None:
+        """A Sessao que a sessão do hook já gravou no grafo; None se ainda não gravou."""
+        no = self._kernel.obter_view(pedido.ramo_id).obter_no(pedido.id_sessao)
+        return no if no is not None and no.tipo == TipoNo.SESSAO else None
 
-    def _montar_pedido_de_execucao(self, pedido: PedidoDeCicloDeVida) -> PedidoDeExecucao:
-        """Descreve o evento de execução correspondente à fase informada."""
-        return PedidoDeExecucao(
-            id_run=pedido.id_run,
-            id_sessao=pedido.id_sessao,
-            tipo_evento=EVENTO_POR_FASE[pedido.fase],
-            autor=self._identidade.autor,
-            papel=self._identidade.papel,
-            ramo_id=pedido.ramo_id,
-            dados={"modelo": pedido.modelo, "resumo": pedido.resumo, "motivo": pedido.motivo, **dict(pedido.metadados)},
-        )
+    def _status_da_sessao(self, pedido: PedidoDeCicloDeVida) -> str:
+        """O status que a Sessao do grafo tem hoje."""
+        sessao = self._sessao_do_grafo(pedido)
+        return "" if sessao is None else str(sessao.obter_propriedade("status", StatusSessao.ATIVA.value))

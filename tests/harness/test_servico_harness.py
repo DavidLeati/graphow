@@ -1,157 +1,35 @@
-"""Testes da fiação do harness: o hook dispara e o grafo registra a execução."""
+"""Testes do serviço do hook: a telemetria da sessão do humano e as duas escritas sobre a Sessao que já existe."""
 
 from pathlib import Path
+import sqlite3
 
-from graphow.core.events import TipoEvento
-from graphow.core.types import OrigemEvento, PapelAutor, TipoAresta, TipoNo
-from graphow.harness.servico_harness import (
-    FaseDoHarness,
-    PedidoDeCicloDeVida,
-    ServicoHarness,
-)
+from graphow.core.repositorio import texto_da_raiz
+from graphow.core.types import PapelAutor, TipoNo
+from graphow.harness.servico_harness import FaseDoHarness, PedidoDeCicloDeVida, ServicoHarness
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.execucao import PedidoDeExecucao
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
+from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
+from tests.kernel.lotes_sob_o_projeto import aresta, no, submeter
 
 
-def _criar_setor(kernel: WriteKernel) -> None:
-    """Cria o Setor, pendurado num Projeto, que a sessão do harness vai habitar."""
-    kernel.submeter_patch(
-        PropostaPatch.criar(
-            DadosPropostaPatch(
-                autor="david",
-                papel=PapelAutor.HUMANO,
-                operacoes=(
-                    ItemPatch(
-                        op=OperacaoPatch.ADD,
-                        path="/nos/proj-1",
-                        value={"id": "proj-1", "tipo": TipoNo.PROJETO.value, "rotulo": "Projeto"},
-                    ),
-                    ItemPatch(
-                        op=OperacaoPatch.ADD,
-                        path="/nos/setor-1",
-                        value={"id": "setor-1", "tipo": TipoNo.SETOR.value, "rotulo": "Engenharia"},
-                    ),
-                    ItemPatch(
-                        op=OperacaoPatch.ADD,
-                        path="/arestas/contem-proj-1-setor-1",
-                        value={
-                            "id": "contem-proj-1-setor-1",
-                            "origem_id": "proj-1",
-                            "destino_id": "setor-1",
-                            "tipo": TipoAresta.CONTEM.value,
-                        },
-                    ),
-                ),
-                justificativa="bootstrap",
-            )
-        )
-    )
+def _servico(kernel: WriteKernel) -> tuple[ServicoHarness, RepositorioTelemetria]:
+    """O serviço sobre o kernel e uma telemetria em memória."""
+    telemetria = RepositorioTelemetria(sqlite3.connect(":memory:"))
+    return ServicoHarness(kernel, telemetria), telemetria
 
 
-def test_fase_de_inicio_abre_sessao_e_emite_evento_nominal() -> None:
-    """O contrato da §3.9 estava declarado e nunca exercido; agora ele roda."""
+def _kernel_com_sessao(status: str = "ativa") -> WriteKernel:
+    """O Projeto e a Sessao que a primeira escrita de memória da sessão criou."""
     kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-
-    recibo = ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(
-            fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1", modelo="opus-5"
-        )
-    )
-
-    assert recibo.sucesso is True
-    assert kernel.obter_view().contem_no("sess-hook") is True
-    tipos = [evento.tipo_evento for evento in kernel.repositorio.ler_eventos("main")]
-    assert TipoEvento.EXECUCAO_SOLICITADA in tipos
+    operacoes = (no("proj-1", "Projeto"), no("sess-hook", "Sessao", status=status), aresta("proj-1", "sess-hook", "contem"))
+    assert submeter(kernel, operacoes).sucesso
+    return kernel
 
 
-def test_ciclo_completo_registra_as_tres_fases_nominal() -> None:
-    """Solicitada, iniciada e concluída deixam de ser vocabulário sem uso."""
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-    servico = ServicoHarness(kernel)
-
-    for fase in (FaseDoHarness.INICIO, FaseDoHarness.PROGRESSO, FaseDoHarness.FIM):
-        servico.registrar(
-            PedidoDeCicloDeVida(fase=fase, id_sessao="sess-hook", id_setor="setor-1", resumo="pronto")
-        )
-
-    tipos = {evento.tipo_evento for evento in kernel.repositorio.ler_eventos("main")}
-    assert {
-        TipoEvento.EXECUCAO_SOLICITADA,
-        TipoEvento.EXECUCAO_INICIADA,
-        TipoEvento.EXECUCAO_CONCLUIDA,
-    } <= tipos
-
-
-def test_execucao_cria_o_no_run_ligado_a_sessao_nominal() -> None:
-    """O acumulador já sabia projetar estes eventos; faltava alguém emiti-los."""
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-
-    ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1")
-    )
-
-    run = kernel.obter_view().obter_no("run-sess-hook")
-    assert run is not None
-    assert run.tipo == TipoNo.RUN
-    assert run.obter_propriedade("id_sessao") == "sess-hook"
-
-
-def test_fim_fecha_a_sessao_registrada_nominal() -> None:
-    """O fim do hook precisa deixar o status da sessão coerente no canvas."""
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-    servico = ServicoHarness(kernel)
-    servico.registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1")
-    )
-
-    servico.registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook", resumo="3 tarefas")
-    )
-
-    assert kernel.obter_view().obter_no("sess-hook").obter_propriedade("status") == "concluida"
-
-
-def test_fim_sem_sessao_no_grafo_ainda_registra_telemetria_edge_case() -> None:
-    """Caso de borda: hook fora de uma sessão declarada não pode falhar em silêncio."""
-    kernel = montar_kernel_em_memoria()
-
-    recibo = ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-solta")
-    )
-
-    assert recibo.sucesso is True
-    assert kernel.obter_view().contem_no("run-sess-solta") is True
-
-
-def test_kernel_recusa_evento_fora_do_ciclo_de_execucao_edge_case() -> None:
-    """Caso de borda: esta porta é só para o ciclo de vida, não para mutações."""
-    kernel = montar_kernel_em_memoria()
-
-    recibo = kernel.registrar_execucao(
-        PedidoDeExecucao(id_run="r1", id_sessao="s1", tipo_evento=TipoEvento.NO_CRIADO)
-    )
-
-    assert recibo.sucesso is False
-    assert kernel.obter_view().total_nos == 0
-
-
-def test_evento_de_execucao_carrega_origem_harness_nominal() -> None:
-    """A origem do disparo precisa distinguir o ambiente de um agente."""
-    kernel = montar_kernel_em_memoria()
-
-    ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook")
-    )
-
-    evento = kernel.repositorio.ler_eventos("main")[-1]
-    assert evento.origem == OrigemEvento.HARNESS
-    assert evento.papel == PapelAutor.SISTEMA
+def _eventos(kernel: WriteKernel) -> int:
+    """Quantos eventos o log do ramo principal tem."""
+    return len(kernel.repositorio.ler_eventos("main"))
 
 
 def _repositorio_de_teste(tmp_path: Path, nome: str) -> str:
@@ -160,118 +38,105 @@ def _repositorio_de_teste(tmp_path: Path, nome: str) -> str:
     return str(tmp_path / nome)
 
 
-def test_inicio_sem_setor_abre_a_sessao_no_ambiente_padrao_do_repositorio_nominal(tmp_path: Path) -> None:
-    """Sem `--setor`, a sessão nasce no Projeto do repositório, dentro do Setor `Memoria`."""
-    kernel = montar_kernel_em_memoria()
-    diretorio = _repositorio_de_teste(tmp_path, "meu-repo")
+def test_fim_conclui_a_sessao_que_existe_e_grava_o_resumo_declarado_nominal() -> None:
+    """O fim do hook deixa o status da Sessao coerente no canvas, com o resumo de quem o declarou."""
+    kernel = _kernel_com_sessao()
+    servico, _ = _servico(kernel)
 
-    recibo = ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", diretorio_de_trabalho=diretorio)
-    )
+    recibo = servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook", resumo="3 tarefas"))
 
-    assert recibo.sucesso is True
-    assert recibo.id_setor == "setor-meu-repo-memoria"
-    view = kernel.obter_view()
-    assert view.obter_no("proj-meu-repo").rotulo == "meu-repo"
-    assert [no.id for no in view.obter_filhos_por_contencao("setor-meu-repo-memoria")] == ["sess-hook"]
-    assert view.obter_no("sess-hook").obter_propriedade("status") == "ativa"
-
-
-def test_inicio_repetido_nao_reabre_nem_duplica_a_sessao_edge_case(tmp_path: Path) -> None:
-    """Caso de borda: o ambiente reenvia o início da mesma sessão; nada nasce duas vezes."""
-    kernel = montar_kernel_em_memoria()
-    diretorio = _repositorio_de_teste(tmp_path, "meu-repo")
-    servico = ServicoHarness(kernel)
-    pedido = PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", diretorio_de_trabalho=diretorio)
-
-    servico.registrar(pedido)
-    recibo = servico.registrar(pedido)
-
-    assert recibo.id_setor == "setor-meu-repo-memoria"
-    view = kernel.obter_view()
-    assert len(view.listar_nos_por_tipo(TipoNo.SESSAO)) == 1
-    assert len(view.listar_nos_por_tipo(TipoNo.SETOR)) == 1
-
-
-def test_setor_declarado_vence_o_ambiente_padrao_nominal(tmp_path: Path) -> None:
-    """Quem passa `--setor` escolhe onde a sessão mora; o ambiente padrão nem é criado."""
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-    diretorio = _repositorio_de_teste(tmp_path, "meu-repo")
-
-    recibo = ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(
-            fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1", diretorio_de_trabalho=diretorio
-        )
-    )
-
-    assert recibo.id_setor == "setor-1"
-    view = kernel.obter_view()
-    assert view.contem_no("proj-meu-repo") is False
-    assert [no.id for no in view.obter_filhos_por_contencao("setor-1")] == ["sess-hook"]
-
-
-def test_execucao_nasce_dentro_da_sessao_e_nao_fora_da_hierarquia_nominal() -> None:
-    """O Run do hook pende da sessão por `produz` e a aponta por `ocorreu_em`.
-
-    O canal de execução não passa pelo InvariantGate, e cada disparo nascia
-    órfão: o explorador o mostrava só na pasta "Fora da hierarquia".
-    """
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-
-    ServicoHarness(kernel).registrar(
-        PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1")
-    )
-
-    view = kernel.obter_view()
-    assert [no.id for no in view.obter_filhos_por_contencao("sess-hook")] == ["run-sess-hook"]
-    origens = [aresta.origem_id for aresta in view.obter_arestas_entrada("sess-hook", TipoAresta.OCORREU_EM)]
-    assert origens == ["run-sess-hook"]
-    assert view.indice_de_rollup.nos_orfaos == ()
+    assert recibo.sucesso is True and recibo.sessao_no_grafo is True
+    sessao = kernel.obter_view().obter_no("sess-hook")
+    assert sessao.obter_propriedade("status") == "concluida"
+    assert sessao.obter_propriedade("resumo") == "3 tarefas"
 
 
 def test_inicio_reabre_a_sessao_que_o_fim_ja_encerrou_nominal() -> None:
-    """O ambiente retoma sessões encerradas; a sessão volta a `ativa` em vez de mentir `concluida`."""
+    """O ambiente retoma sessões encerradas; a Sessao volta a `ativa` em vez de mentir `concluida`."""
+    kernel = _kernel_com_sessao("concluida")
+    servico, _ = _servico(kernel)
+    antes = _eventos(kernel)
+
+    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook"))
+
+    assert kernel.obter_view().obter_no("sess-hook").obter_propriedade("status") == "ativa"
+    assert _eventos(kernel) == antes + 1
+
+
+def test_inicio_de_sessao_ativa_nao_escreve_nada_edge_case() -> None:
+    """Caso de borda: o ambiente reenvia o início de uma sessão que segue ativa; nenhum evento nasce."""
+    kernel = _kernel_com_sessao("ativa")
+    servico, _ = _servico(kernel)
+    antes = _eventos(kernel)
+
+    recibo = servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook"))
+
+    assert recibo.sucesso is True
+    assert _eventos(kernel) == antes
+
+
+def test_sem_sessao_no_grafo_so_a_telemetria_registra_edge_case() -> None:
+    """Caso de borda: sem Sessao no grafo, o hook não cria nó nem evento; a linha da telemetria diz que a sessão houve."""
     kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-    servico = ServicoHarness(kernel)
-    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1"))
-    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook"))
+    servico, telemetria = _servico(kernel)
 
-    recibo = servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", motivo="resume"))
+    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-solta"))
+    recibo = servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-solta"))
 
-    assert recibo.id_setor == "setor-1"
-    view = kernel.obter_view()
-    assert view.obter_no("sess-hook").obter_propriedade("status") == "ativa"
-    assert len(view.listar_nos_por_tipo(TipoNo.SESSAO)) == 1
-
-
-def test_motivo_do_hook_vai_para_o_run_e_nao_para_o_resumo_da_sessao_nominal() -> None:
-    """`reason: other` estava gravado como resumo de dezesseis sessões; resumo é o que alguém declara."""
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-    servico = ServicoHarness(kernel)
-    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1", motivo="startup"))
-
-    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook", motivo="other"))
-
-    view = kernel.obter_view()
-    assert view.obter_no("run-sess-hook").obter_propriedade("motivo") == "other"
-    assert not view.obter_no("sess-hook").obter_propriedade("resumo")
+    assert recibo.sucesso is True and recibo.sessao_no_grafo is False
+    assert _eventos(kernel) == 0
+    assert kernel.obter_view().total_nos == 0
+    assert telemetria.da_sessao_do_humano("sess-solta") is not None
 
 
 def test_fim_sem_resumo_preserva_o_resumo_ja_declarado_edge_case() -> None:
     """Caso de borda: o humano escreveu o resumo no painel; o hook de fim não o apaga."""
-    kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel)
-    servico = ServicoHarness(kernel)
-    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor-1"))
+    kernel = _kernel_com_sessao()
+    servico, _ = _servico(kernel)
     declaracao = ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/sess-hook/propriedades/resumo", value="Resumo do humano")
-    kernel.submeter_patch(
-        PropostaPatch.criar(DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=(declaracao,), justificativa="resumo"))
-    )
+    dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=(declaracao,), justificativa="resumo")
+    assert kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso
 
-    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook", motivo="other"))
+    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook"))
 
     assert kernel.obter_view().obter_no("sess-hook").obter_propriedade("resumo") == "Resumo do humano"
+
+
+def test_fim_de_sessao_ja_concluida_nao_escreve_de_novo_edge_case() -> None:
+    """Caso de borda: o fim de uma Sessao que já está `concluida`, sem resumo declarado, não grava evento."""
+    kernel = _kernel_com_sessao("concluida")
+    servico, _ = _servico(kernel)
+    antes = _eventos(kernel)
+
+    servico.registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess-hook"))
+
+    assert _eventos(kernel) == antes
+
+
+def test_a_linha_da_telemetria_leva_a_raiz_do_repositorio_nominal(tmp_path: Path) -> None:
+    """Da subpasta onde o hook rodou, a linha guarda a raiz do repositório, como o Projeto a guarda."""
+    kernel = montar_kernel_em_memoria()
+    servico, telemetria = _servico(kernel)
+    raiz = Path(_repositorio_de_teste(tmp_path, "meu-repo"))
+    (raiz / "src").mkdir()
+
+    recibo = servico.registrar(
+        PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", diretorio_de_trabalho=str(raiz / "src"))
+    )
+
+    assert recibo.repositorio == texto_da_raiz(raiz)
+    assert telemetria.da_sessao_do_humano("sess-hook").repositorio == texto_da_raiz(raiz)
+
+
+def test_o_servico_nao_cria_projeto_setor_sessao_nem_run_nominal(tmp_path: Path) -> None:
+    """O grafo fica como estava depois de um ciclo inteiro numa pasta de repositório."""
+    kernel = montar_kernel_em_memoria()
+    servico, _ = _servico(kernel)
+    diretorio = _repositorio_de_teste(tmp_path, "meu-repo")
+
+    for fase in (FaseDoHarness.INICIO, FaseDoHarness.FIM):
+        servico.registrar(PedidoDeCicloDeVida(fase=fase, id_sessao="sess-hook", diretorio_de_trabalho=diretorio))
+
+    view = kernel.obter_view()
+    assert view.total_nos == 0 and _eventos(kernel) == 0
+    assert all(view.listar_nos_por_tipo(tipo) == [] for tipo in (TipoNo.PROJETO, TipoNo.SETOR, TipoNo.SESSAO, TipoNo.RUN))

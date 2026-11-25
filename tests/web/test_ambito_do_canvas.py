@@ -1,14 +1,13 @@
 """Testes do âmbito no canvas: os projetos de trabalho numa raiz, as sessões do hook na outra."""
 
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.harness.ambiente_padrao import AmbientePadrao, GarantidorDeAmbientePadrao
-from graphow.harness.servico_harness import FaseDoHarness, PedidoDeCicloDeVida, ServicoHarness
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.web.colapso_visual import OpcoesDeRecorteVisual
 from graphow.web.dto import RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
+from tests.harness.ambiente_do_hook import abrir_sessao_do_hook_de_antes, garantir_ambiente_do_hook
 
 IDS_DO_PROJETO: frozenset[str] = frozenset({"proj", "setor-a", "sess-a", "t-a"})
 IDS_DO_HOOK: frozenset[str] = frozenset(
@@ -46,8 +45,8 @@ def _montar_os_dois_ambitos() -> tuple[WriteKernel, CanvasWebController]:
     ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Setor a", id_no="setor-a", contido_em="proj"))
     ctrl.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao a", id_no="sess-a", contido_em="setor-a"))
     ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa a", id_no="t-a", sessao_id="sess-a"))
-    id_setor = GarantidorDeAmbientePadrao(kernel).garantir(AmbientePadrao(nome_do_projeto="meu-repo"))
-    ServicoHarness(kernel).registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor=id_setor))
+    id_setor = garantir_ambiente_do_hook(kernel, nome="meu-repo")
+    abrir_sessao_do_hook_de_antes(kernel, "sess-hook", id_setor)
     avulsos = (
         *_registro_do_agente("note-avulsa", TipoNo.NOTE, "Nota avulsa do agente"),
         *_registro_do_agente("quest-avulsa", TipoNo.QUESTION, "Pergunta avulsa do agente"),

@@ -33,7 +33,7 @@ def test_hook_com_variavel_de_ambiente_e_recusado_nominal(tmp_path: Path) -> Non
 
 def test_hook_com_argumento_invalido_e_recusado_nominal(tmp_path: Path) -> None:
     """Sem `--sessao` nem `--entrada-hook` o comando não tem sessão para registrar."""
-    _escrever_hook(tmp_path, "graphow harness --fase inicio --setor setor-1")
+    _escrever_hook(tmp_path, "graphow harness --fase inicio")
 
     problemas = VerificadorDeGuias(tmp_path).verificar()
 
@@ -43,7 +43,7 @@ def test_hook_com_argumento_invalido_e_recusado_nominal(tmp_path: Path) -> None:
 
 def test_hook_corrigido_passa_nominal(tmp_path: Path) -> None:
     """A forma que lê o payload na entrada padrão é aceita pelo parser real."""
-    _escrever_hook(tmp_path, "graphow harness --fase inicio --entrada-hook --setor setor-1")
+    _escrever_hook(tmp_path, "graphow harness --fase inicio --entrada-hook")
 
     assert VerificadorDeGuias(tmp_path).verificar() == ()
 

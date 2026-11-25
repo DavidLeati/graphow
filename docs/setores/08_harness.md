@@ -10,97 +10,36 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 
 ## Inventário
 
-15 módulos · 1721 linhas · 20 classes
+15 módulos · 1497 linhas · 18 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`harness/ambiente_padrao.py`](#harnessambientepadrao) | 163 | O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` dentro dele. |
-| [`harness/consumo_do_disparo.py`](#harnessconsumododisparo) | 83 | O que cada disparo do hook acrescenta ao Run: o consumo lido da transcrição e quem executou. |
-| [`harness/convention_adapter.py`](#harnessconventionadapter) | 87 | Adaptador de fallback baseado em convenção de chamada explícita. |
+| [`harness/consumo_do_disparo.py`](#harnessconsumododisparo) | 25 | O que o disparo do hook leva para a telemetria: o consumo lido da transcrição, no fim da sessão. |
 | [`harness/entrada_hook.py`](#harnessentradahook) | 130 | Leitura do JSON que o ambiente entrega na entrada padrão do hook. |
 | [`harness/forma_da_transcricao.py`](#harnessformadatranscricao) | 207 | A forma do contexto de uma execução: quanto cada turno carregou, o que as ferramentas devolveram, onde parou e o que leu. |
-| [`harness/hook_adapter.py`](#harnesshookadapter) | 87 | Adaptador de ciclo de vida via hooks de harness (ex: Claude Code / IDE). |
+| [`harness/hook_adapter.py`](#harnesshookadapter) | 48 | Adaptador de ciclo de vida via hooks de harness (ex: Claude Code / IDE). |
 | [`harness/identidade_harness.py`](#harnessidentidadeharness) | 30 | Identidade sob a qual um harness registra sessões e execuções no grafo. |
-| [`harness/interfaces.py`](#harnessinterfaces) | 43 | Interface abstrata para adaptadores de ciclo de vida do harness. |
+| [`harness/interfaces.py`](#harnessinterfaces) | 20 | Interface abstrata para adaptadores de ciclo de vida do harness. |
 | [`harness/leitura_por_shell.py`](#harnessleituraporshell) | 110 | Os caminhos que um comando de shell lê, tirados do texto do comando por heurística conservadora. |
 | [`harness/linha_de_cota.py`](#harnesslinhadecota) | 56 | A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transcrição. |
+| [`harness/pendencias_do_projeto.py`](#harnesspendenciasdoprojeto) | 58 | O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou. |
 | [`harness/repositorio.py`](#harnessrepositorio) | 18 | Do diretório de trabalho ao nome do projeto: o repositório é a unidade natural da memória. |
-| [`harness/retomada.py`](#harnessretomada) | 197 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
-| [`harness/servico_harness.py`](#harnessservicoharness) | 176 | Serviço que liga os hooks do ambiente ao grafo: abre, marca e fecha a execução. |
+| [`harness/retomada.py`](#harnessretomada) | 239 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
+| [`harness/servico_harness.py`](#harnessservicoharness) | 120 | Serviço que liga os hooks do ambiente à telemetria e, se ela existir, à Sessao do grafo. |
+| [`harness/telemetria_do_humano.py`](#harnesstelemetriadohumano) | 104 | A sessão do humano na telemetria: uma linha por sessão do Claude Code, aberta no início e fechada no fim. |
 | [`harness/transcricao.py`](#harnesstranscricao) | 315 | O consumo de uma execução lido da transcrição que o ambiente grava: tokens, modelos e tarefas. |
-
-## `harness/ambiente_padrao.py`
-
-O ambiente padrão da memória: o Projeto do repositório e o Setor `Memoria` dentro dele.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `ROTULO_DO_SETOR_DE_MEMORIA` | `str` | `'Memoria'` |
-| `DESCRICAO_DO_SETOR_DE_MEMORIA` | `str` | `'Ambiente padrao da memoria: as sessoes do harness, seus fechamentos, c…` |
-| `PREFIXO_DE_SETOR` | `str` | `'setor'` |
-| `SUFIXO_DO_SETOR_DE_MEMORIA` | `str` | `'memoria'` |
-| `RAMO_PADRAO` | `str` | `'main'` |
-
-### `AmbientePadrao`
-
-*DTO imutável* — Os identificadores e rótulos do ambiente padrão de um repositório.
-
-**Campos:** `nome_do_projeto: str`
-
-- `do_diretorio(diretorio: str) -> 'AmbientePadrao'` — Deriva do diretório de trabalho; vazio significa o diretório corrente do processo.
-- `slug() -> str` `[property]` — A forma do nome que entra nos identificadores.
-- `id_projeto() -> str` `[property]` — Id derivado do Projeto do ambiente, usado ao criá-lo quando nenhum outro nó o ocupa.
-- `id_setor() -> str` `[property]` — Id derivado do Setor de memória do repositório, com a mesma regra de ocupação.
-- `rotulo_do_projeto() -> str` `[property]` — O Projeto se chama como a pasta do repositório.
-- `rotulo_do_setor() -> str` `[property]` — O Setor de memória tem o mesmo rótulo em todo repositório.
-
-### `GarantidorDeAmbientePadrao`
-
-*serviço* — Garante que o Projeto e o Setor de memória existem, criando só o que falta.
-
-- `garantir(ambiente: AmbientePadrao, ramo_id: str) -> str` — Devolve o id do Setor de memória; vazio quando o grafo recusou criá-lo.
-
-### `IdsDoAmbiente`
-
-*DTO imutável* — Os ids com que o ambiente nasce: os derivados do nome ou, ocupados, os primeiros livres depois deles.
-
-**Campos:** `id_projeto: str`, `id_setor: str`
-
-- `reservar(ambiente: AmbientePadrao, projeto: NoGrafo | None, view: GrafoView) -> 'IdsDoAmbiente'` — Mantém o Projeto já achado e procura id livre para o que ainda vai nascer.
-
-### Funções do módulo
-
-- `localizar_setor_de_memoria(projeto: NoGrafo, ambiente: AmbientePadrao, view: GrafoView) -> NoGrafo | None` — O Setor de memória do Projeto: pelo id derivado ou pelo rótulo `Memoria`.
-- `montar_operacoes_do_ambiente(ambiente: AmbientePadrao, ids: IdsDoAmbiente) -> tuple[ItemPatch, ...]` — O Projeto, se ainda não existe, e o Setor de memória pendurado nele no mesmo lote.
 
 ## `harness/consumo_do_disparo.py`
 
-O que cada disparo do hook acrescenta ao Run: o consumo lido da transcrição e quem executou.
+O que o disparo do hook leva para a telemetria: o consumo lido da transcrição, no fim da sessão.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `TIPO_DE_AGENTE_DESCONHECIDO` | `str` | `'subagente'` |
-| `MOTIVO_SEM_AGENT_ID` | `str` | `'sem_agent_id'` |
 | `MOTIVO_SEM_TRANSCRIPT_PATH` | `str` | `'sem_transcript_path'` |
 
 ### Funções do módulo
 
-- `ler_disparo(fase: FaseDoHarness, entrada: EntradaDeHook) -> LeituraDaTranscricao` — No fim da sessão, a transcrição dela; no fim de um subagente, a dele; nas outras fases, nada.
-- `ler_consumo_do_disparo(fase: FaseDoHarness, entrada: EntradaDeHook) -> ConsumoDaTranscricao | None` — Só o consumo do disparo, para quem não precisa do motivo.
-- `descrever_disparo(fase: FaseDoHarness, entrada: EntradaDeHook, consumo: ConsumoDaTranscricao | None) -> dict[str, Any]` — As propriedades extras do Run; sem transcrição legível, o Run fica sem tokens, não com zero, e diz por quê.
-
-## `harness/convention_adapter.py`
-
-Adaptador de fallback baseado em convenção de chamada explícita.
-
-### `ConventionHarnessAdapter` (AdaptadorDeHarness)
-
-*serviço* — Adaptador agnóstico para ambientes sem suporte a hooks de ciclo de vida nativos.
-
-- `registrar_inicio_sessao(id_sessao: str, id_setor: str, metadados: Mapping[str, Any] | None) -> bool` — Cria o nó de Sessao no grafo, pendurado no Setor por 'contem'.
-- `registrar_fim_sessao(id_sessao: str, resumo: str) -> bool` — Atualiza a sessão como concluída.
-- `registrar_reabertura_sessao(id_sessao: str) -> bool` — Devolve a sessão a `ativa` quando o ambiente a retoma depois de concluída.
-- `registrar_execucao_run(id_sessao: str, modelo: str, dados_execucao: Mapping[str, Any]) -> str` — Registra nó Run simplificado, pendurado na Sessao por 'produz'.
+- `ler_disparo(fase: FaseDoHarness, entrada: EntradaDeHook) -> LeituraDaTranscricao` — No fim da sessão, a transcrição dela; no início, nada.
 
 ## `harness/entrada_hook.py`
 
@@ -187,12 +126,10 @@ Adaptador de ciclo de vida via hooks de harness (ex: Claude Code / IDE).
 
 ### `HookHarnessAdapter` (AdaptadorDeHarness)
 
-*serviço* — Captura eventos de lifecycle automáticos via hooks e traduz para patches no kernel.
+*serviço* — Traduz o início e o fim de uma sessão em duas escritas de status, sobre a Sessao que já existe.
 
-- `registrar_inicio_sessao(id_sessao: str, id_setor: str, metadados: Mapping[str, Any] | None) -> bool` — Emite patch de criação de Sessao e aresta 'contem' a partir do Setor.
 - `registrar_fim_sessao(id_sessao: str, resumo: str) -> bool` — Conclui a sessão e, só quando alguém o declarou, grava o resumo.
 - `registrar_reabertura_sessao(id_sessao: str) -> bool` — Devolve a sessão a `ativa`: o ambiente retoma sessões que o fim já encerrou.
-- `registrar_execucao_run(id_sessao: str, modelo: str, dados_execucao: Mapping[str, Any]) -> str` — Cria nó do tipo Run, pendurado na Sessao por 'produz' e ligado a ela por 'ocorreu_em'.
 
 ## `harness/identidade_harness.py`
 
@@ -214,12 +151,10 @@ Interface abstrata para adaptadores de ciclo de vida do harness.
 
 ### `AdaptadorDeHarness` (ABC)
 
-*contrato* — Contrato para captura e injeção desacoplada do ciclo de vida de sessões.
+*contrato* — Contrato das duas escritas que o hook faz, e só sobre a Sessao que já existe no grafo.
 
-- `registrar_inicio_sessao(id_sessao: str, id_setor: str, metadados: Mapping[str, Any] | None) -> bool` `[abstract]` — Registra a criação de uma nova sessão e vincula ao Setor correspondente.
 - `registrar_fim_sessao(id_sessao: str, resumo: str) -> bool` `[abstract]` — Marca a conclusão de uma sessão no grafo compartilhado.
 - `registrar_reabertura_sessao(id_sessao: str) -> bool` `[abstract]` — Devolve a `ativa` uma sessão que o fim já encerrou e o ambiente retomou.
-- `registrar_execucao_run(id_sessao: str, modelo: str, dados_execucao: Mapping[str, Any]) -> str` `[abstract]` — Registra um nó Run associado à sessão e retorna o ID gerado.
 
 ## `harness/leitura_por_shell.py`
 
@@ -267,6 +202,28 @@ A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transc
 
 - `ultima_cota(texto: str) -> CotaDeclarada | None` — A última linha de cota do texto; None quando ele não traz nenhuma.
 
+## `harness/pendencias_do_projeto.py`
+
+O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `STATUS_QUE_FECHA_O_GOAL` | `str` | `StatusTask.CONCLUIDO.value` |
+
+### `DescendenciaDoProjeto`
+
+*DTO imutável* — Os nós abaixo de um Projeto pela contenção, achados uma vez e consultados por tipo.
+
+**Campos:** `nos: tuple[NoGrafo, ...]`
+
+- `de(id_projeto: str, view: GrafoView) -> 'DescendenciaDoProjeto'` — Desce do Projeto sem repetir nó: um ciclo na contenção não prende a busca.
+- `do_tipo(tipo: TipoNo, onde: Callable[[NoGrafo], bool]) -> tuple[NoGrafo, ...]` — Os nós do tipo que passam no filtro, na ordem de criação.
+
+### Funções do módulo
+
+- `goal_esta_aberto(no: NoGrafo) -> bool` — O Goal que ninguém concluiu: sem status ou com qualquer status que não fecha.
+- `duvida_esta_aberta(no: NoGrafo) -> bool` — A Question que segue `aberta`; as antigas, sem status, contam como abertas.
+
 ## `harness/repositorio.py`
 
 Do diretório de trabalho ao nome do projeto: o repositório é a unidade natural da memória.
@@ -282,56 +239,71 @@ A vista de retomada: o que o hook de início imprime para o agente ler antes de 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `TITULO_DA_VISTA` | `str` | `'Memoria do graphow para esta sessao'` |
+| `TITULO_DOS_GOALS` | `str` | `'### Goals abertos'` |
+| `TITULO_DAS_DUVIDAS` | `str` | `'### Duvidas abertas'` |
 | `TITULO_DOS_APRENDIZADOS` | `str` | `'### Aprendizados aplicaveis'` |
 | `TITULO_DA_SESSAO_ANTERIOR` | `str` | `'### Sessao anterior'` |
 | `TITULO_DA_SESSAO_RETOMADA` | `str` | `'### Esta sessao (retomada)'` |
 | `LIMITE_DE_APRENDIZADOS` | `int` | `12` |
+| `LIMITE_DE_PENDENCIAS` | `int` | `8` |
 | `LIMITE_DE_CARACTERES_DA_CONDENSACAO` | `int` | `600` |
+| `LIMITE_DE_CARACTERES_DA_PERGUNTA` | `int` | `160` |
 | `SEM_APRENDIZADOS` | `str` | `'- nenhum aprendizado registrado para este projeto ainda: o que aprende…` |
-| `SEM_SESSAO_ANTERIOR` | `str` | `'- nenhuma sessao anterior neste Setor: esta e a primeira.'` |
-| `SEM_REGISTROS` | `str` | `' sem registros alem da telemetria: a sessao nao deixou Evidence, Decis…` |
+| `SEM_SESSAO_ANTERIOR` | `str` | `'- nenhuma sessao anterior com trabalho registrado neste Projeto.'` |
+| `SEM_GOALS` | `str` | `'- nenhum Goal aberto neste Projeto.'` |
+| `SEM_DUVIDAS` | `str` | `'- nenhuma duvida aberta neste Projeto.'` |
+| `SEM_PROJETO` | `str` | `'Este repositorio ainda nao tem Projeto no grafo: a sessao nasce na pri…` |
 
 ### `PedidoDeRetomada`
 
-*DTO imutável* — O que a vista precisa: a projeção, a sessão que abre e o Setor em que ela mora.
+*DTO imutável* — O que a vista precisa: a projeção, a sessão que abre e o Projeto do repositório (vazio se não há).
 
-**Campos:** `view: GrafoView`, `id_sessao: str`, `id_setor: str`
+**Campos:** `view: GrafoView`, `id_sessao: str`, `id_projeto: str`
 
 ### Funções do módulo
 
-- `montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]` — As linhas da vista, prontas para a saída padrão do hook; vazia se o Setor não existe.
+- `montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]` — As linhas da vista, prontas para a saída padrão do hook; só a sessão e o protocolo quando não há Projeto.
 
 ## `harness/servico_harness.py`
 
-Serviço que liga os hooks do ambiente ao grafo: abre, marca e fecha a execução.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `EVENTO_POR_FASE` | `Mapping[FaseDoHarness, TipoEvento]` | `{FaseDoHarness.INICIO: TipoEvento.EXECUCAO_SOLICITADA, FaseDoHarness.PR…` |
+Serviço que liga os hooks do ambiente à telemetria e, se ela existir, à Sessao do grafo.
 
 ### `FaseDoHarness` (str, Enum)
 
-*serviço* — Momentos do ciclo de vida que o ambiente comunica ao grafo.
+*serviço* — Os dois momentos do ciclo de vida que o ambiente comunica: o SessionStart e o SessionEnd.
 
 ### `PedidoDeCicloDeVida`
 
-*DTO imutável* — O que o hook informa ao grafo em cada disparo.
+*DTO imutável* — O que o hook informa em cada disparo.
 
-**Campos:** `fase: FaseDoHarness`, `id_sessao: str`, `id_setor: str`, `modelo: str`, `resumo: str`, `ramo_id: str`, `metadados: Mapping[str, Any]`, `diretorio_de_trabalho: str`, `motivo: str`, `id_agente: str`
-
-- `id_run() -> str` `[property]` — Identificador estável do Run: um por sessão, para as fases dela; um por subagente despachado.
+**Campos:** `fase: FaseDoHarness`, `id_sessao: str`, `modelo: str`, `resumo: str`, `ramo_id: str`, `diretorio_de_trabalho: str`, `leitura: LeituraDaTranscricao`
 
 ### `ResultadoCicloDeVida`
 
-*DTO imutável* — Recibo do que o serviço conseguiu registrar no grafo.
+*DTO imutável* — Recibo do que o serviço fez: se deu certo, a raiz do repositório e se havia Sessao no grafo.
 
-**Campos:** `sucesso: bool`, `id_run: str`, `mensagem: str`, `versao_log: int`, `id_setor: str`
+**Campos:** `sucesso: bool`, `mensagem: str`, `repositorio: str`, `sessao_no_grafo: bool`
 
 ### `ServicoHarness`
 
-*serviço* — Traduz cada disparo do hook em escrita no grafo, sob identidade fixada.
+*serviço* — Traduz cada disparo do hook em telemetria e, quando a Sessao já existe, em troca de status.
 
-- `registrar(pedido: PedidoDeCicloDeVida) -> ResultadoCicloDeVida` — Executa o efeito da fase sobre a sessão e emite o evento de execução.
+- `registrar(pedido: PedidoDeCicloDeVida) -> ResultadoCicloDeVida` — Abre ou fecha a linha da telemetria e acerta o status da Sessao, se ela existe.
+
+## `harness/telemetria_do_humano.py`
+
+A sessão do humano na telemetria: uma linha por sessão do Claude Code, aberta no início e fechada no fim.
+
+### `SessaoDoHook`
+
+*DTO imutável* — O que o hook sabe da sessão: o id, a raiz do repositório onde rodou e o modelo declarado.
+
+**Campos:** `id: str`, `repositorio: str`, `modelo: str`
+
+### Funções do módulo
+
+- `abrir_linha(telemetria: RepositorioTelemetria, sessao: SessaoDoHook) -> None` — Abre a linha da sessão; se ela já existe (sessão retomada), a devolve a `em_andamento` sem fim.
+- `fechar_linha(telemetria: RepositorioTelemetria, sessao: SessaoDoHook, leitura: LeituraDaTranscricao) -> None` — Fecha a linha com o consumo lido da transcrição; sem linha aberta (hook instalado no meio), abre e fecha.
 
 ## `harness/transcricao.py`
 

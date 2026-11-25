@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-32 módulos · 5637 linhas · 33 classes
+31 módulos · 5512 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -21,7 +21,6 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/composicao.py`](#kernelcomposicao) | 49 | Raiz de composição do kernel: monta repositórios e portões numa peça só. |
 | [`kernel/conversao_eventos.py`](#kernelconversaoeventos) | 151 | Conversão de operações JSON Patch RFC 6902 em eventos formais do log. |
 | [`kernel/estrutura_apos_lote.py`](#kernelestruturaaposlote) | 135 | Hierarquia e origem conferidas no estado depois do lote, e não na lista de criações. |
-| [`kernel/execucao.py`](#kernelexecucao) | 70 | Registro do ciclo de vida de execução de um agente no log compartilhado. |
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
 | [`kernel/gestos_de_no.py`](#kernelgestosdeno) | 242 | Gestos de governança que o RoleGate aplica aos nós: quem os faz é decidido pela política do projeto. |
@@ -39,12 +38,12 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/politica_governanca.py`](#kernelpoliticagovernanca) | 66 | Resolve a política de governança efetiva lendo o estado do grafo. |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
-| [`kernel/role_gate.py`](#kernelrolegate) | 375 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
+| [`kernel/role_gate.py`](#kernelrolegate) | 376 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
 | [`kernel/schema_gate.py`](#kernelschemagate) | 388 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
-| [`kernel/telemetria.py`](#kerneltelemetria) | 102 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
+| [`kernel/telemetria.py`](#kerneltelemetria) | 79 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
 | [`kernel/veredito_de_fechamento.py`](#kernelvereditodefechamento) | 123 | Quem fecha uma Task precisa de revisão aprovada: a regra do kernel, fora da política. |
 | [`kernel/veredito_reservado.py`](#kernelvereditoreservado) | 56 | A propriedade `veredito` de uma Evidence é de quem julga: revisor, humano ou árbitro. |
-| [`kernel/write_kernel.py`](#kernelwritekernel) | 309 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
+| [`kernel/write_kernel.py`](#kernelwritekernel) | 276 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
 
 ## `kernel/aceite_pelo_teto.py`
 
@@ -183,24 +182,6 @@ Hierarquia e origem conferidas no estado depois do lote, e não na lista de cria
 - `nos_fora_da_hierarquia() -> tuple[str, ...]` — Nós que o lote cria, ou de que o agente tira a contenção, e ficam sem pai.
 - `depois_no_log(proposta: PropostaPatch) -> GrafoEstado` — O estado depois do lote com os nós criados no fim do log e com a proveniência de quem propõe.
 - `aprendizados_sem_origem() -> tuple[str, ...]` — Aprendizados que o lote cria, ou de que o agente tira a origem, e ficam sem `deriva_de`.
-
-## `kernel/execucao.py`
-
-Registro do ciclo de vida de execução de um agente no log compartilhado.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `EVENTOS_DE_CICLO_DE_EXECUCAO` | `frozenset[TipoEvento]` | `frozenset({TipoEvento.EXECUCAO_SOLICITADA, TipoEvento.EXECUCAO_INICIADA…` |
-
-### `PedidoDeExecucao`
-
-*DTO imutável* — Fato de ciclo de vida a registrar, com a identidade de quem o observou.
-
-**Campos:** `id_run: str`, `id_sessao: str`, `tipo_evento: TipoEvento`, `autor: str`, `papel: PapelAutor`, `origem: OrigemEvento`, `ramo_id: str`, `dados: Mapping[str, Any]`
-
-- `eh_de_ciclo_de_execucao() -> bool` `[property]` — Recusa qualquer tipo de evento que não pertença a este canal.
-- `montar_payload() -> dict[str, Any]` — Payload do evento, com o vínculo à sessão sempre presente.
-- `montar_evento(seq: int) -> EventoLog` — Constrói o evento numerado na posição informada do log.
 
 ## `kernel/fechamento_do_goal.py`
 
@@ -681,7 +662,6 @@ Descrição dos spans que o kernel emite a cada escrita aceita ou recusada.
 | :--- | :--- | :--- |
 | `SISTEMA` | `str` | `'graphow'` |
 | `ATRIBUTO_SISTEMA` | `str` | `'gen_ai.system'` |
-| `ATRIBUTO_MODELO` | `str` | `'gen_ai.model'` |
 | `ATRIBUTO_PAPEL` | `str` | `'agent.role'` |
 | `ATRIBUTO_AUTOR` | `str` | `'graphow.autor'` |
 | `ATRIBUTO_PATCH` | `str` | `'graphow.patch.id'` |
@@ -690,10 +670,7 @@ Descrição dos spans que o kernel emite a cada escrita aceita ou recusada.
 | `ATRIBUTO_PORTAO` | `str` | `'graphow.portao'` |
 | `ATRIBUTO_MODO_DE_FALHA` | `str` | `'graphow.modo_de_falha'` |
 | `ATRIBUTO_EVENTOS` | `str` | `'graphow.eventos.total'` |
-| `ATRIBUTO_RUN` | `str` | `'graphow.run.id'` |
-| `ATRIBUTO_SESSAO` | `str` | `'graphow.sessao.id'` |
 | `OPERACAO_SUBMETER_PATCH` | `str` | `'graphow.patch.submeter'` |
-| `OPERACAO_REGISTRAR_EXECUCAO` | `str` | `'graphow.execucao.registrar'` |
 
 ### `FatoDeEscrita`
 
@@ -704,7 +681,6 @@ Descrição dos spans que o kernel emite a cada escrita aceita ou recusada.
 ### Funções do módulo
 
 - `montar_span_de_patch(proposta: PropostaPatch, fato: FatoDeEscrita) -> DadosSpanDTO` — Descreve o span de uma submissão ao PatchBoard, aceita ou recusada.
-- `montar_span_de_execucao(pedido: PedidoDeExecucao, sucesso: bool) -> DadosSpanDTO` — Descreve o span de um fato de ciclo de vida vindo do harness.
 
 ## `kernel/veredito_de_fechamento.py`
 
@@ -764,7 +740,6 @@ Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard).
 - `registrar_observador(observador: ObservadorCommit) -> None` — Inscreve um observador para receber os eventos aceitos pelos portões.
 - `observadores_registrados() -> tuple[str, ...]` `[property]` — Nomes dos observadores ativos, em ordem de registro.
 - `submeter_patch(proposta: PropostaPatch) -> ResultadoSubmissao` — Executa os 4 portões contra o log atual e persiste o lote atomicamente.
-- `registrar_execucao(pedido: PedidoDeExecucao) -> ResultadoSubmissao` — Grava um fato de ciclo de vida de execução no log e notifica os observadores.
 - `obter_estado(ramo_id: str) -> GrafoEstado` — Consulta a projeção do ramo já reconciliada com o log persistido.
 - `obter_view(ramo_id: str) -> GrafoView` — Fornece visão imutável CQRS do grafo, com o índice de rollup do ramo.
 - `repositorio() -> RepositorioEventos` `[property]` — Repositório de eventos injetado, para colaboradores que leem o log cru.

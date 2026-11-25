@@ -118,7 +118,6 @@ O id da sessão não chega por variável de ambiente. A primeira versão do arqu
 
 ```powershell
 graphow harness --fase inicio --sessao sess-01 --modelo opus-5
-graphow harness --fase progresso --sessao sess-01
 graphow harness --fase fim --sessao sess-01 --resumo "3 tarefas concluidas"
 ```
 

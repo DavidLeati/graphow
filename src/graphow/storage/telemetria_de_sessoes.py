@@ -17,6 +17,12 @@ A linha nasce antes de a sessão abrir, `em_andamento`, e é atualizada quando
 ela termina. Se o orquestrador cai no meio, a linha fica, com o stream da
 invocação, e a retomada a recupera dele (orquestrador/sessoes_de_papel.py).
 O banco de antes da coluna `estado` ganha a coluna ao abrir, com `concluida`.
+
+A sessão do humano também mora aqui: uma linha por sessão do Claude Code, com
+papel `humano`, `id_goal` vazio, a raiz do repositório onde ela rodou e, no fim,
+os tokens, o modelo e os turnos que o hook leu da transcrição. O hook não grava
+nó nenhum no grafo; é esta linha que diz que a sessão houve. O banco de antes da
+coluna `repositorio` ganha a coluna ao abrir, vazia.
 """
 
 from collections.abc import Mapping, Sequence
@@ -48,21 +54,28 @@ DDL_TABELA_TELEMETRIA: str = """
         erro TEXT NOT NULL DEFAULT '',
         arquivo_stream TEXT NOT NULL DEFAULT '',
         comando_json TEXT NOT NULL DEFAULT '[]',
-        estado TEXT NOT NULL DEFAULT 'concluida'
+        estado TEXT NOT NULL DEFAULT 'concluida',
+        repositorio TEXT NOT NULL DEFAULT ''
     );
 """
 ESTADO_EM_ANDAMENTO: str = "em_andamento"
 ESTADO_CONCLUIDA: str = "concluida"
 ESTADO_RECUPERADA: str = "recuperada"
 COLUNA_DO_ESTADO: str = "estado"
-DDL_COLUNA_DO_ESTADO: str = (
-    f"ALTER TABLE telemetria_de_sessoes ADD COLUMN {COLUNA_DO_ESTADO} TEXT NOT NULL DEFAULT '{ESTADO_CONCLUIDA}';"
-)
+COLUNA_DO_REPOSITORIO: str = "repositorio"
+# As colunas que bancos mais antigos não têm, com o DDL que as acrescenta: a abertura confere uma a uma.
+COLUNAS_ACRESCENTADAS: dict[str, str] = {
+    COLUNA_DO_ESTADO: (
+        f"ALTER TABLE telemetria_de_sessoes ADD COLUMN {COLUNA_DO_ESTADO} TEXT NOT NULL DEFAULT '{ESTADO_CONCLUIDA}';"
+    ),
+    COLUNA_DO_REPOSITORIO: f"ALTER TABLE telemetria_de_sessoes ADD COLUMN {COLUNA_DO_REPOSITORIO} TEXT NOT NULL DEFAULT '';",
+}
+PAPEL_DO_HUMANO: str = "humano"
 DDL_INDICE_DO_GOAL: str = "CREATE INDEX IF NOT EXISTS idx_telemetria_goal ON telemetria_de_sessoes (id_goal, id);"
 COLUNAS: tuple[str, ...] = (
     "id_goal", "papel", "fatia", "tentativa", "session_id", "retomada", "modelo", "inicio", "fim", "duracao_s",
     "custo_usd", "tokens_json", "turnos", "codigo_saida", "tempo_esgotado", "is_error", "erro", "arquivo_stream",
-    "comando_json", COLUNA_DO_ESTADO,
+    "comando_json", COLUNA_DO_ESTADO, COLUNA_DO_REPOSITORIO,
 )
 CHAVE_DO_TOTAL_DE_TOKENS: str = "total"
 
@@ -91,6 +104,7 @@ class SessaoRegistrada:
     arquivo_stream: str = ""
     comando: tuple[str, ...] = field(default_factory=tuple)
     estado: str = ESTADO_CONCLUIDA
+    repositorio: str = ""
     id_linha: int = field(default=0, compare=False)
 
     @property
@@ -105,7 +119,7 @@ class SessaoRegistrada:
             self.inicio, self.fim, self.duracao_s, self.custo_usd,
             None if self.tokens is None else json.dumps(dict(self.tokens), sort_keys=True), self.turnos,
             self.codigo_saida, int(self.tempo_esgotado), int(self.is_error), self.erro, self.arquivo_stream,
-            json.dumps(list(self.comando), ensure_ascii=False), self.estado,
+            json.dumps(list(self.comando), ensure_ascii=False), self.estado, self.repositorio,
         )
 
     @classmethod
@@ -122,6 +136,7 @@ class SessaoRegistrada:
             tempo_esgotado=bool(valores["tempo_esgotado"]), is_error=bool(valores["is_error"]),
             erro=str(valores["erro"]), arquivo_stream=str(valores["arquivo_stream"]),
             comando=tuple(json.loads(valores["comando_json"] or "[]")), estado=str(valores[COLUNA_DO_ESTADO]),
+            repositorio=str(valores[COLUNA_DO_REPOSITORIO]),
         )
 
 
@@ -185,8 +200,8 @@ class RepositorioTelemetria:
             self._conexao.execute(DDL_TABELA_TELEMETRIA)
             self._conexao.execute(DDL_INDICE_DO_GOAL)
             colunas = {str(linha[1]) for linha in self._conexao.execute("PRAGMA table_info(telemetria_de_sessoes);")}
-            if COLUNA_DO_ESTADO not in colunas:
-                self._conexao.execute(DDL_COLUNA_DO_ESTADO)
+            for ddl in (ddl for coluna, ddl in COLUNAS_ACRESCENTADAS.items() if coluna not in colunas):
+                self._conexao.execute(ddl)
             self._confirmar()
 
     def _confirmar(self) -> None:
@@ -220,6 +235,17 @@ class RepositorioTelemetria:
                 f"SELECT id, {', '.join(COLUNAS)} FROM telemetria_de_sessoes WHERE id_goal = ? ORDER BY id ASC;", (id_goal,)
             )
             return tuple(replace(SessaoRegistrada.da_linha(linha[1:]), id_linha=int(linha[0])) for linha in cursor.fetchall())
+
+    def da_sessao_do_humano(self, session_id: str) -> SessaoRegistrada | None:
+        """A linha da sessão do humano com este id, a mais recente; None se o hook ainda não a abriu."""
+        with self._lock:
+            cursor = self._conexao.execute(
+                f"SELECT id, {', '.join(COLUNAS)} FROM telemetria_de_sessoes WHERE papel = ? AND session_id = ? "
+                "ORDER BY id DESC LIMIT 1;",
+                (PAPEL_DO_HUMANO, session_id),
+            )
+            linha = cursor.fetchone()
+        return None if linha is None else replace(SessaoRegistrada.da_linha(linha[1:]), id_linha=int(linha[0]))
 
     def totais(self, id_goal: str) -> TotaisDeTelemetria:
         """Os totais do Goal inteiro."""

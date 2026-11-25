@@ -1,74 +1,45 @@
-"""Testes unitários para HookHarnessAdapter."""
+"""Testes unitários para HookHarnessAdapter: as duas escritas que o hook faz, sobre a Sessao que já existe."""
 
-from graphow.core.types import PapelAutor, TipoAresta, TipoNo
+from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.harness.hook_adapter import HookHarnessAdapter
-from graphow.kernel.patch_models import (
-    DadosPropostaPatch,
-    ItemPatch,
-    OperacaoPatch,
-    PropostaPatch,
-)
 from graphow.kernel.write_kernel import WriteKernel
-from graphow.storage.in_memory_store import InMemoryEventStore
+from tests.kernel.lotes_sob_o_projeto import aresta, no, submeter
 
 
-def _criar_ambiente_com_setor() -> tuple[WriteKernel, HookHarnessAdapter]:
-    """Cria repositório, kernel com Setor pré-existente e adaptador."""
-    store = InMemoryEventStore()
-    kernel = WriteKernel(store)
-    # Pré-cria Projeto e Setor
-    dados = DadosPropostaPatch(
-        "david",
-        PapelAutor.HUMANO,
-        [
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/proj-1", value={"id": "proj-1", "tipo": TipoNo.PROJETO.value}),
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/setor-1", value={"id": "setor-1", "tipo": TipoNo.SETOR.value}),
-            ItemPatch(op=OperacaoPatch.ADD, path="/arestas/e-contem", value={
-                "id": "e-contem", "origem_id": "proj-1", "destino_id": "setor-1", "tipo": TipoAresta.CONTEM.value
-            }),
-        ],
-    )
-    kernel.submeter_patch(PropostaPatch.criar(dados))
-    adapter = HookHarnessAdapter(kernel)
-    return kernel, adapter
+def _criar_ambiente_com_sessao(status: str = "ativa") -> tuple[WriteKernel, HookHarnessAdapter]:
+    """Kernel com o Projeto e a Sessao que a primeira escrita de memória criou, e o adaptador."""
+    kernel = montar_kernel_em_memoria()
+    assert submeter(
+        kernel, (no("proj-1", "Projeto"), no("sess-100", "Sessao", status=status), aresta("proj-1", "sess-100", "contem"))
+    ).sucesso
+    return kernel, HookHarnessAdapter(kernel)
 
 
-def test_hook_adapter_ciclo_vida_nominal() -> None:
-    """Testa abertura de sessão, registro de run e fechamento via hooks."""
-    kernel, adapter = _criar_ambiente_com_setor()
+def test_fim_conclui_a_sessao_e_grava_o_resumo_declarado_nominal() -> None:
+    """O fim passa a Sessao a `concluida`; o resumo vai junto quando alguém o declarou."""
+    kernel, adapter = _criar_ambiente_com_sessao()
 
-    # Início de sessão
-    sucesso_inicio = adapter.registrar_inicio_sessao("sess-100", "setor-1", {"contexto": "testes"})
-    assert sucesso_inicio is True
+    assert adapter.registrar_fim_sessao("sess-100", "Concluído com sucesso") is True
 
-    view = kernel.obter_view("main")
-    assert view.contem_no("sess-100") is True
-
-    # Registro de Run
-    id_run = adapter.registrar_execucao_run("sess-100", "claude-3-7-sonnet", {"tokens": 1200})
-    assert id_run.startswith("run-")
-    view_apos_run = kernel.obter_view("main")
-    assert view_apos_run.contem_no(id_run) is True
-
-    # Fim de sessão
-    sucesso_fim = adapter.registrar_fim_sessao("sess-100", "Concluído com sucesso")
-    assert sucesso_fim is True
-    no_sess = kernel.obter_view("main").obter_no("sess-100")
-    assert no_sess is not None
-    assert no_sess.obter_propriedade("status") == "concluida"
+    sessao = kernel.obter_view("main").obter_no("sess-100")
+    assert sessao is not None
+    assert sessao.obter_propriedade("status") == "concluida"
+    assert sessao.obter_propriedade("resumo") == "Concluído com sucesso"
 
 
-def test_hook_adapter_setor_inexistente_edge_case() -> None:
-    """Caso de borda: vinculação a setor inexistente falha na validação do schema."""
-    _, adapter = _criar_ambiente_com_setor()
-    sucesso = adapter.registrar_inicio_sessao("sess-err", "setor-fantasma")
-    assert sucesso is False
+def test_fim_de_sessao_que_nao_existe_falha_sem_criar_nada_edge_case() -> None:
+    """Caso de borda: o adaptador não cria a Sessao; escrever no status de um nó que não existe é recusado."""
+    kernel, adapter = _criar_ambiente_com_sessao()
+    antes = len(kernel.repositorio.ler_eventos("main"))
+
+    assert adapter.registrar_fim_sessao("sess-fantasma") is False
+    assert not kernel.obter_view("main").contem_no("sess-fantasma")
+    assert len(kernel.repositorio.ler_eventos("main")) == antes
 
 
 def test_reabertura_devolve_a_sessao_a_ativa_nominal() -> None:
     """O ambiente retoma sessões que o fim já encerrou; o adaptador as reabre."""
-    kernel, adapter = _criar_ambiente_com_setor()
-    adapter.registrar_inicio_sessao("sess-100", "setor-1")
+    kernel, adapter = _criar_ambiente_com_sessao()
     adapter.registrar_fim_sessao("sess-100")
 
     assert adapter.registrar_reabertura_sessao("sess-100") is True
@@ -77,8 +48,7 @@ def test_reabertura_devolve_a_sessao_a_ativa_nominal() -> None:
 
 def test_fim_sem_resumo_nao_escreve_resumo_vazio_edge_case() -> None:
     """Caso de borda: sem resumo declarado, a propriedade nem nasce; gravar o vazio apagava o do humano."""
-    kernel, adapter = _criar_ambiente_com_setor()
-    adapter.registrar_inicio_sessao("sess-100", "setor-1")
+    kernel, adapter = _criar_ambiente_com_sessao()
 
     adapter.registrar_fim_sessao("sess-100")
 

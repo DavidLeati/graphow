@@ -462,13 +462,10 @@ graphow orquestrar --spec docs/pedido.md --repo . --modo autonomo --ciclos-de-co
 # O modelo de cada tipo de verificacao: a cacada (verificador), a do marco e a conferencia
 graphow orquestrar --goal goal-relatorio --modelo-verificador opus --modelo-marco sonnet --modelo-conferencia sonnet
 
-# Registrar o ciclo de vida de uma execução (chamado pelos hooks do ambiente).
-# Sem --setor, a sessão nasce no ambiente padrão do repositório em que o comando roda
+# Registrar o início e o fim de uma sessão do humano na telemetria (chamado pelos hooks do ambiente).
+# O hook não cria nó: no início imprime a memória do Projeto do repositório; no fim fecha a linha com os tokens
 graphow harness --fase inicio --sessao sess-01 --modelo opus-5
 graphow harness --fase fim --sessao sess-01 --resumo "3 tarefas concluidas"
-
-# O fim de um subagente (o hook SubagentStop antigo, que o setup não instala mais): um Run com os tokens e o modelo
-graphow harness --fase subagente --entrada-hook
 
 # Medir a escala do grafo que está no banco: peso do canvas por recorte,
 # custo de navegar, custo de buscar e o custo do rollup com o fechamento
@@ -670,11 +667,12 @@ sobre eles.
 ## 🔗 Harness: o Grafo Sabe que a Sessão Existe
 
 `graphow harness` é a porta pela qual os hooks de início e fim de sessão do
-ambiente escrevem no log. Cada disparo emite um evento de ciclo de vida
-(`execucao_solicitada`, `execucao_iniciada`, `execucao_concluida`), projetado no
-nó `Run` da sessão. O evento diz em que sessão a execução ocorreu, e a projeção
-pendura o `Run` nela por `produz` e `ocorreu_em`: a execução mora dentro da
-hierarquia, como qualquer nó de trabalho, e não na pasta "Fora da hierarquia".
+ambiente falam com o grafo, e **o hook não cria nó**: nem Projeto, nem Setor,
+nem Sessao, nem `Run`. Cada sessão do humano vira uma linha em
+`telemetria_de_sessoes` (papel `humano`, sessão, raiz do repositório, início,
+fim, tokens, modelo e turnos), e a `Sessao` que a primeira escrita de memória
+cria só muda de status quando já existe. Os eventos `execucao_*` de antes
+seguem no log e viram `Run` no replay.
 
 O identificador da sessão **não vem de variável de ambiente**: o hook entrega um
 objeto JSON na entrada padrão, com `session_id` e `cwd` dentro. `--entrada-hook`
@@ -687,10 +685,11 @@ graphow harness --fase inicio --entrada-hook
 **O que o hook de início imprime vira contexto do agente.** O ambiente injeta a
 saída padrão do hook de SessionStart na conversa, e é por aí que a memória
 chega sem depender de skill instalada nem de CLAUDE.md: junto do recibo sai a
-**vista de retomada** (`harness/retomada.py`): onde a sessão mora (Projeto,
-Setor e o id da sessão, que as ferramentas pedem), os aprendizados que valem
-ali (promovidos ao Projeto ou ao Setor, globais, e os nascidos no Setor ainda
-sem promoção), o que a sessão anterior deixou (balanço, fechamento
+**vista de retomada** (`harness/retomada.py`): o Projeto do repositório e o id
+da sessão (que as ferramentas pedem), os Goals e as dúvidas abertos dele, os
+aprendizados que valem para o Projeto (gravados nele ou, nas promoções antigas,
+no Setor dele; os globais; e os nascidos nele ainda sem promoção), o que a
+sessão anterior com trabalho deixou (balanço, fechamento
 determinístico, a condensação em prosa se um agente a escreveu, ou a `Task` de
 condensar que ficou pendente, com o id para assumir) e o protocolo de memória,
 o mesmo que o servidor MCP declara em `instructions`. Uma sessão retomada
@@ -698,18 +697,12 @@ também se apresenta a si mesma. A entrada e a saída do hook são postas em
 UTF-8, porque o Windows abre os canos em cp1252 e um aprendizado com acento
 chegaria trocado.
 
-**A memória tem ambiente padrão.** Nada precisa existir no grafo antes do
-primeiro hook: sem `--setor`, a sessão nasce no repositório em que o hook rodou,
-lido do `cwd` do payload. O harness garante o `Projeto` com o nome da pasta do
-repositório (um worktree do git conta como o repositório principal, para a
-memória não se partir por worktree) e o `Setor` `Memoria` dentro dele, criados na
-primeira sessão e reaproveitados nas seguintes. Esse `Projeto` é das sessões do
-hook, e não de trabalho. Um `Projeto` que o humano ou o planejador criou com o
-nome do repositório não é reaproveitado: o ambiente nasce ao lado dele, com
-sufixo no id se o id derivado já estiver ocupado. Um `Setor` chamado `Memoria`
-dentro do ambiente é reaproveitado. É por isso que o papel `sistema` cria
-`Projeto` e `Setor`: só o ambiente padrão, e nunca o grafo de trabalho.
-`--setor <id>` continua valendo para quem quer a sessão em outro lugar.
+**A memória é a do Projeto do repositório.** Nada precisa existir no grafo antes
+do primeiro hook, e o hook não cria nada: ele só lê. O Projeto é achado pelo
+`cwd` do payload (`projection/projeto_do_repositorio.py`: `GRAPHOW_PROJETO`, a
+propriedade `repositorio`, o ambiente que o hook de antes criou para a pasta), e
+um worktree do git conta como o repositório principal. Sem Projeto, a vista traz
+o id da sessão e o protocolo.
 
 **Projetos e sessões do hook ficam em raízes separadas.** O ambiente padrão
 guarda uma sessão por vez que o agente roda, com os `Run` de telemetria, e no
@@ -724,9 +717,8 @@ Uma sessão do hook que alguém move para um Setor de trabalho passa a morar nel
 com o que produziu.
 
 Uma sessão que o hook de fim já encerrou e o ambiente retoma volta a `ativa`,
-para o painel não a mostrar fechada enquanto o agente trabalha nela. O `source`
-do início e o `reason` do fim vão para o `Run` como `motivo`; o `resumo` da
-sessão só muda quando alguém o declara, por `--resumo`, por `encerrar_sessao`
+para o painel não a mostrar fechada enquanto o agente trabalha nela. O `resumo`
+da `Sessao` só muda quando alguém o declara, por `--resumo`, por `encerrar_sessao`
 ou pelo painel, e o hook de fim nunca o apaga.
 
 Fora de um hook, a sessão é declarada à mão. `--sessao` e `--entrada-hook` são

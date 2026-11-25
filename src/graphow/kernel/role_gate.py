@@ -75,10 +75,11 @@ class RoleGate:
         # poderes extras (Constraint, remover, responder, promover, fechar,
         # encerrar) vêm da política de governança do projeto do alvo.
         PapelAutor.ARBITRO: frozenset({TipoNo.EVIDENCE, TipoNo.DECISION, TipoNo.NOTE}),
-        # O harness registra a sessao em que roda, a propria telemetria e, quando
-        # o humano nao configurou um Setor, o ambiente padrao da memoria: o
-        # Projeto do repositorio e o Setor `Memoria`. Nada do grafo de trabalho,
-        # e nenhum papel de agente alcanca `sistema`. Ver harness/ambiente_padrao.py.
+        # O harness so muda o status da Sessao que ja existe. Ate a T4f5 ele tambem
+        # criava a sessao, a telemetria (Run) e o ambiente padrao da memoria (o
+        # Projeto do repositorio e o Setor `Memoria`): o banco do dono guarda tudo
+        # isso, entao o papel segue podendo editar esses tipos. Nada do grafo de
+        # trabalho, e nenhum papel de agente alcanca `sistema`.
         PapelAutor.SISTEMA: frozenset({TipoNo.RUN, TipoNo.SESSAO, TipoNo.PROJETO, TipoNo.SETOR}),
     }
 

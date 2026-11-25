@@ -6,7 +6,6 @@ import pytest
 
 from graphow.core.models import NoGrafo
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.harness.ambiente_padrao import AmbientePadrao, GarantidorDeAmbientePadrao
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.kernel.write_kernel import WriteKernel
@@ -14,6 +13,7 @@ from graphow.orquestrador.contexto_do_laco import MotivoDaParada, OpcoesDoLaco
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.projeto_do_repositorio import VARIAVEL_DO_PROJETO
 
+from tests.harness.ambiente_do_hook import garantir_ambiente_do_hook
 from tests.orquestrador.apoio_git import criar_repositorio
 from tests.orquestrador.apoio_laco import Bancada, montar_bancada
 from tests.orquestrador.test_retomada import roteiro_farto
@@ -93,7 +93,7 @@ def test_dois_repositorios_com_o_mesmo_nome_de_pasta_dao_dois_projetos_nominal(t
 def test_o_ambiente_do_hook_vira_o_projeto_do_repositorio_na_primeira_escrita_nominal(tmp_path: Path) -> None:
     """T4f2.6: o Projeto que o hook criou para a pasta recebe o Goal e a propriedade `repositorio`, sem nascer outro."""
     bancada = montar_bancada(tmp_path, roteiro_farto())
-    GarantidorDeAmbientePadrao(bancada.kernel).garantir(AmbientePadrao.do_diretorio(str(bancada.repositorio)))
+    garantir_ambiente_do_hook(bancada.kernel, bancada.repositorio)
     assert [no.proveniencia.papel for no in _projetos(bancada.kernel.obter_view())] == [PapelAutor.SISTEMA.value]
 
     _criar_goal(bancada, bancada.repositorio)
@@ -133,7 +133,7 @@ def test_a_variavel_com_id_que_nao_existe_para_sem_criar_o_goal_edge_case(tmp_pa
 def test_o_goal_do_gerente_no_projeto_do_hook_adota_o_repositorio_na_primeira_chamada_nominal(tmp_path: Path) -> None:
     """T4f2.6 na adoção (T4f4): o Goal do gerente que o Projeto do hook contém, ao ser adotado, grava `repositorio` no Projeto."""
     bancada = montar_bancada(tmp_path, roteiro_farto())
-    GarantidorDeAmbientePadrao(bancada.kernel).garantir(AmbientePadrao.do_diretorio(str(bancada.repositorio)))
+    garantir_ambiente_do_hook(bancada.kernel, bancada.repositorio)
     _goal_do_gerente_no_projeto(bancada.kernel, "proj-brinquedo")
 
     parada = bancada.orquestrador().rodar("goal-gerente", OpcoesDoLaco(orcamento_usd=0.0), bancada.repositorio)
@@ -149,7 +149,7 @@ def test_o_goal_do_gerente_de_antes_e_adotado_sem_gravar_o_repositorio_no_projet
     """T4f4: o Goal do gerente da forma antiga (Sessao do humano num Setor, `produz`) é adotado sem Sessao nova; o Projeto
     acima não o contém por `contem`, o contrato do orquestrador não o enxerga, e a adoção o deixa sem `repositorio`."""
     bancada = montar_bancada(tmp_path, roteiro_farto())
-    setor = GarantidorDeAmbientePadrao(bancada.kernel).garantir(AmbientePadrao.do_diretorio(str(bancada.repositorio)))
+    setor = garantir_ambiente_do_hook(bancada.kernel, bancada.repositorio)
     _goal_do_gerente_no_setor(bancada.kernel, setor)
 
     parada = bancada.orquestrador().rodar("goal-gerente", OpcoesDoLaco(orcamento_usd=0.0), bancada.repositorio)

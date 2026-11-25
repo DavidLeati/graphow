@@ -6,11 +6,11 @@ import time
 import urllib.error
 import urllib.request
 
-from graphow.harness.ambiente_padrao import AmbientePadrao, GarantidorDeAmbientePadrao
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.desconexao_cliente import eh_desconexao_do_cliente
 from graphow.web.server import EnderecoServidor, GraphowWebServer
+from tests.harness.ambiente_do_hook import garantir_ambiente_do_hook
 from tests.web.cliente_http import cabecalhos_de_escrita
 
 
@@ -100,7 +100,7 @@ def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> N
 def test_servidor_http_separa_projetos_das_sessoes_do_hook_pelo_ambito_nominal() -> None:
     """O parâmetro `ambito` chega ao controlador, e a resposta traz o total de cada raiz."""
     kernel = WriteKernel(InMemoryEventStore())
-    GarantidorDeAmbientePadrao(kernel).garantir(AmbientePadrao(nome_do_projeto="meu-repo"))
+    garantir_ambiente_do_hook(kernel, nome="meu-repo")
     porta = _obter_porta_livre()
     servidor = GraphowWebServer(kernel, EnderecoServidor(porta=porta))
     servidor.iniciar(bloqueante=False)

@@ -3,11 +3,9 @@
 from graphow.context.fechamento import ACAO_DE_CONDENSACAO
 from graphow.context.protocolo import TITULO_DO_PROTOCOLO
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.harness.ambiente_padrao import DESCRICAO_DO_SETOR_DE_MEMORIA
 from graphow.harness.retomada import (
     LIMITE_DE_APRENDIZADOS,
     SEM_APRENDIZADOS,
-    SEM_REGISTROS,
     SEM_SESSAO_ANTERIOR,
     TITULO_DA_SESSAO_RETOMADA,
     TITULO_DA_VISTA,
@@ -19,6 +17,7 @@ from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoP
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.reactive.condensacao import montar_proposta_de_condensacao
 from graphow.reactive.consolidacao import ACAO_DE_CONSOLIDAR
+from tests.harness.ambiente_do_hook import DESCRICAO_DO_SETOR_DE_MEMORIA
 
 
 def _no(id_no: str, tipo: TipoNo, rotulo: str, **propriedades: str) -> ItemPatch:
@@ -81,9 +80,9 @@ def _ambiente() -> WriteKernel:
     return kernel
 
 
-def _vista(kernel: WriteKernel, id_sessao: str = "sess-nova", id_setor: str = "setor-1") -> tuple[str, ...]:
-    """A vista montada sobre a projeção atual do kernel."""
-    return montar_vista_de_retomada(PedidoDeRetomada(view=kernel.obter_view(), id_sessao=id_sessao, id_setor=id_setor))
+def _vista(kernel: WriteKernel, id_sessao: str = "sess-nova", id_projeto: str = "proj-1") -> tuple[str, ...]:
+    """A vista montada sobre a projeção atual do kernel, com o Projeto do repositório como alvo."""
+    return montar_vista_de_retomada(PedidoDeRetomada(view=kernel.obter_view(), id_sessao=id_sessao, id_projeto=id_projeto))
 
 
 def test_vista_traz_onde_aprendizados_sessao_anterior_e_protocolo_nominal() -> None:
@@ -96,7 +95,7 @@ def test_vista_traz_onde_aprendizados_sessao_anterior_e_protocolo_nominal() -> N
     texto = "\n".join(vista)
 
     assert vista[0] == f"## {TITULO_DA_VISTA}"
-    assert vista[1] == "Projeto meu-repo (proj-1) | Setor Memoria (setor-1) | Sessao sess-nova"
+    assert vista[1] == "Projeto meu-repo (proj-1) | Sessao sess-nova"
     assert texto.index("[apr-prom]") < texto.index("[apr-local]")
     assert "- [sess-antes] Sessao anterior" in texto
     assert "status concluida | 2 Aprendizado, 1 Decision, 1 Evidence" in texto
@@ -126,8 +125,8 @@ def test_primeira_sessao_sem_aprendizados_diz_isso_edge_case() -> None:
     assert SEM_SESSAO_ANTERIOR in vista
 
 
-def test_sessao_anterior_so_com_telemetria_e_dita_sem_registros_edge_case() -> None:
-    """Caso de borda: dezessete sessões só tinham o Run; a vista nomeia essa ausência."""
+def test_sessao_anterior_so_com_telemetria_e_pulada_edge_case() -> None:
+    """Caso de borda: dezessete sessões só tinham o Run; a vista mostra a anterior que deixou trabalho, e sem nenhuma, diz isso."""
     kernel = montar_kernel_em_memoria()
     _submeter(
         kernel,
@@ -144,8 +143,8 @@ def test_sessao_anterior_so_com_telemetria_e_dita_sem_registros_edge_case() -> N
 
     vista = _vista(kernel)
 
-    assert "- [sess-vazia] Sessao vazia" in vista
-    assert SEM_REGISTROS in vista
+    assert SEM_SESSAO_ANTERIOR in vista
+    assert "sess-vazia" not in "\n".join(vista)
 
 
 def test_condensacao_pendente_da_sessao_anterior_e_apontada_pela_task_nominal() -> None:
@@ -207,11 +206,14 @@ def test_excedente_de_aprendizados_e_anunciado_edge_case() -> None:
     assert any("e mais 2" in linha for linha in vista)
 
 
-def test_setor_inexistente_devolve_vista_vazia_edge_case() -> None:
-    """Caso de borda: sem Setor não há onde a memória morar, e o hook não imprime lixo."""
+def test_projeto_inexistente_devolve_so_a_sessao_e_o_protocolo_edge_case() -> None:
+    """Caso de borda: sem Projeto não há onde a memória morar; a vista diz o id da sessão e o protocolo, sem lixo."""
     kernel = _ambiente()
 
-    assert montar_vista_de_retomada(PedidoDeRetomada(view=kernel.obter_view(), id_sessao="s", id_setor="setor-fantasma")) == ()
+    texto = "\n".join(_vista(kernel, id_sessao="s", id_projeto="proj-fantasma"))
+
+    assert "Sessao s" in texto and TITULO_DO_PROTOCOLO in texto
+    assert "proj-fantasma" not in texto and "### Aprendizados aplicaveis" not in texto
 
 
 def test_aprendizado_local_substituido_por_promovido_nao_volta_edge_case() -> None:
@@ -269,7 +271,7 @@ def test_protocolo_da_retomada_le_a_governanca_do_projeto_da_sessao_nominal() ->
         ],
     )
 
-    texto = "\n".join(_vista(kernel, id_sessao="sess-2", id_setor="setor-2"))
+    texto = "\n".join(_vista(kernel, id_sessao="sess-2", id_projeto="proj-2"))
 
     assert "Governanca arbitragem_maxima" in texto
     assert "Promover aprendizado e encerrar a sessao sao gestos humanos" not in texto

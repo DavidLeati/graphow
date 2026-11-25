@@ -119,3 +119,22 @@ def test_subcomando_escopo_medir_e_recusado_edge_case() -> None:
         construir_parser().parse_args([comando])
 
 
+
+
+@pytest.mark.parametrize("fase", ["progresso", "subagente"])
+def test_harness_recusa_as_fases_que_sairam_edge_case(fase: str) -> None:
+    """T4f5.5: o hook SubagentStop saiu do settings e o hook não grava Run; só `inicio` e `fim` restam."""
+    with pytest.raises(SystemExit):
+        construir_parser().parse_args(["harness", "--fase", fase, "--sessao", "sess-1"])
+
+
+def test_harness_recusa_a_opcao_setor_edge_case() -> None:
+    """T4f5.5: a sessão não nasce mais num Setor escolhido pelo hook; `--setor` é opção desconhecida."""
+    with pytest.raises(SystemExit):
+        construir_parser().parse_args(["harness", "--fase", "inicio", "--sessao", "sess-1", "--setor", "setor-1"])
+
+
+def test_harness_aceita_so_inicio_e_fim_nominal() -> None:
+    """T4f5.5: as duas fases que o arquivo de hooks do repositório dispara."""
+    for fase in ("inicio", "fim"):
+        assert construir_parser().parse_args(["harness", "--fase", fase, "--sessao", "s"]).fase == fase

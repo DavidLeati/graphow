@@ -8,7 +8,6 @@ import pytest
 
 from graphow.core.repositorio import chave_do_caminho
 from graphow.core.types import PapelAutor, TipoNo
-from graphow.harness.ambiente_padrao import AmbientePadrao, GarantidorDeAmbientePadrao
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
@@ -21,6 +20,7 @@ from graphow.projection.projeto_do_repositorio import (
     projeto_do_caminho,
 )
 
+from tests.harness.ambiente_do_hook import garantir_ambiente_do_hook
 from tests.orquestrador.apoio_git import criar_repositorio, git
 
 SEM_AMBIENTE: dict[str, str] = {}
@@ -154,7 +154,7 @@ def test_ambiente_do_hook_e_achado_sem_gravar_e_adotado_na_primeira_escrita_nomi
     """T4f2.6: o ambiente que o hook montou para a pasta é o Projeto da raiz; a consulta não grava, a escrita o adota."""
     raiz = criar_repositorio(tmp_path / "app")
     kernel = montar_kernel_em_memoria()
-    GarantidorDeAmbientePadrao(kernel).garantir(AmbientePadrao.do_diretorio(str(raiz / "sub")))
+    garantir_ambiente_do_hook(kernel, raiz / "sub")
     antes = _eventos(kernel)
 
     consulta = _consultar(kernel, raiz)
@@ -173,7 +173,7 @@ def test_ambiente_do_hook_adotado_por_um_repositorio_nao_serve_a_outro_de_mesmo_
     primeiro = criar_repositorio(tmp_path / "a" / "app")
     segundo = criar_repositorio(tmp_path / "b" / "app")
     kernel = montar_kernel_em_memoria()
-    GarantidorDeAmbientePadrao(kernel).garantir(AmbientePadrao.do_diretorio(str(primeiro)))
+    garantir_ambiente_do_hook(kernel, primeiro)
     _escrever(kernel, primeiro, "goal-a")
 
     do_segundo = _consultar(kernel, segundo)
@@ -199,7 +199,7 @@ def test_projeto_com_a_propriedade_vence_o_ambiente_do_hook_do_mesmo_repositorio
     """Caso de borda (limite anotado): o `orq-<slug>` com `repositorio` vale, e o ambiente do hook fica à parte."""
     raiz = criar_repositorio(tmp_path / "app")
     kernel = montar_kernel_em_memoria()
-    GarantidorDeAmbientePadrao(kernel).garantir(AmbientePadrao.do_diretorio(str(raiz)))
+    garantir_ambiente_do_hook(kernel, raiz)
     _projeto_do_humano(kernel, "orq-app", "app", {"repositorio": raiz.as_posix()})
 
     achado = _consultar(kernel, raiz)

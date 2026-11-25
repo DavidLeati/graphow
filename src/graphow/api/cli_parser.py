@@ -186,7 +186,7 @@ def _registrar_comando_harness(
     parser_harness = subparsers.add_parser(
         "harness",
         parents=[parser_base],
-        help="Registra inicio, progresso ou fim de uma execucao de agente",
+        help="Registra o inicio ou o fim de uma sessao do agente na telemetria; no inicio, imprime a memoria do Projeto",
     )
     parser_harness.add_argument(
         "--fase",
@@ -195,21 +195,9 @@ def _registrar_comando_harness(
         help="Momento do ciclo de vida comunicado pelo hook",
     )
     _registrar_origem_da_sessao(parser_harness)
-    _registrar_setor_da_sessao(parser_harness)
     parser_harness.add_argument("--modelo", default="desconhecido", help="Modelo em execucao")
-    parser_harness.add_argument("--resumo", default="", help="Resumo do que a sessao produziu")
-
-
-def _registrar_setor_da_sessao(parser_harness: argparse.ArgumentParser) -> None:
-    """O Setor e opcional: sem ele, o repositorio em que o hook roda e o ambiente da sessao."""
     parser_harness.add_argument(
-        "--setor",
-        default="",
-        help=(
-            "ID do Setor que contem a sessao. Sem ele, a sessao nasce no ambiente padrao "
-            "do repositorio em que o hook roda: o Projeto com o nome da pasta e o Setor "
-            "'Memoria', criados na primeira vez"
-        ),
+        "--resumo", default="", help="Resumo do que a sessao produziu; vai para a Sessao do grafo, se ela ja existe"
     )
 
 

@@ -8,14 +8,12 @@ padrão, é o tracer nulo.
 
 from dataclasses import dataclass
 
-from graphow.kernel.execucao import PedidoDeExecucao
 from graphow.kernel.patch_models import PropostaPatch
 from graphow.observability.tracer import DadosSpanDTO
 
 SISTEMA: str = "graphow"
 
 ATRIBUTO_SISTEMA: str = "gen_ai.system"
-ATRIBUTO_MODELO: str = "gen_ai.model"
 ATRIBUTO_PAPEL: str = "agent.role"
 ATRIBUTO_AUTOR: str = "graphow.autor"
 ATRIBUTO_PATCH: str = "graphow.patch.id"
@@ -24,11 +22,8 @@ ATRIBUTO_RAMO: str = "graphow.ramo.id"
 ATRIBUTO_PORTAO: str = "graphow.portao"
 ATRIBUTO_MODO_DE_FALHA: str = "graphow.modo_de_falha"
 ATRIBUTO_EVENTOS: str = "graphow.eventos.total"
-ATRIBUTO_RUN: str = "graphow.run.id"
-ATRIBUTO_SESSAO: str = "graphow.sessao.id"
 
 OPERACAO_SUBMETER_PATCH: str = "graphow.patch.submeter"
-OPERACAO_REGISTRAR_EXECUCAO: str = "graphow.execucao.registrar"
 
 
 @dataclass(frozen=True)
@@ -62,24 +57,6 @@ def montar_span_de_patch(proposta: PropostaPatch, fato: FatoDeEscrita) -> DadosS
         atributos=atributos,
         sucesso=fato.sucesso,
         trace_id=proposta.trace_id,
-    )
-
-
-def montar_span_de_execucao(pedido: PedidoDeExecucao, sucesso: bool) -> DadosSpanDTO:
-    """Descreve o span de um fato de ciclo de vida vindo do harness."""
-    return DadosSpanDTO(
-        nome_operacao=OPERACAO_REGISTRAR_EXECUCAO,
-        atributos={
-            ATRIBUTO_SISTEMA: SISTEMA,
-            ATRIBUTO_MODELO: str(pedido.dados.get("modelo", "desconhecido")),
-            ATRIBUTO_PAPEL: pedido.papel.value,
-            ATRIBUTO_AUTOR: pedido.autor,
-            ATRIBUTO_RUN: pedido.id_run,
-            ATRIBUTO_SESSAO: pedido.id_sessao,
-            ATRIBUTO_RAMO: pedido.ramo_id,
-            "graphow.evento": pedido.tipo_evento.value,
-        },
-        sucesso=sucesso,
     )
 
 

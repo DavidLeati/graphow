@@ -9,7 +9,7 @@ import sys
 
 from graphow.api.cli import GraphowCLI
 from graphow.api.console import EscritorConsole
-from graphow.harness.consumo_do_disparo import descrever_disparo, ler_disparo
+from graphow.harness.consumo_do_disparo import ler_disparo
 from graphow.harness.entrada_hook import (
     MODELO_DESCONHECIDO,
     EntradaDeHook,
@@ -19,9 +19,11 @@ from graphow.harness.entrada_hook import (
 from graphow.harness.retomada import PedidoDeRetomada, montar_vista_de_retomada
 from graphow.harness.servico_harness import FaseDoHarness, PedidoDeCicloDeVida, ServicoHarness
 from graphow.kernel.write_kernel import WriteKernel
+from graphow.projection.projeto_do_repositorio import ProjetoInexistente, projeto_do_caminho
 from graphow.reactive.montagem import ligar_motor_reativo_padrao
 from graphow.storage.localizador_banco import LocalizacaoBanco
 from graphow.storage.sqlite_store import SQLiteEventStore
+from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
 
 CODIGO_SUCESSO: int = 0
 CODIGO_FALHA_DOMINIO: int = 1
@@ -147,7 +149,14 @@ class ManipuladorComandosGrafo:
         return CODIGO_SUCESSO
 
     def _executar_harness(self, argumentos: argparse.Namespace) -> int:
-        """Registra o disparo do hook no log e, no início, imprime a vista de retomada."""
+        """Registra o disparo do hook na telemetria e, no início, imprime a memória do Projeto.
+
+        O hook não cria nó: a linha da sessão vai para `telemetria_de_sessoes`, e a
+        Sessao do grafo, se já existe, só muda de status.
+        """
+        if self._store is None:
+            self._console.escrever_linha("ERRO: harness precisa do banco SQLite aberto")
+            return CODIGO_FALHA_DOMINIO
         pedido = self._montar_pedido_de_harness(argumentos, self._ler_payload(argumentos))
         if pedido is None:
             self._console.escrever_linha(
@@ -157,23 +166,27 @@ class ManipuladorComandosGrafo:
         # O hook de fim encerra a Sessao; ligado o motor, o encerramento abre a
         # Task de condensacao no mesmo processo, sem depender do canvas aberto.
         ligar_motor_reativo_padrao(self._kernel)
-        recibo = ServicoHarness(self._kernel).registrar(pedido)
-        self._console.escrever_linha(f"[{recibo.id_run}] {recibo.mensagem} (versao {recibo.versao_log})")
-        if recibo.id_setor:
-            self._console.escrever_linha(f"Sessao {pedido.id_sessao} no setor {recibo.id_setor}")
-            self._imprimir_vista_de_retomada(pedido, recibo.id_setor)
+        telemetria = RepositorioTelemetria(self._store.conexao, trava=self._store.trava)
+        recibo = ServicoHarness(self._kernel, telemetria).registrar(pedido)
+        self._console.escrever_linha(f"{recibo.mensagem} (repositorio {recibo.repositorio})")
+        if pedido.fase == FaseDoHarness.INICIO:
+            self._imprimir_vista_de_retomada(pedido)
         return CODIGO_SUCESSO if recibo.sucesso else CODIGO_FALHA_DOMINIO
 
-    def _imprimir_vista_de_retomada(self, pedido: PedidoDeCicloDeVida, id_setor: str) -> None:
-        """No início, o que o hook imprime vira contexto do agente: a memória vai junto do recibo.
+    def _imprimir_vista_de_retomada(self, pedido: PedidoDeCicloDeVida) -> None:
+        """No início, o que o hook imprime vira contexto do agente: a memória do Projeto do repositório.
 
-        Eram três linhas de recibo, e a memória ficava no banco à espera de
-        alguém chamar `ler_vista`. Ver harness/retomada.py.
+        O Projeto é só lido (`projeto_do_caminho` nunca grava); sem Projeto, a vista
+        diz o id da sessão e o protocolo. Ver harness/retomada.py.
         """
-        if pedido.fase != FaseDoHarness.INICIO:
-            return
         view = self._kernel.obter_view(pedido.ramo_id)
-        retomada = PedidoDeRetomada(view=view, id_sessao=pedido.id_sessao, id_setor=id_setor)
+        try:
+            projeto = projeto_do_caminho(Path(pedido.diretorio_de_trabalho), view)
+        except ProjetoInexistente as erro:
+            self._console.escrever_linha(f"AVISO: {erro.formatar_para_llm()}")
+            projeto = None
+        id_projeto = projeto.id if projeto is not None and projeto.existe else ""
+        retomada = PedidoDeRetomada(view=view, id_sessao=pedido.id_sessao, id_projeto=id_projeto)
         for linha in montar_vista_de_retomada(retomada):
             self._console.escrever_linha(linha)
 
@@ -200,14 +213,11 @@ class ManipuladorComandosGrafo:
         return PedidoDeCicloDeVida(
             fase=fase,
             id_sessao=id_sessao,
-            id_setor=argumentos.setor,
             modelo=self._resolver_modelo(argumentos.modelo, entrada.modelo, lido),
             resumo=argumentos.resumo,
-            motivo=entrada.motivo,
-            metadados=descrever_disparo(fase, entrada, consumo, motivo_sem_consumo=leitura.motivo_sem_consumo),
+            leitura=leitura,
             # O hook diz de onde rodou; fora de um hook, vale a pasta do processo.
             diretorio_de_trabalho=entrada.diretorio or os.getcwd(),
-            id_agente=entrada.id_agente if fase == FaseDoHarness.SUBAGENTE else "",
         )
 
     def _resolver_modelo(self, declarado: str, do_hook: str, lido: str) -> str:

@@ -11,13 +11,12 @@ from graphow.core.exceptions import ErroConflitoDeSequencia
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado
 from graphow.kernel.conversao_eventos import ConversorPatchParaEventos
-from graphow.kernel.execucao import PedidoDeExecucao
 from graphow.kernel.invariant_gate import InvariantGate
 from graphow.kernel.observadores import DespachanteObservadores, ObservadorCommit
 from graphow.kernel.patch_models import PropostaPatch, ResultadoValidacao
 from graphow.kernel.role_gate import RoleGate
 from graphow.kernel.schema_gate import SchemaGate
-from graphow.kernel.telemetria import FatoDeEscrita, montar_span_de_execucao, montar_span_de_patch
+from graphow.kernel.telemetria import FatoDeEscrita, montar_span_de_patch
 from graphow.observability.mast_evaluator import DiagnosticoFalha, MASTEvaluator
 from graphow.observability.tracer import Tracer, TracerNulo
 from graphow.projection.graph_view import GrafoView
@@ -193,38 +192,6 @@ class WriteKernel:
             ramo_id, ProjecaoDoRamo(estado=estado_novo, ultimo_seq_aplicado=eventos[-1].seq)
         )
         self._observadores.notificar(eventos)
-
-    def registrar_execucao(self, pedido: PedidoDeExecucao) -> ResultadoSubmissao:
-        """Grava um fato de ciclo de vida de execução no log e notifica os observadores.
-
-        Os quatro portões validam mutações propostas sobre nós e arestas. Um
-        evento de execução não propõe mutação: ele registra que uma sessão de
-        agente foi pedida, começou ou terminou. Ver `kernel/execucao.py`.
-        """
-        if not pedido.eh_de_ciclo_de_execucao:
-            self._tracer.registrar_span(montar_span_de_execucao(pedido, False))
-            return ResultadoSubmissao(
-                sucesso=False,
-                mensagem=f"Tipo de evento fora do ciclo de execucao: {pedido.tipo_evento.value}",
-                versao_log=self._repositorio.obter_ultimo_seq(pedido.ramo_id),
-            )
-        with self._lock_sincronizacao:
-            resultado = self._persistir_execucao(pedido)
-        self._tracer.registrar_span(montar_span_de_execucao(pedido, resultado.sucesso))
-        return resultado
-
-    def _persistir_execucao(self, pedido: PedidoDeExecucao) -> ResultadoSubmissao:
-        """Numera e projeta o evento de execução antes de persisti-lo, como faz com o lote."""
-        projecao = self._projecoes.sincronizar(pedido.ramo_id)
-        evento = pedido.montar_evento(projecao.ultimo_seq_aplicado + 1)
-        estado_novo = GrafoReducer.aplicar_eventos(projecao.estado, (evento,))
-        self._gravar_e_adotar(pedido.ramo_id, (evento,), estado_novo)
-        return ResultadoSubmissao(
-            sucesso=True,
-            mensagem=f"Execucao registrada: {pedido.tipo_evento.value}",
-            versao_log=evento.seq,
-            eventos_gerados=(evento.id,),
-        )
 
     def obter_estado(self, ramo_id: str = "main") -> GrafoEstado:
         """Consulta a projeção do ramo já reconciliada com o log persistido."""

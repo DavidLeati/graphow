@@ -4,6 +4,7 @@ O comportamento é cobrado pelo efeito, não pela intenção: a proposta passa
 pelos quatro portões de verdade e a Task precisa aparecer na fila da sessão.
 """
 
+import sqlite3
 from typing import Any
 
 import pytest
@@ -26,6 +27,7 @@ from graphow.reactive.condensacao import (
 )
 from graphow.reactive.engine import MotorReativo
 from graphow.reactive.montagem import ligar_motor_reativo_padrao, montar_comportamentos_padrao
+from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
 
 
 def _no(id_no: str, tipo: TipoNo, **propriedades: Any) -> ItemPatch:
@@ -164,7 +166,8 @@ def test_fim_pelo_harness_abre_a_condensacao_quando_o_motor_esta_ligado_nominal(
     kernel = _kernel_com_sessao()
     ligar_motor_reativo_padrao(kernel)
 
-    ServicoHarness(kernel).registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess", resumo="feito"))
+    telemetria = RepositorioTelemetria(sqlite3.connect(":memory:"))
+    ServicoHarness(kernel, telemetria).registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.FIM, id_sessao="sess", resumo="feito"))
 
     assert "MotorReativo" in kernel.observadores_registrados
     assert len(_tarefas_de_condensacao(kernel)) == 1

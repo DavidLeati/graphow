@@ -4,6 +4,7 @@ Cobrado pelo efeito, como a condensação: a proposta passa pelos quatro portõe
 de verdade, a Task aparece na fila da sessão que abre, e o pedido não se repete.
 """
 
+import sqlite3
 from typing import Any
 
 import pytest
@@ -27,6 +28,7 @@ from graphow.reactive.consolidacao import (
 )
 from graphow.reactive.engine import MotorReativo
 from graphow.reactive.montagem import ligar_motor_reativo_padrao, montar_comportamentos_padrao
+from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
 
 
 def _no(id_no: str, tipo: TipoNo, **propriedades: Any) -> ItemPatch:
@@ -202,11 +204,16 @@ def test_alcance_global_tambem_e_consolidado_nominal() -> None:
 
 
 def test_inicio_pelo_harness_abre_a_consolidacao_com_o_motor_ligado_nominal() -> None:
-    """O hook de início abre a sessão; o motor ligado no mesmo processo pede a consolidação nela."""
+    """O hook de início reabre a sessão que o fim encerrou; o motor ligado no mesmo processo pede a consolidação nela."""
     kernel = _kernel_com_vigentes(LIMITE_DE_VIGENTES_POR_ALCANCE + 1)
+    _submeter(
+        kernel,
+        [_no("sess-hook", TipoNo.SESSAO, status=StatusSessao.CONCLUIDA.value), _aresta("setor", "sess-hook", TipoAresta.CONTEM)],
+    )
     ligar_motor_reativo_padrao(kernel)
 
-    ServicoHarness(kernel).registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook", id_setor="setor"))
+    telemetria = RepositorioTelemetria(sqlite3.connect(":memory:"))
+    ServicoHarness(kernel, telemetria).registrar(PedidoDeCicloDeVida(fase=FaseDoHarness.INICIO, id_sessao="sess-hook"))
 
     assert len(_tarefas(kernel)) == 1
     fila = FilaDeTrabalho(kernel.obter_view()).proximas_tarefas("sess-hook")

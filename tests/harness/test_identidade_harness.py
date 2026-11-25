@@ -3,42 +3,12 @@
 import pytest
 
 from graphow.core.exceptions import ErroPermissaoPapel
-from graphow.core.types import PapelAutor, TipoAresta, TipoNo
+from graphow.core.types import PapelAutor, TipoNo
 from graphow.harness.hook_adapter import HookHarnessAdapter
 from graphow.harness.identidade_harness import IdentidadeHarness
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
-from graphow.kernel.write_kernel import WriteKernel
-
-
-def _criar_setor(kernel: WriteKernel, id_setor: str) -> None:
-    """Cria o Setor, pendurado num Projeto, que hospedará as sessões registradas pelo harness."""
-    operacoes = (
-        ItemPatch(
-            op=OperacaoPatch.ADD,
-            path="/nos/proj-1",
-            value={"id": "proj-1", "tipo": TipoNo.PROJETO.value, "rotulo": "Projeto"},
-        ),
-        ItemPatch(
-            op=OperacaoPatch.ADD,
-            path=f"/nos/{id_setor}",
-            value={"id": id_setor, "tipo": TipoNo.SETOR.value, "rotulo": "Engenharia"},
-        ),
-        ItemPatch(
-            op=OperacaoPatch.ADD,
-            path=f"/arestas/contem-proj-1-{id_setor}",
-            value={
-                "id": f"contem-proj-1-{id_setor}",
-                "origem_id": "proj-1",
-                "destino_id": id_setor,
-                "tipo": TipoAresta.CONTEM.value,
-            },
-        ),
-    )
-    dados = DadosPropostaPatch(
-        autor="david", papel=PapelAutor.HUMANO, operacoes=operacoes, justificativa="setor"
-    )
-    kernel.submeter_patch(PropostaPatch.criar(dados))
+from tests.kernel.lotes_sob_o_projeto import aresta, no, submeter
 
 
 def test_identidade_padrao_e_o_papel_sistema_nominal() -> None:
@@ -48,12 +18,12 @@ def test_identidade_padrao_e_o_papel_sistema_nominal() -> None:
     assert identidade.autor == "harness"
 
 
-def test_hook_registra_sessao_sob_papel_sistema_nominal() -> None:
-    """A sessão criada pelo hook fica registrada com a autoria correta no log."""
+def test_hook_conclui_a_sessao_sob_papel_sistema_nominal() -> None:
+    """O fechamento que o hook escreve fica registrado com a autoria correta no log."""
     kernel = montar_kernel_em_memoria()
-    _criar_setor(kernel, "setor-1")
+    assert submeter(kernel, (no("proj-1", "Projeto"), no("sess-1", "Sessao"), aresta("proj-1", "sess-1", "contem"))).sucesso
 
-    assert HookHarnessAdapter(kernel).registrar_inicio_sessao("sess-1", "setor-1") is True
+    assert HookHarnessAdapter(kernel).registrar_fim_sessao("sess-1") is True
 
     eventos = [evento for evento in kernel.repositorio.ler_eventos("main") if evento.autor == "harness"]
     assert eventos

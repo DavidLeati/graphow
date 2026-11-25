@@ -7,10 +7,8 @@ prometia suporte nativo a OpenTelemetry sobre isso.
 import json
 from pathlib import Path
 
-from graphow.core.events import TipoEvento
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.execucao import PedidoDeExecucao
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.telemetria import (
     ATRIBUTO_MODO_DE_FALHA,
@@ -19,7 +17,6 @@ from graphow.kernel.telemetria import (
     ATRIBUTO_PATCH,
     ATRIBUTO_PORTAO,
     ATRIBUTO_SISTEMA,
-    OPERACAO_REGISTRAR_EXECUCAO,
     OPERACAO_SUBMETER_PATCH,
 )
 from graphow.kernel.write_kernel import DependenciasKernel, WriteKernel
@@ -96,24 +93,6 @@ def test_submissao_recusada_carrega_portao_e_modo_nominal() -> None:
     assert not span.sucesso
     assert span.atributos[ATRIBUTO_PORTAO] == "RoleGate"
     assert span.atributos[ATRIBUTO_MODO_DE_FALHA] == "violacao_permissao_papel"
-
-
-def test_registro_de_execucao_emite_span_proprio_nominal() -> None:
-    """O fato de ciclo de vida do harness tem operação distinta da do patch."""
-    kernel, tracer = _kernel_com_tracer()
-
-    kernel.registrar_execucao(
-        PedidoDeExecucao(
-            id_run="run-1",
-            id_sessao="sess-1",
-            tipo_evento=TipoEvento.EXECUCAO_SOLICITADA,
-            dados={"modelo": "claude-opus-5"},
-        )
-    )
-
-    span = tracer.listar_todos_spans()[0]
-    assert span.nome_operacao == OPERACAO_REGISTRAR_EXECUCAO
-    assert span.atributos["gen_ai.model"] == "claude-opus-5"
 
 
 def test_kernel_sem_tracer_nao_guarda_nada_edge_case() -> None:
