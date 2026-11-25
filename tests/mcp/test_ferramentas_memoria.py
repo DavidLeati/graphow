@@ -160,14 +160,14 @@ def test_humano_promove_por_conteiner_e_por_marca_global_nominal() -> None:
     id_aprendizado = registro["id_aprendizado"]
 
     por_conteiner = servidor.executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": id_aprendizado, "id_alvo": "setor"}
+        "promover_aprendizado", {"id_aprendizado": id_aprendizado, "id_alvo": "proj"}
     )
     global_ = servidor.executar_ferramenta("promover_aprendizado", {"id_aprendizado": id_aprendizado, "global": True})
 
     assert por_conteiner["sucesso"] is True, por_conteiner
     assert global_["sucesso"] is True, global_
     view = kernel.obter_view()
-    assert view.obter_arestas_saida(id_aprendizado, TipoAresta.VALE_PARA)[0].destino_id == "setor"
+    assert view.obter_arestas_saida(id_aprendizado, TipoAresta.VALE_PARA)[0].destino_id == "proj"
     assert view.obter_no(id_aprendizado).obter_propriedade("alcance") == "global"
 
 
@@ -181,19 +181,19 @@ def test_promover_de_novo_para_o_mesmo_alvo_nao_e_recusado_edge_case() -> None:
     registro = servidor.executar_ferramenta(
         "registrar_aprendizado", {"afirmacao": "Licao", "id_sessao": "sess", "origens": ["dec-1"]}
     )
-    pedido = {"id_aprendizado": registro["id_aprendizado"], "id_alvo": "setor"}
+    pedido = {"id_aprendizado": registro["id_aprendizado"], "id_alvo": "proj"}
     primeira = servidor.executar_ferramenta("promover_aprendizado", pedido)
 
     segunda = servidor.executar_ferramenta("promover_aprendizado", pedido)
 
     assert primeira["sucesso"] is True, primeira
     assert segunda["sucesso"] is True, segunda
-    assert segunda["alcance"] == "setor"
+    assert segunda["alcance"] == "proj"
     assert len(kernel.obter_view().obter_arestas_saida(registro["id_aprendizado"], TipoAresta.VALE_PARA)) == 1
 
 
-def test_promover_sem_alvo_vai_ao_setor_da_sessao_de_origem_nominal() -> None:
-    """O alcance padrão é o Setor onde a lição foi aprendida; o Projeto e o global são escolhas explícitas."""
+def test_promover_sem_alvo_vai_ao_projeto_da_sessao_de_origem_nominal() -> None:
+    """O alcance padrão é o Projeto onde a lição foi aprendida; o global é escolha explícita."""
     servidor, kernel = _servidor("humano")
     registro = servidor.executar_ferramenta(
         "registrar_aprendizado", {"afirmacao": "Licao", "id_sessao": "sess", "origens": ["dec-1"]}
@@ -202,9 +202,9 @@ def test_promover_sem_alvo_vai_ao_setor_da_sessao_de_origem_nominal() -> None:
     resposta = servidor.executar_ferramenta("promover_aprendizado", {"id_aprendizado": registro["id_aprendizado"]})
 
     assert resposta["sucesso"] is True, resposta
-    assert resposta["alcance"] == "setor"
+    assert resposta["alcance"] == "proj"
     arestas = kernel.obter_view().obter_arestas_saida(registro["id_aprendizado"], TipoAresta.VALE_PARA)
-    assert [aresta.destino_id for aresta in arestas] == ["setor"]
+    assert [aresta.destino_id for aresta in arestas] == ["proj"]
 
 
 def test_promover_sem_alvo_um_aprendizado_sem_sessao_e_recusa_explicada_edge_case() -> None:

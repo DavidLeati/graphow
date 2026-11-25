@@ -257,6 +257,7 @@ class AprendizadoWeb:
     seq_criacao: int
     promovido_por: str = ""
     promovido_por_papel: str = ""
+    projetos: Sequence[str] = ()
 
 
 @dataclass(frozen=True)

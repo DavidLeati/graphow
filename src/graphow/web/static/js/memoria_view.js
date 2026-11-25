@@ -88,6 +88,8 @@ export class MemoriaView {
   montarAprendizado(item) {
     const viajando = this.state.isTimeTraveling;
     const alcances = item.alcances.map((alcance) => this.montarAlcance(alcance));
+    // O aprendizado antigo foi promovido a um Setor: o alcance gravado fica, e o Projeto para o qual ele vale vem ao lado.
+    const projetos = (item.projetos || []).filter((projeto) => !item.alcances.includes(projeto)).map((projeto) => this.montarProjetoDoAlcance(projeto));
     const origens = item.origens.map((origem) => this.montarCitacao(origem));
     const marcas = [
       item.substituto ? `<span class="memoria-marca mod-alerta">${icone("alert-triangle", { tamanho: 11 })}substituído por ${this.montarLink(item.substituto)}</span>` : "",
@@ -104,7 +106,7 @@ export class MemoriaView {
           ${viajando ? "" : `<button class="arvore-acao" data-promover="${escapeHtml(item.id)}" title="Promover…">${icone("zap", { tamanho: 13 })}</button>`}
         </div>
         ${item.como_aplicar ? `<div class="memoria-corpo">${icone("corner-down-right", { tamanho: 11 })}<span>${escapeHtml(item.como_aplicar)}</span></div>` : ""}
-        <div class="memoria-meta">${[...alcances, ...origens, ...marcas].join("")}</div>
+        <div class="memoria-meta">${[...alcances, ...projetos, ...origens, ...marcas].join("")}</div>
       </div>`;
   }
 
@@ -112,6 +114,11 @@ export class MemoriaView {
     const global = alcance === "global";
     const rotulo = global ? "vale para tudo" : this.indice.conteineres.get(alcance)?.rotulo || alcance;
     return `<span class="memoria-alcance" title="${global ? "Alcance global" : escapeHtml(alcance)}">${icone(global ? "grafo" : "folder", { tamanho: 11 })}${escapeHtml(rotulo)}</span>`;
+  }
+
+  montarProjetoDoAlcance(projeto) {
+    const rotulo = this.indice.conteineres.get(projeto)?.rotulo || projeto;
+    return `<span class="memoria-alcance" title="Vale para o Projeto ${escapeHtml(projeto)}">${icone("folder", { tamanho: 11 })}vale para o Projeto ${escapeHtml(rotulo)}</span>`;
   }
 
   /** A origem, como a nota do acervo a cita: tipo, rótulo e posição no log. */

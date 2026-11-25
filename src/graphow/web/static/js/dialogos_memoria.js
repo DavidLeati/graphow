@@ -4,7 +4,7 @@
  * Registrar é destilar o que sobrevive ao projeto a partir de nós que existem:
  * a origem é obrigatória, e o portão recusa o lote sem `deriva_de`, então o
  * diálogo só abre a partir de um nó de origem. Promover é o gesto humano que
- * dá alcance — um Projeto, um Setor ou o grafo inteiro — e é só depois dele
+ * dá alcance — um Projeto ou o grafo inteiro; o Setor é legado — e é só depois dele
  * que o aprendizado entra na vista das outras tarefas.
  */
 import { api } from "./api.js";
@@ -102,9 +102,10 @@ export class DialogosDeMemoria {
   }
 
   /**
-   * Promoção: global, ou um Projeto ou Setor escolhido numa lista com busca.
-   * Um <select> nativo cresce até a altura da tela quando há muitos contêineres;
-   * a lista tem altura fixa, rola por dentro e agrupa cada Setor sob o seu Projeto.
+   * Promoção: global, ou um Projeto escolhido numa lista com busca. O Setor é
+   * legado e o servidor o recusa, então a lista só traz Projetos.
+   * Um <select> nativo cresce até a altura da tela quando há muitos Projetos;
+   * a lista tem altura fixa e rola por dentro.
    */
   promover(no) {
     if (!no) return;
@@ -114,11 +115,11 @@ export class DialogosDeMemoria {
       corpo: `
         <p class="inspetor-descricao">${escapeHtml(no.rotulo || no.id)}</p>
         <div class="campo"><label class="alternador-rotulado"><input type="checkbox" data-campo="global"><span class="alternador-trilho"></span><span>${ROTULO_DO_GLOBAL}</span></label></div>
-        <div class="campo" data-bloco-alvo><span class="campo-rotulo">Ou vale para um contêiner</span>
+        <div class="campo" data-bloco-alvo><span class="campo-rotulo">Ou vale para um Projeto</span>
           <input type="hidden" data-campo="alvo" value="">
-          <input type="text" class="entrada mod-busca" data-busca-alvo placeholder="Filtrar Projetos e Setores…" autocomplete="off">
-          <div class="lista-alvos" role="listbox" aria-label="Projetos e Setores" data-lista-alvos>${this.montarListaDeAlvos()}</div>
-          <p class="lista-alvos-vazia" data-vazio hidden>Nenhum Projeto ou Setor com esse nome.</p>
+          <input type="text" class="entrada mod-busca" data-busca-alvo placeholder="Filtrar Projetos…" autocomplete="off">
+          <div class="lista-alvos" role="listbox" aria-label="Projetos" data-lista-alvos>${this.montarListaDeAlvos()}</div>
+          <p class="lista-alvos-vazia" data-vazio hidden>Nenhum Projeto com esse nome.</p>
         </div>
         <p class="campo-nota">Promovido, o aprendizado entra em <strong>Aprendizados Aplicáveis</strong> na vista de toda tarefa sob esse alcance. É gesto humano: nenhum agente promove, nem sob autonomia ilimitada.</p>`,
       botoes: [
@@ -129,24 +130,13 @@ export class DialogosDeMemoria {
     });
   }
 
-  /**
-   * Projetos do índice, cada um com os seus Setores. Setor cujo pai não é um
-   * Projeto conhecido vai para um grupo à parte, para não sumir da escolha.
-   */
+  /** Os Projetos do índice, por rótulo. O Setor não é alvo de promoção: ele vale como o Projeto que o contém. */
   gruposDePromocao() {
-    const conteineres = [...this.indice.conteineres.values()];
-    const grupos = new Map();
-    for (const no of conteineres.filter((c) => c.tipo === "Projeto")) grupos.set(no.id, { projeto: no, setores: [] });
-    const orfaos = [];
-    for (const no of conteineres.filter((c) => c.tipo === "Setor")) {
-      const grupo = grupos.get(this.indice.paiDe.get(no.id));
-      (grupo ? grupo.setores : orfaos).push(no);
-    }
     const porRotulo = (a, b) => (a.rotulo || a.id).localeCompare(b.rotulo || b.id, "pt-BR");
-    const lista = [...grupos.values()].sort((a, b) => porRotulo(a.projeto, b.projeto));
-    for (const grupo of lista) grupo.setores.sort(porRotulo);
-    if (orfaos.length) lista.push({ projeto: null, setores: orfaos.sort(porRotulo) });
-    return lista;
+    return [...this.indice.conteineres.values()]
+      .filter((conteiner) => conteiner.tipo === "Projeto")
+      .sort(porRotulo)
+      .map((projeto) => ({ projeto, setores: [] }));
   }
 
   montarListaDeAlvos() {

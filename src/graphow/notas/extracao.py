@@ -1,5 +1,6 @@
 """Extração das notas a partir da projeção: só o que o grafo diz, na ordem do log."""
 
+from graphow.context.alcance_do_aprendizado import projetos_de_alcance
 from graphow.context.memoria import (
     CAMPO_COMO_APLICAR,
     CAMPO_VALIDO_ATE,
@@ -39,6 +40,7 @@ def montar_nota(no: NoGrafo, view: GrafoView) -> NotaDeAprendizado:
         papel=no.proveniencia.papel,
         seq_criacao=no.ordem.seq_criacao,
         alcances=alcances_de(no, view),
+        projetos=projetos_de_alcance(no, view),
         origens=tuple(_descrever(id_origem, view) for id_origem in origens_de(no, view)),
         substituto=identificar_substituto(no.id, view),
         contradicoes=tuple(_descrever(id_no, view) for id_no in identificar_contradicoes(no.id, view)),

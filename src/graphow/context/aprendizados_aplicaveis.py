@@ -29,9 +29,9 @@ from datetime import datetime, timezone
 from fractions import Fraction
 
 from graphow.context.exploracao import DirecaoTravessia, ExploradorSubgrafo, PedidoExploracao
+from graphow.context.alcance_do_aprendizado import alcances_efetivos
 from graphow.context.memoria import (
     ALCANCE_GLOBAL,
-    alcances_de,
     aprendizados_vigentes,
     formatar_aprendizado,
     formatar_aprendizado_curto,
@@ -191,8 +191,12 @@ def _inteiro_se_casa(item: AprendizadoAplicavel, posicao: int) -> AprendizadoApl
 
 
 def _alcance_que_cobre(no: NoGrafo, ancestrais: frozenset[str], view: GrafoView) -> str | None:
-    """O primeiro alcance do aprendizado que contém o alvo, ou None."""
-    for alcance in alcances_de(no, view):
+    """O primeiro alcance efetivo do aprendizado que contém o alvo, ou None.
+
+    O Setor gravado vale como o Projeto que o contém: o Goal pendurado direto
+    no Projeto, sem Setor entre os dois, herda o que foi promovido ao Setor.
+    """
+    for alcance in alcances_efetivos(no, view):
         if alcance == ALCANCE_GLOBAL or alcance in ancestrais:
             return alcance
     return None
@@ -256,7 +260,7 @@ def _projetos_do_aprendizado(
 ) -> frozenset[str]:
     """Os Projetos que contêm, pela contenção, os nós para os quais o aprendizado vale."""
     projetos: set[str] = set()
-    for alcance in alcances_de(no, view):
+    for alcance in alcances_efetivos(no, view):
         if alcance != ALCANCE_GLOBAL:
             projetos.update(rastreador.rastrear_todos(alcance, view.estado))
     return frozenset(projetos)

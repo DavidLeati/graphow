@@ -10,6 +10,7 @@ caminho de patch de todo o resto, sob a identidade fixada no servidor.
 from collections.abc import Sequence
 import uuid
 
+from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo
 from graphow.context.fechamento import localizar_condensacao
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
 from graphow.core.models import NoGrafo
@@ -72,15 +73,17 @@ class MemoriaWebController:
         return self._submeter(operacoes, req.ramo_id, f"Registro de aprendizado: {req.afirmacao}")
 
     def promover_aprendizado(self, req: RequisicaoPromocaoDeAprendizado) -> RespostaReciboWeb:
-        """Dá alcance ao Aprendizado: `vale_para` um Projeto ou Setor, ou a marca global."""
+        """Dá alcance ao Aprendizado: `vale_para` um Projeto, ou a marca global; o Setor é legado e é recusado."""
         if not req.id_aprendizado or not (req.id_alvo or req.eh_global):
             return RespostaReciboWeb(
                 sucesso=False,
-                mensagem="Informe o aprendizado e um alvo (Projeto ou Setor), ou a promoção global",
+                mensagem="Informe o aprendizado e um alvo (um Projeto), ou a promoção global",
             )
-        ja_promovido = bool(req.id_alvo) and ja_vale_para(
-            req.id_aprendizado, req.id_alvo, self._kernel.obter_view(req.ramo_id)
-        )
+        view = self._kernel.obter_view(req.ramo_id)
+        motivo = motivo_de_recusa_do_alvo(req.id_alvo, view) if req.id_alvo else ""
+        if motivo:
+            return RespostaReciboWeb(sucesso=False, mensagem=motivo)
+        ja_promovido = bool(req.id_alvo) and ja_vale_para(req.id_aprendizado, req.id_alvo, view)
         operacoes = montar_operacoes_de_promocao(req, ja_promovido)
         return self._submeter(operacoes, req.ramo_id, f"Promocao do aprendizado {req.id_aprendizado}")
 
@@ -113,6 +116,7 @@ def descrever_aprendizado(no: NoGrafo, view: GrafoView) -> AprendizadoWeb:
         como_aplicar=nota.como_aplicar,
         sessao_id=_origem_por_aresta(no.id, TipoAresta.PRODUZ, view),
         alcances=tuple(nota.alcances),
+        projetos=tuple(nota.projetos),
         origens=tuple(_citar(origem) for origem in nota.origens),
         contradicoes=tuple(_citar(origem) for origem in nota.contradicoes),
         substituto=nota.substituto,

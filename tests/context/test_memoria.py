@@ -8,9 +8,11 @@ from graphow.context.aprendizados_aplicaveis import (
     TITULO_APRENDIZADOS,
     IndiceSemantico,
     PedidoDeMemoria,
+    _por_lexico,
     montar_secao_de_aprendizados,
 )
 from graphow.context.materializer import MaterializadorContexto, RequisicaoVista
+from graphow.context.memoria import aprendizados_vigentes
 from graphow.context.secoes import MARCA_DE_CONTEUDO_NAO_CONFIAVEL, PrioridadeRetencao
 from graphow.core.models import NoGrafo
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
@@ -123,7 +125,7 @@ def test_tarefa_herda_do_projeto_do_setor_e_do_global_nominal() -> None:
     """Herança pela hierarquia resolve o mesmo projeto sem busca nenhuma."""
     conteudo = _vista(_montar_kernel(), "task-a")
 
-    assert f"## {TITULO_APRENDIZADOS} (herdados de global, proj-a, setor-a; {SUFIXO_DE_LINHAS_CURTAS})" in conteudo
+    assert f"## {TITULO_APRENDIZADOS} (herdados de global, proj-a; {SUFIXO_DE_LINHAS_CURTAS})" in conteudo
     for id_no in ("apr-global", "apr-proj", "apr-setor"):
         assert f"[{id_no}]" in conteudo
 
@@ -173,8 +175,8 @@ def test_outro_projeto_recebe_o_global_e_nao_casa_lexicalmente_entre_projetos_no
     assert "[apr-proj]" not in conteudo
 
 
-def test_mesmo_projeto_em_outro_setor_casa_com_duas_palavras_e_recusa_uma_so_nominal() -> None:
-    """T4p1.2: aprendizado promovido a outro Setor do mesmo Projeto exige ao menos duas palavras em comum."""
+def test_promovido_a_outro_setor_do_mesmo_projeto_chega_por_heranca_sem_casar_palavras_nominal() -> None:
+    """T4o1: promover a um Setor é promover ao Projeto que o contém, então nem a T4p1.2 (duas palavras) o segura."""
     kernel = _montar_kernel()
     _submeter(
         kernel,
@@ -197,15 +199,17 @@ def test_mesmo_projeto_em_outro_setor_casa_com_duas_palavras_e_recusa_uma_so_nom
         ],
     )
 
-    conteudo_a = _vista(kernel, "task-a")
-    conteudo_uma = _vista(kernel, "task-a")
+    conteudo = _vista(kernel, "task-a")
 
-    assert "[apr-duas]" in conteudo_a
-    assert "[apr-uma]" not in conteudo_uma
+    assert "[apr-duas]" in conteudo
+    assert "[apr-uma]" in conteudo
 
 
 def test_casamento_lexical_ordena_pela_raridade_das_palavras_entre_vigentes_nominal() -> None:
-    """Palavras raras entre os aprendizados vigentes vencem palavras comuns mais recentes."""
+    """Palavras raras entre os aprendizados vigentes vencem palavras comuns mais recentes.
+
+    Chamado direto: com o Setor lido como o Projeto (T4o1), o que chega por léxico já chega por herança.
+    """
     kernel = _montar_kernel()
     _submeter(
         kernel,
@@ -227,11 +231,37 @@ def test_casamento_lexical_ordena_pela_raridade_das_palavras_entre_vigentes_nomi
         ],
     )
     view = kernel.obter_view()
+    vigentes = aprendizados_vigentes(view, "")
 
-    secao = montar_secao_de_aprendizados(PedidoDeMemoria(alvo=view.obter_no("task-a2"), view=view))
-    lexicais = next(grupo for grupo in secao.grupos if "lexical" in grupo.rotulo)
+    lexicais = _por_lexico(PedidoDeMemoria(alvo=view.obter_no("task-a2"), view=view), vigentes, vigentes)
 
-    assert lexicais.ids == ("apr-raro", "apr-comum")
+    assert tuple(item.no.id for item in lexicais) == ("apr-raro", "apr-comum")
+
+
+def test_casamento_lexical_recusa_candidato_com_uma_palavra_so_edge_case() -> None:
+    """Caso de borda (T4p1.2): uma palavra em comum não basta, mesmo dentro do mesmo Projeto."""
+    kernel = _montar_kernel()
+    _submeter(
+        kernel,
+        [
+            _no("setor-a2", TipoNo.SETOR, "Outro Setor"),
+            _aresta("proj-a", "setor-a2", TipoAresta.CONTEM),
+            _no("sess-a2", TipoNo.SESSAO, "Sessao A2"),
+            _aresta("setor-a2", "sess-a2", TipoAresta.CONTEM),
+            _no("task-a2", TipoNo.TASK, "Calibrar shard quorum eviccao cache", status="pendente"),
+            _aresta("sess-a2", "task-a2", TipoAresta.PRODUZ),
+            *_aprendizado("apr-duas", "Ajuste de shard com quorum fixo"),
+            _aresta("apr-duas", "setor-a", TipoAresta.VALE_PARA),
+            *_aprendizado("apr-uma", "Revisar o cache de leitura"),
+            _aresta("apr-uma", "setor-a", TipoAresta.VALE_PARA),
+        ],
+    )
+    view = kernel.obter_view()
+    vigentes = aprendizados_vigentes(view, "")
+
+    lexicais = _por_lexico(PedidoDeMemoria(alvo=view.obter_no("task-a2"), view=view), vigentes, vigentes)
+
+    assert tuple(item.no.id for item in lexicais) == ("apr-duas",)
 
 
 def test_sem_palavra_em_comum_so_o_global_chega_edge_case() -> None:

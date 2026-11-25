@@ -74,25 +74,25 @@ def test_registrar_sem_origem_e_recusado_antes_do_kernel_edge_case() -> None:
 
 
 def test_promover_global_e_por_conteiner_nominal() -> None:
-    """A marca global vira propriedade; o alcance por Setor vira `vale_para`."""
+    """A marca global vira propriedade; o alcance por Projeto vira `vale_para`."""
     kernel, _, memoria = _montar()
     memoria.registrar_aprendizado(_registro())
 
     global_ = memoria.promover_aprendizado(RequisicaoPromocaoDeAprendizado(id_aprendizado="apr-1", eh_global=True))
-    setor = memoria.promover_aprendizado(RequisicaoPromocaoDeAprendizado(id_aprendizado="apr-1", id_alvo="setor-01"))
+    projeto = memoria.promover_aprendizado(RequisicaoPromocaoDeAprendizado(id_aprendizado="apr-1", id_alvo="proj-01"))
 
     assert global_.sucesso is True, global_.mensagem
-    assert setor.sucesso is True, setor.mensagem
+    assert projeto.sucesso is True, projeto.mensagem
     view = kernel.obter_view()
     assert view.obter_no("apr-1").obter_propriedade("alcance") == "global"
-    assert [a.destino_id for a in view.obter_arestas_saida("apr-1", TipoAresta.VALE_PARA)] == ["setor-01"]
+    assert [a.destino_id for a in view.obter_arestas_saida("apr-1", TipoAresta.VALE_PARA)] == ["proj-01"]
 
 
-def test_promover_de_novo_para_o_mesmo_setor_nao_e_recusado_edge_case() -> None:
-    """Caso de borda: a segunda promoção recriava `vale-apr-1-setor-01`, e `add` passou a só criar."""
+def test_promover_de_novo_para_o_mesmo_projeto_nao_e_recusado_edge_case() -> None:
+    """Caso de borda: a segunda promoção recriava `vale-apr-1-proj-01`, e `add` passou a só criar."""
     kernel, _, memoria = _montar()
     memoria.registrar_aprendizado(_registro())
-    pedido = RequisicaoPromocaoDeAprendizado(id_aprendizado="apr-1", id_alvo="setor-01")
+    pedido = RequisicaoPromocaoDeAprendizado(id_aprendizado="apr-1", id_alvo="proj-01")
     primeira = memoria.promover_aprendizado(pedido)
 
     segunda = memoria.promover_aprendizado(pedido)

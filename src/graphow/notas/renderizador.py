@@ -48,6 +48,8 @@ def _linhas_de_metadados(nota: NotaDeAprendizado) -> list[str]:
         f"- Alcance: {', '.join(nota.alcances) if nota.alcances else 'nenhum'}",
         f"- Registrado por: {nota.autor} ({nota.papel}), log #{nota.seq_criacao}",
     ]
+    if _alcance_gravado_difere_do_projeto(nota):
+        linhas.insert(1, f"- Vale para o Projeto: {', '.join(nota.projetos)}")
     if nota.valido_ate:
         linhas.append(f"- Válido até: {nota.valido_ate}")
     if nota.substituto is not None:
@@ -55,6 +57,12 @@ def _linhas_de_metadados(nota: NotaDeAprendizado) -> list[str]:
     if nota.contradicoes:
         linhas.append(f"- Contradito por: {_citar(nota.contradicoes)} (precisa de revisão)")
     return linhas
+
+
+def _alcance_gravado_difere_do_projeto(nota: NotaDeAprendizado) -> bool:
+    """O aprendizado antigo, promovido a um Setor: o Projeto para o qual ele vale não é o que está gravado."""
+    gravados = {alcance for alcance in nota.alcances if alcance != ALCANCE_GLOBAL_NO_INDICE}
+    return bool(nota.projetos) and gravados != set(nota.projetos)
 
 
 def renderizar_indice(notas: Sequence[NotaDeAprendizado]) -> str:

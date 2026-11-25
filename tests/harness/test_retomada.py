@@ -308,7 +308,11 @@ def test_repositorio_sem_aprendizado_nao_recebe_o_de_outro_projeto_que_cita_harn
 
 
 def test_retomada_compara_so_o_rotulo_sem_a_descricao_fixa_do_setor_nominal() -> None:
-    """Mesmo dentro do mesmo Projeto, a vista de retomada compara apenas o rotulo do Setor."""
+    """A vista de retomada compara apenas o rotulo do Setor, não a descricao fixa.
+
+    O outro Setor mora em outro Projeto: o promovido a um Setor vale para o Projeto dele (T4o1), e dentro do mesmo
+    Projeto o aprendizado chegaria por herança, não pela descrição.
+    """
     kernel = montar_kernel_em_memoria()
     _submeter(
         kernel,
@@ -318,8 +322,9 @@ def test_retomada_compara_so_o_rotulo_sem_a_descricao_fixa_do_setor_nominal() ->
             _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
             _no("sess-nova", TipoNo.SESSAO, "Sessao nova"),
             _aresta("setor-1", "sess-nova", TipoAresta.CONTEM),
+            _no("proj-2", TipoNo.PROJETO, "outro-repo"),
             _no("setor-outro", TipoNo.SETOR, "Outro"),
-            _aresta("proj-1", "setor-outro", TipoAresta.CONTEM),
+            _aresta("proj-2", "setor-outro", TipoAresta.CONTEM),
             _no("sess-outro", TipoNo.SESSAO, "Sessao outro", status="concluida"),
             _aresta("setor-outro", "sess-outro", TipoAresta.CONTEM),
             _no("evi-1", TipoNo.EVIDENCE, "Medicao"),

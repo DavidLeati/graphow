@@ -88,8 +88,8 @@ def test_arbitro_nao_responde_a_question_que_ele_abriu_edge_case() -> None:
     assert kernel.obter_view().obter_no(aberta["id_questao"]).obter_propriedade("status") == "aberta"
 
 
-def test_arbitro_promove_ao_setor_e_grava_quem_promoveu_nominal() -> None:
-    """O árbitro cria o vale_para ao Setor da origem, sem tocar o alcance global."""
+def test_arbitro_promove_ao_projeto_e_grava_quem_promoveu_nominal() -> None:
+    """O árbitro cria o vale_para ao Projeto da origem, sem tocar o alcance global."""
     kernel = montar_kernel()
     definir_preset_global(kernel, "arbitragem_maxima")
     id_aprendizado = registrar_aprendizado_como_agente(kernel)
@@ -101,7 +101,7 @@ def test_arbitro_promove_ao_setor_e_grava_quem_promoveu_nominal() -> None:
     assert resposta["sucesso"] is True, resposta
     view = kernel.obter_view()
     destinos = {a.destino_id for a in view.obter_arestas_saida(id_aprendizado, TipoAresta.VALE_PARA)}
-    assert destinos == {"setor-a"}
+    assert destinos == {"proj-a"}
     aprendizado = view.obter_no(id_aprendizado)
     assert aprendizado.obter_propriedade("promovido_por") == AUTOR_DO_ARBITRO
     assert aprendizado.obter_propriedade("promovido_por_papel") == "arbitro"

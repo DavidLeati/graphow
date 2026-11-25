@@ -10,11 +10,12 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-20 módulos · 2718 linhas · 30 classes
+21 módulos · 2794 linhas · 30 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 315 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
+| [`context/alcance_do_aprendizado.py`](#contextalcancedoaprendizado) | 72 | O alcance do aprendizado na forma C: o Projeto e o global, com o Setor gravado lido como o Projeto que o contém. |
+| [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 319 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
 | [`context/corte.py`](#contextcorte) | 106 | Escada de degradação da vista sob pressão de orçamento, em uma tabela só. |
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
@@ -33,6 +34,18 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/token_counter.py`](#contexttokencounter) | 40 | Fachada de contagem de tokens sobre o estimador calibrado corrente. |
 | [`context/tokenizacao.py`](#contexttokenizacao) | 113 | Estimadores de tokens atrás de uma interface, calibrados por classe de caractere. |
 | [`context/vizinhanca.py`](#contextvizinhanca) | 83 | Montagem da seção de vizinhos: ordem por relevância e corte por tipo. |
+
+## `context/alcance_do_aprendizado.py`
+
+O alcance do aprendizado na forma C: o Projeto e o global, com o Setor gravado lido como o Projeto que o contém.
+
+### Funções do módulo
+
+- `alcances_efetivos(no: NoGrafo, view: GrafoView) -> tuple[str, ...]` — Onde o aprendizado vale: a marca global, os Projetos gravados e o Projeto de cada Setor gravado, sem repetir.
+- `projetos_de_alcance(no: NoGrafo, view: GrafoView) -> tuple[str, ...]` — Só os Projetos para os quais o aprendizado vale, pelo gravado ou pelo Setor gravado.
+- `projeto_de_origem(id_aprendizado: str, view: GrafoView) -> str` — O Projeto onde o aprendizado nasceu, subindo `produz` e `contem` com ou sem Setor no caminho; vazio se não há.
+- `projeto_do_setor(id_setor: str, view: GrafoView) -> str` — O Projeto que contém o Setor, o de menor id se for mais de um; vazio se nenhum.
+- `motivo_de_recusa_do_alvo(id_alvo: str, view: GrafoView) -> str` — Por que o alvo da promoção não serve, dizendo o Projeto a usar; vazio quando o alvo serve.
 
 ## `context/aprendizados_aplicaveis.py`
 

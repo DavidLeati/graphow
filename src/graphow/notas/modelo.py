@@ -2,7 +2,8 @@
 
 A nota é a forma de leitura de um Aprendizado, nunca a fonte dele. Tudo que ela
 diz vem do grafo: a afirmação é o rótulo, a origem são as arestas `deriva_de`,
-o alcance são as arestas `vale_para` e a marca global, e os avisos de
+o alcance são as arestas `vale_para` e a marca global, os Projetos para os
+quais ele vale são o gravado e o Projeto de cada Setor gravado, e os avisos de
 substituição e contradição são as arestas que os registram.
 """
 
@@ -34,6 +35,7 @@ class NotaDeAprendizado:
     papel: str
     seq_criacao: int
     alcances: tuple[str, ...] = field(default_factory=tuple)
+    projetos: tuple[str, ...] = field(default_factory=tuple)
     origens: tuple[OrigemDaNota, ...] = field(default_factory=tuple)
     substituto: str | None = None
     contradicoes: tuple[OrigemDaNota, ...] = field(default_factory=tuple)

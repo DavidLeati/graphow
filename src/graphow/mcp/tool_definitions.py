@@ -291,12 +291,12 @@ DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
     },
     {
         "name": "promover_aprendizado",
-        "description": "Da alcance a um Aprendizado: aresta vale_para um Projeto ou Setor, ou a marca 'alcance: global' para valer em todo projeto. A partir dai ele entra na secao Aprendizados Aplicaveis da vista de qualquer tarefa sob esse alcance. E o gesto promover_aprendizado da politica de governanca: do humano, ou do arbitro quando a politica do projeto o entrega (o arbitro nao promove o aprendizado que ele mesmo registrou); com global=true e sempre o humano; planejador, executor e revisor sao recusados. Grava promovido_por e promovido_por_papel. Sem id_alvo nem global, promove ao Setor da sessao que o produziu, que e o alcance padrao: reserve o Projeto para o que vale em toda tarefa dele, e global para o que vale em qualquer projeto.",
+        "description": "Da alcance a um Aprendizado: aresta vale_para um Projeto, ou a marca 'alcance: global' para valer em todo projeto. Os alcances sao o Projeto e o global: um Setor como id_alvo e recusado, e a mensagem diz o id do Projeto a usar. A partir dai ele entra na secao Aprendizados Aplicaveis da vista de qualquer tarefa sob esse alcance. E o gesto promover_aprendizado da politica de governanca: do humano, ou do arbitro quando a politica do projeto o entrega (o arbitro nao promove o aprendizado que ele mesmo registrou); com global=true e sempre o humano; planejador, executor e revisor sao recusados. Grava promovido_por e promovido_por_papel. Sem id_alvo nem global, promove ao Projeto da sessao que o produziu, esteja a sessao sob um Setor ou direto no Projeto; global fica para o que vale em qualquer projeto.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "id_aprendizado": {"type": "string", "description": "ID do Aprendizado a promover."},
-                "id_alvo": {"type": "string", "description": "ID do Projeto ou Setor onde o aprendizado passa a valer. Omitido, e sem global, vale o Setor da sessao de origem."},
+                "id_alvo": {"type": "string", "description": "ID do Projeto onde o aprendizado passa a valer. Omitido, e sem global, vale o Projeto da sessao de origem. Um Setor e recusado."},
                 "global": {"type": "boolean", "default": False, "description": "Vale para todo projeto, sem conteiner ficticio na hierarquia."},
             },
             "required": ["id_aprendizado"],
