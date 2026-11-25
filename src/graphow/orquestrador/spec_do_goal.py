@@ -28,7 +28,7 @@ import re
 from graphow.core import aceite as a
 from graphow.core.escopo import CAMPO_TIPO_CONSTRAINT, CONSTRAINT_CRITERIO_ACEITE, CONSTRAINT_FRONTEIRA
 from graphow.core.models import NoGrafo
-from graphow.core.types import TipoAresta, TipoNo
+from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.orquestrador.saidas import Criterio, IdsFixados
 from graphow.projection.graph_view import GrafoView
 
@@ -72,11 +72,22 @@ def montar_spec_do_goal(view: GrafoView, id_goal: str) -> SpecDoGoal:
 
 
 def _decisoes_vigentes(view: GrafoView, id_goal: str) -> list[NoGrafo]:
-    """As Decisions do Goal que não foram substituídas, pela `orienta` que chega nele ou pela `contem` que parte dele."""
+    """As Decisions do Goal que não foram substituídas, pela `orienta` que chega nele ou pela `contem` que parte dele.
+
+    Pela `contem` o Goal também guarda o que o laço grava (o pedido do humano ao laço e a decisão do agente): isso
+    não é decisão que o gerente fixou, e entrar na spec faria o plano refeito perder as decisões fixadas.
+    """
     orientam = (view.obter_no(aresta.origem_id) for aresta in view.obter_arestas_entrada(id_goal, TipoAresta.ORIENTA))
     contidas = (view.obter_no(aresta.destino_id) for aresta in view.obter_arestas_saida(id_goal, TipoAresta.CONTEM))
-    nos = {no.id: no for no in (*orientam, *contidas) if no is not None and no.tipo == TipoNo.DECISION}
+    do_gerente = (no for no in contidas if no is not None and not _e_do_laco(no))
+    nos = {no.id: no for no in (*orientam, *do_gerente) if no is not None and no.tipo == TipoNo.DECISION
+           and not no.obter_propriedade(a.CAMPO_ACAO_DO_HUMANO)}
     return [no for no in _ordenados(nos.values()) if not view.obter_arestas_entrada(no.id, TipoAresta.SUBSTITUI)]
+
+
+def _e_do_laco(no: NoGrafo) -> bool:
+    """O nó foi gravado pelo orquestrador (a decisão do agente), e não pelo gerente ou pelo humano."""
+    return no.proveniencia.papel == PapelAutor.ORQUESTRADOR.value
 
 
 def _tipo_da_decision(no: NoGrafo) -> str:
