@@ -40,8 +40,8 @@ def test_goal_do_mcp_e_adotado_para_no_portao_e_aprovar_plano_abre_a_primeira_fa
     assert len(bancada.chamadas("executor")) >= 1
 
 
-def test_com_o_plano_feito_criterio_novo_ou_reescrito_e_recusado_e_o_titulo_nao_edge_case(tmp_path: Path) -> None:
-    """Depois do plano, o critério que muda ou entra não chega a ele: a recusa manda para `--retirar-criterio`; o resto do Goal ainda se atualiza."""
+def test_com_o_plano_feito_criterio_novo_ou_reescrito_e_o_resto_da_spec_sao_recusados_edge_case(tmp_path: Path) -> None:
+    """Depois do plano, o critério que muda ou entra não chega a ele: a recusa manda para `--retirar-criterio`; o resto da spec (achado A) também é recusado."""
     bancada = montar_bancada(tmp_path, roteiro_completo())
     servidor = servidor_do_humano(bancada.kernel)
     id_goal = servidor.executar_ferramenta("definir_goal", argumentos_do_goal(str(bancada.repositorio)))["id_goal"]
@@ -52,4 +52,4 @@ def test_com_o_plano_feito_criterio_novo_ou_reescrito_e_recusado_e_o_titulo_nao_
     atualizado = servidor.executar_ferramenta("definir_goal", {"id_goal": id_goal, "em_aberto": "nada"})
 
     assert recusado["sucesso"] is False and "--retirar-criterio" in recusado["erro"] and "campo=criterios" in recusado["erro"]
-    assert atualizado["sucesso"] is True, atualizado
+    assert atualizado["sucesso"] is False and "campo=em_aberto" in atualizado["erro"], atualizado

@@ -10,15 +10,15 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-23 módulos · 3036 linhas · 28 classes
+23 módulos · 3080 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
-| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 137 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
+| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 143 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/descricao_da_questao.py`](#mcpdescricaodaquestao) | 51 | A dúvida (Question) como a ferramenta MCP a devolve. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
-| [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 170 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano. |
+| [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 169 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano. |
 | [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
 | [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
@@ -26,7 +26,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
 | [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 238 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
-| [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 122 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
+| [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 161 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
 | [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
 | [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 132 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
@@ -287,6 +287,7 @@ O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pen
 | `PREFIXO_DO_GOAL` | `str` | `'goal'` |
 | `CODIGO_DE_CRITERIO` | `re.Pattern[str]` | `re.compile('C[1-9]\\d*')` |
 | `CAMPO_ROTULO` | `str` | `'rotulo'` |
+| `CAMPOS_DA_SPEC` | `tuple[str, ...]` | `('titulo', 'descricao', 'criterios', 'decisoes', a.CAMPO_FORA_DO_ESCOPO…` |
 
 ### `ArgumentoRecusado` (GraphowError)
 
@@ -297,6 +298,9 @@ O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pen
 - `id_livre(view: GrafoView, prefixo: str, usados: Sequence[str]) -> str` — O primeiro `<prefixo>-<n>` que nenhum nó usa e que o lote ainda não tomou.
 - `id_do_goal_novo(view: GrafoView, titulo: str) -> str` — `goal-<slug do titulo>`, ou o primeiro `-2`, `-3`... livre.
 - `goal_existente(view: GrafoView, id_goal: str) -> NoGrafo` — O Goal; qualquer outro id volta recusado com o campo.
+- `recusar_spec_fixada(goal: NoGrafo, campo: str, o_que: str) -> None` — O Goal que o orquestrador adotou tem a spec fixada: o que a mudaria é recusado, com o campo e o caminho.
+- `recusar_campos_da_spec(goal: NoGrafo, argumentos: Mapping[str, Any]) -> None` — Qualquer campo do `definir_goal` que entra na spec é recusado no Goal adotado.
+- `recusar_goal_repetido(view: GrafoView, id_projeto: str, titulo: str) -> None` — O Projeto já tem um Goal com este rótulo (sem diferença de caixa nem de espaços nas pontas): quem atualiza passa o `id_goal`.
 - `propriedades_do_goal(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As propriedades do Goal que a chamada traz: descrição, fora do escopo e em aberto; o omitido fica de fora.
 - `codigos_dos_criterios(criterios: Sequence[Mapping[str, Any]]) -> list[str]` — O código de cada critério, em maiúscula; o que não é `C<n>` ou se repete é recusado com o campo.
 - `operacoes_de_criterios(view: GrafoView, id_goal: str, criterios: Sequence[Mapping[str, Any]]) -> tuple[list[ItemPatch], list[str]]` — Os Criterio novos do Goal, com o `contem` e o `escopa`, e os ids deles.

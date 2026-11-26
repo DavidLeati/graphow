@@ -23,11 +23,13 @@ from graphow.mcp.goal_do_gerente import (
     operacoes_de_criterios,
     operacoes_de_decisao,
     propriedades_do_goal,
+    recusar_campos_da_spec,
+    recusar_goal_repetido,
+    recusar_spec_fixada,
 )
 from graphow.mcp.questoes_do_goal import goals_do_pedido, ha_questao_aberta, questoes_dos_goals
 from graphow.mcp.submissao import ContextoFerramentaMCP, PedidoSubmissaoMCP, SubmissorPatchMCP
 from graphow.orquestrador.aprovacao_do_plano import aprovar_o_plano
-from graphow.orquestrador.leitura_do_goal import ler_estado
 from graphow.orquestrador.livro_razao import aresta, no, operacoes_do_projeto, propriedade
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.projeto_do_repositorio import projeto_do_caminho
@@ -85,6 +87,8 @@ class FerramentasDoGerente:
         if not raiz.is_dir():
             raise ArgumentoRecusado("o repositorio nao e uma pasta que existe", {"campo": "repositorio", "valor": str(raiz)})
         projeto = projeto_do_caminho(raiz, view)
+        if projeto.existe:
+            recusar_goal_repetido(view, projeto.id, str(argumentos["titulo"]))
         id_goal = id_do_goal_novo(view, str(argumentos["titulo"]))
         propriedades = propriedades_do_goal(argumentos)
         goal = [no(id_goal, TipoNo.GOAL, str(argumentos["titulo"]), propriedades=propriedades), aresta(projeto.id, id_goal, TipoAresta.CONTEM)]
@@ -94,11 +98,12 @@ class FerramentasDoGerente:
         return [*operacoes_do_projeto(view, projeto), *goal, *criterios, *decisoes], ids
 
     def _atualizar(self, view: GrafoView, argumentos: Mapping[str, Any]) -> Lote:
-        """O título e as propriedades que a chamada traz, os critérios (antes do plano) e as decisões novas."""
+        """O título e as propriedades que a chamada traz, os critérios e as decisões novas; o Goal adotado pelo orquestrador é recusado."""
         id_goal = str(argumentos["id_goal"])
-        goal_existente(view, id_goal)
+        goal = goal_existente(view, id_goal)
         if "repositorio" in argumentos:
             raise ArgumentoRecusado("o repositorio vale so ao criar: o Goal ja tem o Projeto dele", {"campo": "repositorio"})
+        recusar_campos_da_spec(goal, argumentos)
         criterios, ids_criterios = self._criterios_da_atualizacao(view, id_goal, argumentos.get("criterios") or [])
         decisoes, ids_decisoes = self._decisoes(view, id_goal, argumentos.get("decisoes") or [])
         operacoes = [*operacoes_de_atualizacao(id_goal, argumentos), *criterios, *decisoes]
@@ -107,15 +112,9 @@ class FerramentasDoGerente:
     def _criterios_da_atualizacao(
         self, view: GrafoView, id_goal: str, criterios: list[Mapping[str, Any]]
     ) -> tuple[list[ItemPatch], list[str]]:
-        """Critério de código que o Goal tem é reescrito; o de código novo nasce. Com o plano feito, nenhum dos dois chega a ele."""
+        """Critério de código que o Goal tem é reescrito; o de código novo nasce (o Goal adotado já foi recusado antes)."""
         if not criterios:
             return [], []
-        estado = ler_estado(view, id_goal)
-        if estado is not None and estado.plano is not None:
-            raise ArgumentoRecusado(
-                "o Goal ja tem plano: criterio que muda ou entra agora nao chega a ele; retire criterio por `graphow orquestrar --retirar-criterio`",
-                {"campo": "criterios"},
-            )
         existentes = criterios_do_goal(view, id_goal)
         codigos = [str(criterio["codigo"]).strip().upper() for criterio in criterios]
         reescritos = [(existentes[codigo], criterio) for codigo, criterio in zip(codigos, criterios) if codigo in existentes]
@@ -138,7 +137,7 @@ class FerramentasDoGerente:
         """Grava uma Decision (ou restrição) num Goal que já existe; `substitui` aponta a que ela troca."""
         view = self._view()
         id_goal = str(argumentos["id_goal"])
-        goal_existente(view, id_goal)
+        recusar_spec_fixada(goal_existente(view, id_goal), "id_goal", "a decisao ou restricao nova")
         operacoes, id_decisao = operacoes_de_decisao(view, id_goal, argumentos)
         pedido = PedidoSubmissaoMCP(
             operacoes=tuple(operacoes),

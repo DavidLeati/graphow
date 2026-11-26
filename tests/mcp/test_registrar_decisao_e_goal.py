@@ -105,13 +105,13 @@ def test_definir_goal_atualiza_titulo_reescreve_criterio_e_acrescenta_o_novo_ant
     assert "- C3 (crit-soma-3, teste): somar(-1, 1) devolve 0" in texto and "- D2 (dec-soma-3): sem numpy" in texto
 
 
-def test_definir_goal_com_o_mesmo_titulo_cria_outro_goal_no_mesmo_projeto_nominal(
+def test_definir_goal_com_o_mesmo_slug_cria_outro_goal_no_mesmo_projeto_nominal(
     goal_definido: tuple[Bancada, GraphowMCPServer, str],
 ) -> None:
-    """O segundo Goal do repositório leva o primeiro sufixo livre e pende do mesmo Projeto, que não é criado de novo."""
+    """O segundo Goal do repositório (título diferente, mesmo slug) leva o primeiro sufixo livre e pende do mesmo Projeto, que não é criado de novo."""
     bancada, servidor, _ = goal_definido
 
-    segundo = servidor.executar_ferramenta("definir_goal", argumentos_do_goal(str(bancada.repositorio)))
+    segundo = servidor.executar_ferramenta("definir_goal", argumentos_do_goal(str(bancada.repositorio), titulo="Soma!"))
 
     assert segundo["sucesso"] is True and segundo["id_goal"] == "goal-soma-2" and segundo["id_projeto"] == "proj-brinquedo"
     view = bancada.kernel.obter_view()

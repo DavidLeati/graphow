@@ -24,6 +24,7 @@ from graphow.projection.graph_view import GrafoView
 PREFIXO_DO_GOAL: str = "goal"
 CODIGO_DE_CRITERIO: re.Pattern[str] = re.compile(r"C[1-9]\d*")
 CAMPO_ROTULO: str = "rotulo"
+CAMPOS_DA_SPEC: tuple[str, ...] = ("titulo", "descricao", "criterios", "decisoes", a.CAMPO_FORA_DO_ESCOPO, a.CAMPO_EM_ABERTO)
 
 
 class ArgumentoRecusado(GraphowError):
@@ -52,6 +53,44 @@ def goal_existente(view: GrafoView, id_goal: str) -> NoGrafo:
     if goal is None or goal.tipo != TipoNo.GOAL:
         raise ArgumentoRecusado("o id nao e de um Goal que existe", {"campo": "id_goal", "valor": id_goal})
     return goal
+
+
+def recusar_spec_fixada(goal: NoGrafo, campo: str, o_que: str) -> None:
+    """O Goal que o orquestrador adotou tem a spec fixada: o que a mudaria é recusado, com o campo e o caminho.
+
+    O sinal da adoção é a propriedade `orquestracao`, que só o orquestrador grava. O critério sai pelo
+    `--retirar-criterio`; o resto da spec só muda num Goal novo.
+    """
+    if goal.obter_propriedade(a.CAMPO_CONDUCAO) is None:
+        return
+    caminho = (
+        "para tirar um criterio use `graphow orquestrar --retirar-criterio`; criterio novo ou reescrito nao entra mais"
+        if campo == "criterios"
+        else "para mudar isso, abra um Goal novo"
+    )
+    raise ArgumentoRecusado(
+        f"o Goal ja foi adotado pelo orquestrador e a spec dele esta fixada: {o_que} nao chega mais ao plano; {caminho}",
+        {"campo": campo, "id_goal": goal.id},
+    )
+
+
+def recusar_campos_da_spec(goal: NoGrafo, argumentos: Mapping[str, Any]) -> None:
+    """Qualquer campo do `definir_goal` que entra na spec é recusado no Goal adotado."""
+    for campo in CAMPOS_DA_SPEC:
+        if campo in argumentos:
+            recusar_spec_fixada(goal, campo, f"o campo {campo}")
+
+
+def recusar_goal_repetido(view: GrafoView, id_projeto: str, titulo: str) -> None:
+    """O Projeto já tem um Goal com este rótulo (sem diferença de caixa nem de espaços nas pontas): quem atualiza passa o `id_goal`."""
+    chave = titulo.strip().casefold()
+    contidos = (view.obter_no(aresta_.destino_id) for aresta_ in view.obter_arestas_saida(id_projeto, TipoAresta.CONTEM))
+    repetido = next((no_ for no_ in contidos if no_ is not None and no_.tipo == TipoNo.GOAL and no_.rotulo.strip().casefold() == chave), None)
+    if repetido is not None:
+        raise ArgumentoRecusado(
+            f"o Projeto ja tem o Goal {repetido.id} com este titulo; para atualiza-lo passe o id_goal dele",
+            {"campo": "titulo", "id_goal": repetido.id},
+        )
 
 
 def propriedades_do_goal(argumentos: Mapping[str, Any]) -> dict[str, Any]:

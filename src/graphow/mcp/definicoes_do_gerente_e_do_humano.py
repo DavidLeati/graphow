@@ -19,6 +19,11 @@ def _texto(descricao: str) -> dict[str, Any]:
     return {"type": "string", "description": descricao}
 
 
+def _texto_cheio(descricao: str) -> dict[str, Any]:
+    """Texto que nao pode ser vazio nem so espacos (o validador confere o `minLength` sem as pontas)."""
+    return {"type": "string", "minLength": 1, "description": descricao}
+
+
 def _inteiro(descricao: str) -> dict[str, Any]:
     return {"type": "integer", "description": descricao}
 
@@ -43,15 +48,15 @@ STATUS_DA_QUESTAO: tuple[str, ...] = ("aberta", "respondida", "descartada")
 CRITERIO = _objeto(
     {
         "codigo": _texto("Codigo do criterio: C1, C2..."),
-        "texto": _texto("O criterio por extenso, verificavel."),
+        "texto": _texto_cheio("O criterio por extenso, verificavel."),
         "verificacao": _escolha(a.VERIFICACOES_DE_CRITERIO, "Como se prova: por teste ou por checagem."),
     },
     ("codigo", "texto", "verificacao"),
 )
 DECISAO = _objeto(
     {
-        "texto": _texto("A decisao ou a restricao, por extenso."),
-        "motivo": _texto("Por que."),
+        "texto": _texto_cheio("A decisao ou a restricao, por extenso."),
+        "motivo": _texto_cheio("Por que."),
         "tipo": _escolha(a.TIPOS_DA_DECISION, "decisao (padrao) ou restricao."),
     },
     ("texto", "motivo"),
@@ -91,11 +96,12 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
     _ferramenta(
         "definir_goal",
         "Cria ou atualiza um Goal num lote so, sob o Projeto do repositorio: criterios, decisoes e restricoes pendem do Goal. "
-        "Criar exige repositorio, titulo e criterios; atualizar exige id_goal.",
+        "Criar exige repositorio, titulo e criterios e recusa titulo ja usado no Projeto (use id_goal). "
+        "Atualizar exige id_goal; o Goal adotado pelo orquestrador tem a spec fixada e recusa.",
         {
             "repositorio": _texto("Pasta dentro do repositorio; acha ou cria o Projeto. So para criar."),
             "id_goal": _texto("Goal a atualizar. Omitido, cria um Goal novo."),
-            "titulo": _texto("Titulo do Goal."),
+            "titulo": _texto_cheio("Titulo do Goal."),
             "descricao": _texto("O que o Goal pede."),
             "criterios": _lista(CRITERIO, "Criterios de aceite; ao criar, ao menos um."),
             "decisoes": _lista(DECISAO, "Decisoes e restricoes do Goal."),
@@ -108,8 +114,8 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
         "Grava uma Decision (ou restricao) num Goal que ja existe.",
         {
             "id_goal": _texto("ID do Goal."),
-            "texto": _texto("A decisao, por extenso."),
-            "motivo": _texto("Por que."),
+            "texto": _texto_cheio("A decisao, por extenso."),
+            "motivo": _texto_cheio("Por que."),
             "tipo": _escolha(a.TIPOS_DA_DECISION, "decisao (padrao) ou restricao."),
             "substitui": _texto("ID da Decision que esta substitui."),
         },
