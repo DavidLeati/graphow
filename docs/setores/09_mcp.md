@@ -10,7 +10,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-23 módulos · 3073 linhas · 28 classes
+24 módulos · 3123 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -31,6 +31,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 132 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
 | [`mcp/server.py`](#mcpserver) | 161 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 97 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
@@ -394,6 +395,19 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 - `politica_de_abertura() -> PoliticaGovernanca` — A política global vigente, a única que o aperto de mão conhece: a conexão ainda não tem projeto.
 - `listar_ferramentas() -> list[dict[str, Any]]` — Retorna os metadados de todas as ferramentas MCP disponíveis.
 - `executar_ferramenta(nome_ferramenta: str, argumentos: Mapping[str, Any]) -> dict[str, Any]` — Executa a ferramenta MCP sob a identidade da sessão e retorna resposta estruturada.
+
+## `mcp/sessao_da_escrita.py`
+
+A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPO_ID_DA_SESSAO` | `str` | `'id_sessao'` |
+| `CAMPO_REPOSITORIO` | `str` | `'repositorio'` |
+
+### Funções do módulo
+
+- `operacoes_da_sessao(view: GrafoView, id_sessao: str, repositorio: str) -> list[ItemPatch]` — O que o lote leva para a Sessao existir: nada, se ela existe; senão o Projeto (se falta), a Sessao ativa e o `contem`.
 
 ## `mcp/stdio_protocolo.py`
 
