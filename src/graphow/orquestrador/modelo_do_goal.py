@@ -13,15 +13,17 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from graphow.core import aceite as a
+from graphow.core import modo_do_projeto as modos
 from graphow.core.repositorio import gerar_slug
 from graphow.kernel.papel_do_orquestrador import CAMPO_APROVACAO_DO_PLANO as CAMPO_DA_APROVACAO
 from graphow.kernel.papel_do_orquestrador import sessao_do_goal
 
 AUTOR_DO_ORQUESTRADOR: str = "graphow-orquestrar"
 
-MODO_SUPERVISIONADO: str = "supervisionado"
-MODO_AUTONOMO: str = "autonomo"
-MODOS: tuple[str, ...] = (MODO_SUPERVISIONADO, MODO_AUTONOMO)
+# Os modos moram em core/modo_do_projeto.py, onde o Projeto os escreve e o kernel os confere.
+MODO_SUPERVISIONADO: str = modos.MODO_SUPERVISIONADO
+MODO_AUTONOMO: str = modos.MODO_AUTONOMO
+MODOS: tuple[str, ...] = modos.MODOS
 
 # No Goal.
 CAMPO_SPEC: str = "spec"

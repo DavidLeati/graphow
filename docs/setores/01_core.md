@@ -10,7 +10,7 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 
 ## Inventário
 
-14 módulos · 1545 linhas · 38 classes
+15 módulos · 1634 linhas · 39 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,6 +23,7 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 | [`core/governanca.py`](#coregovernanca) | 379 | Política de governança: quem pode fazer cada gesto que antes era só do humano. |
 | [`core/leituras_inteiras.py`](#coreleiturasinteiras) | 63 | As leituras inteiras da política de governança: domínio, padrão e qual valor é o mais restritivo. |
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |
+| [`core/modo_do_projeto.py`](#coremododoprojeto) | 89 | O modo de um Projeto e a conversão da governança antiga para ele. |
 | [`core/ontologia.py`](#coreontologia) | 87 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
 | [`core/orquestracao.py`](#coreorquestracao) | 80 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
 | [`core/repositorio.py`](#corerepositorio) | 92 | Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta. |
@@ -384,6 +385,37 @@ Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais.
 - `eh_de_agente() -> bool` `[property]` — Indica conteúdo que não passou pela mão do humano ao ser criado.
 - `descrever() -> str` — Assinatura curta para a linha da vista materializada.
 - `com_atualizacao(autor: str) -> 'ProvenienciaNo'` — Registra quem tocou o nó por último, preservando quem o criou.
+
+## `core/modo_do_projeto.py`
+
+O modo de um Projeto e a conversão da governança antiga para ele.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `MODO_SUPERVISIONADO` | `str` | `'supervisionado'` |
+| `MODO_AUTONOMO` | `str` | `'autonomo'` |
+| `MODOS` | `tuple[str, ...]` | `(MODO_SUPERVISIONADO, MODO_AUTONOMO)` |
+| `PROPRIEDADE_MODO_DO_PROJETO` | `str` | `'modo'` |
+| `ID_DO_NO_GLOBAL_ANTIGO` | `str` | `'governanca-global'` |
+| `PROPRIEDADE_GOVERNANCA_ANTIGA` | `str` | `'governanca'` |
+| `CHAVE_DO_PRESET` | `str` | `'preset'` |
+| `PRESET_QUE_VIRA_AUTONOMO` | `str` | `'arbitragem_maxima'` |
+| `PRESET_QUE_HERDA` | `str` | `'herdar'` |
+| `ORIGEM_DO_PEDIDO` | `str` | `'--modo'` |
+| `ORIGEM_PADRAO` | `str` | `'padrao'` |
+| `PREFIXO_DA_CONVERSAO` | `str` | `'convertido de '` |
+
+### `ModoEscolhido`
+
+*DTO imutável* — O modo que o laço usa e de onde ele veio, como fica gravado no Goal.
+
+**Campos:** `modo: str`, `origem: str`
+
+### Funções do módulo
+
+- `validar_modo_do_projeto(valor: Any) -> list[str]` — Os problemas de um `modo` de Projeto; vazio quando é um dos dois.
+- `escolher_modo(pedido: str | None, projeto: Mapping[str, Any] | None, no_global: Mapping[str, Any] | None) -> ModoEscolhido` — O modo do Goal novo: o `--modo` do pedido, o `modo` do Projeto, a conversão ou o padrão, nesta ordem.
+- `converter_governanca(no_global: Mapping[str, Any] | None, projeto: Mapping[str, Any] | None) -> ModoEscolhido` — O modo equivalente à governança antiga, com a origem dita; `supervisionado` e `padrao` quando ela não diz preset.
 
 ## `core/ontologia.py`
 

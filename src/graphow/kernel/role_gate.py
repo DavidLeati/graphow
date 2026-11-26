@@ -11,6 +11,7 @@ from typing import Any
 
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.governanca import PROPRIEDADE_GOVERNANCA_DO_PROJETO, Gesto, PoliticaGovernanca
+from graphow.core.modo_do_projeto import PROPRIEDADE_MODO_DO_PROJETO
 from graphow.core.models import GrafoEstado, NoGrafo
 from graphow.core.types import NivelAutonomiaProjeto, PapelAutor, StatusQuestion, StatusTask, TipoNo
 from graphow.kernel.gestos_de_no import ContextoPermissaoEdicao, GestosDeNo
@@ -200,6 +201,8 @@ class RoleGate:
             return self._recusar_autonomia(papel)
         if PROPRIEDADE_GOVERNANCA_DO_PROJETO in declaradas:
             return self._recusar_governanca_do_projeto(papel)
+        if PROPRIEDADE_MODO_DO_PROJETO in declaradas:
+            return self._recusar_modo_do_projeto(papel)
         return ResultadoValidacao.sucesso()
 
     def _tipos_permitidos_para(self, item: ItemPatch, contexto: ContextoPapel) -> frozenset[TipoNo]:
@@ -247,6 +250,8 @@ class RoleGate:
         if no_existente.tipo == TipoNo.PROJETO and self._escreve_propriedade(ctx.segmentos, reservadas_do_projeto):
             if ctx.segmentos[-1] == PROPRIEDADE_GOVERNANCA_DO_PROJETO:
                 return self._recusar_governanca_do_projeto(papel)
+            if ctx.segmentos[-1] == PROPRIEDADE_MODO_DO_PROJETO:
+                return self._recusar_modo_do_projeto(papel)
             return self._recusar_autonomia(papel)
         return self._validar_regras_especificas_papel(no_existente, ctx)
 
@@ -269,6 +274,16 @@ class RoleGate:
         return ResultadoValidacao.falha(
             f"Papel '{papel.value}' nao pode escrever 'governanca' num Projeto. "
             "A politica de governanca e prerrogativa do humano, sem delegacao ao arbitro",
+            "RoleGate",
+            {"propriedades_reservadas": ", ".join(sorted(PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO))},
+            modo=ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL,
+        )
+
+    def _recusar_modo_do_projeto(self, papel: PapelAutor) -> ResultadoValidacao:
+        """Explica que o modo do Projeto (se o laço espera o humano nos portões) é do humano, sem delegação."""
+        return ResultadoValidacao.falha(
+            f"Papel '{papel.value}' nao pode escrever 'modo' num Projeto. O modo e prerrogativa do humano: "
+            "um agente que o escrevesse tiraria o humano dos portoes do orquestrador",
             "RoleGate",
             {"propriedades_reservadas": ", ".join(sorted(PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO))},
             modo=ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL,

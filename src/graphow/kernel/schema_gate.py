@@ -11,6 +11,7 @@ from graphow.core.governanca import (
     validar_configuracao_do_projeto,
     validar_configuracao_global,
 )
+from graphow.core.modo_do_projeto import PROPRIEDADE_MODO_DO_PROJETO, validar_modo_do_projeto
 from graphow.core.models import GrafoEstado
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.forma_e_identidade import (
@@ -207,6 +208,8 @@ class SchemaGate:
             return self._recusar_governanca_malformada(validar_configuracao_global({chave: ctx.item.value}))
         if tipo == TipoNo.PROJETO and chave == PROPRIEDADE_GOVERNANCA_DO_PROJETO:
             return self._recusar_governanca_malformada(validar_configuracao_do_projeto(ctx.item.value))
+        if tipo == TipoNo.PROJETO and chave == PROPRIEDADE_MODO_DO_PROJETO:
+            return self._recusar_governanca_malformada(validar_modo_do_projeto(ctx.item.value), "Modo do Projeto inválido")
         return ResultadoValidacao.sucesso()
 
     def _validar_governanca_declarada(self, tipo: TipoNo, valor: dict[str, Any]) -> ResultadoValidacao:
@@ -219,6 +222,9 @@ class SchemaGate:
         if tipo == TipoNo.PROJETO and PROPRIEDADE_GOVERNANCA_DO_PROJETO in propriedades:
             problemas = validar_configuracao_do_projeto(propriedades[PROPRIEDADE_GOVERNANCA_DO_PROJETO])
             return self._recusar_governanca_malformada(problemas)
+        if tipo == TipoNo.PROJETO and PROPRIEDADE_MODO_DO_PROJETO in propriedades:
+            problemas = validar_modo_do_projeto(propriedades[PROPRIEDADE_MODO_DO_PROJETO])
+            return self._recusar_governanca_malformada(problemas, "Modo do Projeto inválido")
         return ResultadoValidacao.sucesso()
 
     def _recusar_governanca_fantasma(self, id_no: str) -> ResultadoValidacao:
@@ -231,13 +237,13 @@ class SchemaGate:
             modo=ModoFalhaMAST.ESTRUTURA_INCOMPLETA,
         )
 
-    def _recusar_governanca_malformada(self, problemas: list[str]) -> ResultadoValidacao:
-        """Recusa a configuração de governança que a validação do domínio apontou como inválida."""
+    def _recusar_governanca_malformada(self, problemas: list[str], assunto: str = "Configuração de governança inválida") -> ResultadoValidacao:
+        """Recusa a configuração (de governança, ou o modo do Projeto) que a validação do domínio apontou como inválida."""
         if not problemas:
             return ResultadoValidacao.sucesso()
         detalhe = "; ".join(problemas)
         return ResultadoValidacao.falha(
-            f"Configuração de governança inválida: {detalhe}",
+            f"{assunto}: {detalhe}",
             "SchemaGate",
             {"problemas": detalhe},
             modo=ModoFalhaMAST.ESTRUTURA_INCOMPLETA,

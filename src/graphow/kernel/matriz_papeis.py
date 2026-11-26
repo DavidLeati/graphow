@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from graphow.core.governanca import PROPRIEDADE_GOVERNANCA_DO_PROJETO, Gesto
+from graphow.core.modo_do_projeto import PROPRIEDADE_MODO_DO_PROJETO
 from graphow.core.types import PapelAutor, StatusQuestion, StatusSessao, StatusTask, TipoAresta, TipoNo
 
 # O Governanca guarda a política que decide o que os agentes podem fazer: um
@@ -42,13 +43,14 @@ PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO: frozenset[str] = frozenset({"a
 # pela lista negra e destravava a tarefa do mesmo jeito.
 STATUS_DE_QUESTION_ESCRITOS_POR_AGENTES: frozenset[str] = frozenset({StatusQuestion.ABERTA.value})
 
-# O nível de autonomia amplia o que os agentes criam no projeto, e a propriedade
-# `governanca` é a política que decide quem faz cada gesto nele. Quem as escreve
+# O nível de autonomia amplia o que os agentes criam no projeto, a propriedade
+# `governanca` é a política que decide quem faz cada gesto nele, e o `modo` diz se
+# o laço do orquestrador espera o humano nos portões ou segue sozinho. Quem as escreve
 # é o humano, sem árbitro nem exceção: é o meta-portão, porque um agente que
 # escrevesse a política se daria todos os gestos que ela governa. Na criação de
 # um Projeto o agente só declara o nível estrito e não declara `governanca`.
 PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO: frozenset[str] = frozenset(
-    {"nivel_autonomia", PROPRIEDADE_GOVERNANCA_DO_PROJETO}
+    {"nivel_autonomia", PROPRIEDADE_GOVERNANCA_DO_PROJETO, PROPRIEDADE_MODO_DO_PROJETO}
 )
 
 # O árbitro encerra uma dúvida só com um destes status, os que a ontologia

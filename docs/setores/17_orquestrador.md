@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-79 módulos · 14846 linhas · 114 classes
+79 módulos · 14848 linhas · 114 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -57,7 +57,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/leitura_do_shell.py`](#orquestradorleituradoshell) | 399 | A leitura de um comando Bash em comandos simples, para a trava do git decidir sobre cada um. |
 | [`orquestrador/leituras_do_git.py`](#orquestradorleiturasdogit) | 184 | Quais invocações do git a trava deixa o agente rodar: só as leituras, com as opções que não gravam nem rodam nada. |
 | [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 350 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
-| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 225 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
+| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 227 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
 | [`orquestrador/nos_do_goal.py`](#orquestradornosdogoal) | 36 | Os nós que o laço grava sob o Goal, nas duas formas do livro-razão. |
 | [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
 | [`orquestrador/planejamento.py`](#orquestradorplanejamento) | 155 | O passo do plano: uma sessão do planejador, o documento do Goal commitado e o plano no livro-razão. |
@@ -1343,9 +1343,9 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `AUTOR_DO_ORQUESTRADOR` | `str` | `'graphow-orquestrar'` |
-| `MODO_SUPERVISIONADO` | `str` | `'supervisionado'` |
-| `MODO_AUTONOMO` | `str` | `'autonomo'` |
-| `MODOS` | `tuple[str, ...]` | `(MODO_SUPERVISIONADO, MODO_AUTONOMO)` |
+| `MODO_SUPERVISIONADO` | `str` | `modos.MODO_SUPERVISIONADO` |
+| `MODO_AUTONOMO` | `str` | `modos.MODO_AUTONOMO` |
+| `MODOS` | `tuple[str, ...]` | `modos.MODOS` |
 | `CAMPO_SPEC` | `str` | `'spec'` |
 | `CAMPO_ORQUESTRACAO` | `str` | `a.CAMPO_CONDUCAO` |
 | `CAMPO_PLANO` | `str` | `a.CAMPO_PLANO` |
