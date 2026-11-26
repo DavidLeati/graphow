@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**17 alas · 309 módulos · 45167 linhas · 507 classes**
+**17 alas · 310 módulos · 45286 linhas · 508 classes**
 
 ---
 
@@ -66,7 +66,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 13 | 1792 | 38 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 16 | 2244 | 24 |
 | 05 | [Motor Reativo](setores/05_reactive.md) | `graphow.reactive` | 10 | 896 | 13 |
-| 06 | [Divulgação Progressiva](setores/06_context.md) | `graphow.context` | 21 | 2794 | 30 |
+| 06 | [Divulgação Progressiva](setores/06_context.md) | `graphow.context` | 22 | 2913 | 31 |
 | 07 | [Linhagem e Ramificação](setores/07_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
 | 08 | [Integração com Harness](setores/08_harness.md) | `graphow.harness` | 15 | 1497 | 18 |
 | 09 | [Observabilidade e Taxonomia MAST](setores/09_observability.md) | `graphow.observability` | 5 | 516 | 12 |

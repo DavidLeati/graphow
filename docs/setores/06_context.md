@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-21 módulos · 2794 linhas · 30 classes
+22 módulos · 2913 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,6 +25,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
+| [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 119 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
 | [`context/politicas.py`](#contextpoliticas) | 328 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
 | [`context/protocolo.py`](#contextprotocolo) | 135 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
@@ -303,6 +304,32 @@ Seção de panorama: os filhos de um contêiner resumidos, em vez de listados.
 
 - `ordenar_por_urgencia(filhos: Sequence[FilhoResumido]) -> tuple[FilhoResumido, ...]` — Quem tem trabalho aberto vem primeiro; o resto segue por identificador.
 - `montar_secao_de_panorama(filhos: Sequence[FilhoResumido]) -> SecaoContexto` — Monta o panorama agrupado por tipo, pronto para encolher sob orçamento.
+
+## `context/pendencias_de_memoria.py`
+
+O pedido de memória como projeção: o que falta condensar e o que falta consolidar.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `LIMITE_DE_VIGENTES_POR_ALCANCE` | `int` | `12` |
+| `TIPOS_QUE_PEDEM_CONDENSACAO` | `frozenset[TipoNo]` | `frozenset({TipoNo.GOAL, TipoNo.TASK, TipoNo.DECISION, TipoNo.QUESTION, …` |
+
+### `AlcanceLotado`
+
+*DTO imutável* — Um alcance acima do limite: o id do Projeto ou a marca global, e os vigentes que ele tem.
+
+**Campos:** `id: str`, `rotulo: str`, `vigentes: tuple[str, ...]`
+
+### Funções do módulo
+
+- `sessoes_por_condensar(id_projeto: str, view: GrafoView) -> tuple[NoGrafo, ...]` — As sessões do Projeto por condensar, as mais recentes primeiro.
+- `esta_por_condensar(sessao: NoGrafo, view: GrafoView) -> bool` — Sessao `concluida`, com trabalho registrado e sem a Note de condensação.
+- `alcances_por_consolidar(id_projeto: str, view: GrafoView) -> tuple[AlcanceLotado, ...]` — O Projeto e o global, nesta ordem, que passaram do limite e não têm consolidado esperando promoção.
+- `vigentes_no_alcance(alcance: str, view: GrafoView) -> tuple[str, ...]` — Ids dos aprendizados vigentes que valem para o alcance, na ordem do log.
+- `tem_substituto_aguardando_promocao(vigentes: tuple[str, ...], view: GrafoView) -> bool` — Algum vigente já tem um consolidado escrito que ninguém promoveu ainda.
+- `produzidos_pela_sessao(id_sessao: str, view: GrafoView) -> tuple[NoGrafo, ...]` — Nós que a sessão produziu, na ordem estável dos identificadores.
+- `tem_trabalho_a_condensar(id_sessao: str, view: GrafoView) -> bool` — Há conhecimento na sessão além da telemetria e das Tasks antigas de condensar e consolidar.
+- `eh_tarefa_aberta_pelo_grafo(no: NoGrafo) -> bool` — A Task antiga que o motor reativo abria para condensar ou consolidar: legado no log, não trabalho.
 
 ## `context/politicas.py`
 
