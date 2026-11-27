@@ -20,6 +20,7 @@ esperam promoção (`aprendizados_por_promover`). O SessionStart os lista, e a
 tela de Memória os reusa nas pendências.
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -99,6 +100,31 @@ def alcances_por_consolidar(id_projeto: str, view: GrafoView) -> tuple[AlcanceLo
     candidatos.append((ALCANCE_GLOBAL, ALCANCE_GLOBAL))
     lotados = (AlcanceLotado(alvo, rotulo, vigentes_no_alcance(alvo, view)) for alvo, rotulo in candidatos)
     return tuple(alcance for alcance in lotados if _precisa_consolidar(alcance, view))
+
+
+def alcances_lotados_do_ramo(view: GrafoView) -> tuple[AlcanceLotado, ...]:
+    """Todo Projeto e o global que passaram do limite, numa passada só pelos vigentes.
+
+    É `alcances_por_consolidar` de cada Projeto sem repetir, para a tela que não
+    escolheu Projeto: chamar a função por Projeto relê todos os vigentes a cada
+    chamada, e no banco do dono são dezenas de Projetos.
+    """
+    agora = datetime.now(timezone.utc).isoformat()
+    por_alcance: dict[str, list[str]] = defaultdict(list)
+    for no in aprendizados_vigentes(view, agora):
+        for alcance in alcances_efetivos(no, view):
+            por_alcance[alcance].append(no.id)
+    candidatos = ((alcance, _rotulo_do_alcance(alcance, view)) for alcance in sorted(por_alcance))
+    lotados = (AlcanceLotado(alcance, rotulo, tuple(por_alcance[alcance])) for alcance, rotulo in candidatos if rotulo)
+    return tuple(alcance for alcance in lotados if _precisa_consolidar(alcance, view))
+
+
+def _rotulo_do_alcance(alcance: str, view: GrafoView) -> str:
+    """O rótulo do Projeto, ou a marca global; vazio para o que não é nenhum dos dois (um Setor sem Projeto)."""
+    if alcance == ALCANCE_GLOBAL:
+        return ALCANCE_GLOBAL
+    no = view.obter_no(alcance)
+    return no.rotulo if no is not None and no.tipo == TipoNo.PROJETO else ""
 
 
 def _precisa_consolidar(alcance: AlcanceLotado, view: GrafoView) -> bool:

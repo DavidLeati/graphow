@@ -3,6 +3,7 @@
 from graphow.context.fechamento import ACAO_DE_CONDENSACAO
 from graphow.context.pendencias_de_memoria import (
     LIMITE_DE_VIGENTES_POR_ALCANCE,
+    alcances_lotados_do_ramo,
     alcances_por_consolidar,
     aprendizados_por_promover,
     sessoes_por_condensar,
@@ -173,6 +174,27 @@ def test_o_global_tambem_e_um_alcance_por_consolidar_nominal() -> None:
     kernel = kernel_com((no("proj", "Projeto"), *_vigentes(LIMITE_DE_VIGENTES_POR_ALCANCE + 1, projeto="global")))
 
     assert _consolidar(kernel) == [("global", 13)]
+
+
+def test_os_lotados_do_ramo_sao_os_de_cada_projeto_sem_repetir_nominal() -> None:
+    """T4o4: a passada única da tela sem Projeto dá o que a função por Projeto dá, e o global uma vez só."""
+    cheio = (no("proj", "Projeto"), *_vigentes(LIMITE_DE_VIGENTES_POR_ALCANCE + 1))
+    kernel = kernel_com((*cheio, no("outro", "Projeto"), no("s-b", "Sessao"), aresta("outro", "s-b", "contem")))
+    view = kernel.obter_view()
+
+    do_ramo = [(alcance.id, alcance.rotulo, alcance.vigentes) for alcance in alcances_lotados_do_ramo(view)]
+
+    por_projeto = [alcance for projeto in ("proj", "outro") for alcance in alcances_por_consolidar(projeto, view)]
+    assert do_ramo == [(alcance.id, alcance.rotulo, alcance.vigentes) for alcance in por_projeto]
+    assert [id_alcance for id_alcance, _, _ in do_ramo] == ["proj"]
+
+
+def test_o_global_lotado_aparece_uma_vez_nos_lotados_do_ramo_edge_case() -> None:
+    """Caso de borda: com vários Projetos, o global lotado não se repete por Projeto."""
+    cheio = (no("proj", "Projeto"), no("outro", "Projeto"), *_vigentes(LIMITE_DE_VIGENTES_POR_ALCANCE + 1, projeto="global"))
+    view = kernel_com(cheio).obter_view()
+
+    assert [(alcance.id, len(alcance.vigentes)) for alcance in alcances_lotados_do_ramo(view)] == [("global", 13)]
 
 
 def test_task_antiga_de_consolidar_nao_conta_como_pedido_pendente_edge_case() -> None:
