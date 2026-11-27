@@ -6,10 +6,12 @@ As oito do gerente e do humano (com schema completo, validado pelo servidor) est
 
 from typing import Any
 
+from graphow.mcp.definicoes_da_memoria import DEFINICOES_DA_MEMORIA
 from graphow.mcp.definicoes_do_gerente_e_do_humano import DEFINICOES_DO_GERENTE_E_DO_HUMANO
 
 DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
     *DEFINICOES_DO_GERENTE_E_DO_HUMANO,
+    *DEFINICOES_DA_MEMORIA,
     {
         "name": "propor_patch",
         "description": "Propõe mutações no estado compartilhado via JSON Patch RFC 6902 com validação atômica. Todo nó criado, exceto Projeto, precisa no mesmo lote de uma aresta de contenção chegando nele (produz vinda da Sessao, ou decompoe); sem ela o lote é recusado com no_fora_da_hierarquia. Formas aceitas: add e remove em /nos/<id> e /arestas/<id>, add e replace em /nos/<id>/rotulo, add, replace e remove em /nos/<id>/propriedades/<chave>; o resto volta com caminho_invalido. add só cria: o id do caminho é o do campo id do valor e não pode existir ainda (elemento_ja_existente); para editar um nó, use replace no rótulo ou numa propriedade. É por aqui que o trabalho vira memória: registre Evidence (fato observado: leitura, fonte consultada, saída de verificação) e Decision (escolha com motivo) produzidas pela sessão assim que acontecem, não só no fim; é delas que o fechamento, a condensação e o Aprendizado saem.",

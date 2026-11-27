@@ -1,0 +1,37 @@
+"""As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`.
+
+Todo objeto é fechado, também o de dentro das listas, e o servidor confere os
+argumentos contra o `inputSchema` antes do manipulador. A sessão que ainda não
+tem Sessao no grafo a ganha no mesmo lote do primeiro registro, sob o Projeto
+do `repositorio`: por isso o `repositorio` é obrigatório. O papel e o ramo não
+são argumentos.
+"""
+
+from graphow.mcp.construtores_de_schema import Definicao, ferramenta, objeto, texto, texto_cheio
+
+ONDE_A_SESSAO_GRAVA: dict[str, dict[str, object]] = {
+    "id_sessao": texto_cheio("ID da Sessao que grava. Se ainda nao existe, nasce neste mesmo lote, sob o Projeto do repositorio."),
+    "repositorio": texto_cheio("Pasta dentro do repositorio: acha ou cria o Projeto da Sessao. So e lido quando a Sessao ainda nao existe."),
+}
+PONTEIRO: dict[str, dict[str, object]] = {
+    "afirmacao": texto_cheio("O fato observado, numa frase: e o rotulo da Evidence."),
+    "arquivo": texto("Forma de arquivo: o caminho lido, relativo a raiz do trabalho. Exige linhas, trecho e commit ou sha256."),
+    "linhas": texto("Com arquivo: a faixa lida, '120' ou '120-135'."),
+    "trecho": texto("O texto literal lido, que cabe na faixa de linhas; na forma de fonte, o que a fonte diz."),
+    "commit": texto("Com arquivo: o commit em que foi visto (git rev-parse HEAD), 40 ou 64 hexadecimais."),
+    "sha256": texto("Com arquivo fora de git, no lugar do commit: os 64 hexadecimais do conteudo."),
+    "fonte": texto("Forma de fonte: URL, documento ou conversa com data e participantes. Exige trecho."),
+    "local": texto("Com fonte, opcional: pagina, secao ou minuto."),
+}
+EVIDENCIA_EMBUTIDA: dict[str, object] = objeto(PONTEIRO, ("afirmacao",))
+
+DEFINICOES_DA_MEMORIA: list[Definicao] = [
+    ferramenta(
+        "registrar_evidencia",
+        "Registra um fato observado como Evidence da sessao, assim que acontece: o que voce leu, a fonte que consultou, a saida de uma verificacao. "
+        "O ponteiro vem inteiro, de uma das duas formas: arquivo + linhas + trecho + commit (ou sha256), ou fonte + trecho (+ local). "
+        "Meio ponteiro e recusado com o nome do que falta.",
+        {**ONDE_A_SESSAO_GRAVA, **PONTEIRO},
+        obrigatorias=("id_sessao", "repositorio", "afirmacao"),
+    ),
+]

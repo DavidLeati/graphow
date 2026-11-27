@@ -24,6 +24,7 @@ from graphow.mcp.identidade_sessao import (
     resolvedor_do_kernel,
 )
 from graphow.mcp.submissao import ContextoFerramentaMCP
+from graphow.mcp.definicoes_da_memoria import DEFINICOES_DA_MEMORIA
 from graphow.mcp.definicoes_do_gerente_e_do_humano import DEFINICOES_DO_GERENTE_E_DO_HUMANO
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
 from graphow.mcp.validacao_dos_argumentos import recusa_dos_argumentos
@@ -34,10 +35,10 @@ ManipuladorFerramenta = Callable[[Mapping[str, Any]], dict[str, Any]]
 # faria o agente crer que ele surte efeito; recusá-lo torna a garantia observável.
 CAMPO_PAPEL_RECUSADO: str = "papel"
 
-# As oito ferramentas do gerente e do humano têm o schema completo, e o servidor confere os argumentos contra ele.
-# As antigas, que a T4g2 apaga, seguem lendo só o que esperam.
+# As oito ferramentas do gerente e do humano e as de registro da memória têm o schema completo, e o servidor confere
+# os argumentos contra ele. As antigas, que a T4g2 apaga, seguem lendo só o que esperam.
 ESQUEMAS_CONFERIDOS: Mapping[str, Mapping[str, Any]] = {
-    definicao["name"]: definicao["inputSchema"] for definicao in DEFINICOES_DO_GERENTE_E_DO_HUMANO
+    definicao["name"]: definicao["inputSchema"] for definicao in (*DEFINICOES_DO_GERENTE_E_DO_HUMANO, *DEFINICOES_DA_MEMORIA)
 }
 
 

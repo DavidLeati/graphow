@@ -10,19 +10,22 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-24 módulos · 3123 linhas · 28 classes
+27 módulos · 3271 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
-| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 143 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
+| [`mcp/construtores_de_schema.py`](#mcpconstrutoresdeschema) | 46 | Construtores do schema das ferramentas MCP de schema completo: tipo e descrição em cada propriedade. |
+| [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 37 | As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`. |
+| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 116 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/descricao_da_questao.py`](#mcpdescricaodaquestao) | 51 | A dúvida (Question) como a ferramenta MCP a devolve. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
+| [`mcp/evidencia_da_sessao.py`](#mcpevidenciadasessao) | 72 | A Evidence que a sessão grava: o ponteiro inteiro, conferido antes de o lote chegar ao kernel. |
 | [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 169 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano. |
 | [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
 | [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
-| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 239 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
+| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 256 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
 | [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
 | [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 238 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
@@ -30,12 +33,12 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
 | [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 132 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
-| [`mcp/server.py`](#mcpserver) | 161 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/server.py`](#mcpserver) | 162 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 97 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
-| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 271 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
+| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 273 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
 | [`mcp/validacao_dos_argumentos.py`](#mcpvalidacaodosargumentos) | 23 | Os argumentos de uma chamada, conferidos contra o `inputSchema` da ferramenta antes do manipulador. |
 
 ## `mcp/construcao_operacoes.py`
@@ -62,6 +65,31 @@ Construtores de operações JSON Patch reutilizados pelas ferramentas MCP.
 - `montar_operacao_remover_no(id_no: str) -> ItemPatch` — Monta a operação RFC 6902 de remoção de um nó.
 - `montar_operacao_remover_aresta(id_aresta: str) -> ItemPatch` — Monta a operação RFC 6902 de remoção de uma aresta.
 - `montar_operacao_definir_propriedade(id_no: str, chave: str, valor: object) -> ItemPatch` — Monta a operação RFC 6902 que define uma propriedade de um nó existente.
+
+## `mcp/construtores_de_schema.py`
+
+Construtores do schema das ferramentas MCP de schema completo: tipo e descrição em cada propriedade.
+
+### Funções do módulo
+
+- `texto(descricao: str) -> dict[str, Any]` — Propriedade de texto livre.
+- `texto_cheio(descricao: str) -> dict[str, Any]` — Texto que nao pode ser vazio nem so espacos (o validador confere o `minLength` sem as pontas).
+- `inteiro(descricao: str) -> dict[str, Any]` — Propriedade inteira.
+- `escolha(valores: tuple[str, ...], descricao: str) -> dict[str, Any]` — Propriedade de texto que so aceita um dos valores.
+- `lista(item: Mapping[str, Any], descricao: str) -> dict[str, Any]` — Propriedade de lista, com o schema de cada item.
+- `objeto(propriedades: Mapping[str, Any], obrigatorias: tuple[str, ...]) -> dict[str, Any]` — Objeto fechado: so as propriedades declaradas, e as obrigatorias presentes.
+- `ferramenta(nome: str, descricao: str, propriedades: Mapping[str, Any]) -> Definicao` — A definicao MCP de uma ferramenta: nome, descricao e o `inputSchema` fechado.
+
+## `mcp/definicoes_da_memoria.py`
+
+As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `ONDE_A_SESSAO_GRAVA` | `dict[str, dict[str, object]]` | `{'id_sessao': texto_cheio('ID da Sessao que grava. Se ainda nao existe,…` |
+| `PONTEIRO` | `dict[str, dict[str, object]]` | `{'afirmacao': texto_cheio('O fato observado, numa frase: e o rotulo da …` |
+| `EVIDENCIA_EMBUTIDA` | `dict[str, object]` | `objeto(PONTEIRO, ('afirmacao',))` |
+| `DEFINICOES_DA_MEMORIA` | `list[Definicao]` | `[ferramenta('registrar_evidencia', 'Registra um fato observado como Evi…` |
 
 ## `mcp/definicoes_do_gerente_e_do_humano.py`
 
@@ -126,6 +154,24 @@ Relógio e política de espera do long-poll MCP, isolados para permitir teste.
 - `agora() -> float` — Instante corrente do relógio simulado.
 - `aguardar(segundos: float) -> None` — Avança o relógio sem suspender o processo.
 - `esperas_registradas() -> tuple[float, ...]` `[property]` — Intervalos pelos quais o código pediu para esperar.
+
+## `mcp/evidencia_da_sessao.py`
+
+A Evidence que a sessão grava: o ponteiro inteiro, conferido antes de o lote chegar ao kernel.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPO_AFIRMACAO` | `str` | `'afirmacao'` |
+| `CAMPOS_DO_PONTEIRO` | `tuple[str, ...]` | `(CAMPO_ARQUIVO, CAMPO_LINHAS, CAMPO_TRECHO, CAMPO_COMMIT, CAMPO_SHA256,…` |
+| `PRIMEIRO_CAMPO_CITADO` | `re.Pattern[str]` | `re.compile("'(\\w+)'")` |
+
+### Funções do módulo
+
+- `ponteiro_da_evidencia(item: Mapping[str, Any]) -> dict[str, Any]` — Os campos do ponteiro que o item traz com algum valor; texto em branco conta como ausente.
+- `recusar_ponteiro_incompleto(item: Mapping[str, Any], papel: str, caminho: str) -> None` — Recusa o item cujo ponteiro está pela metade, nomeando o que falta; o `caminho` diz onde o item mora no pedido.
+- `recusar_ponteiros_incompletos(itens: Sequence[Mapping[str, Any]], papel: str, campo: str) -> None` — A conferência de cada Evidence embutida no pedido, com o `campo[i].` no nome do que falta.
+- `operacoes_da_evidencia(id_evidencia: str, item: Mapping[str, Any], id_sessao: str) -> list[ItemPatch]` — A Evidence com o ponteiro nas propriedades e o `produz` que a pendura na Sessao.
+- `id_da_evidencia(view: GrafoView, id_sessao: str, usados: Sequence[str]) -> str` — `ev-<sessao>-<n>`: o primeiro número livre no grafo e no lote.
 
 ## `mcp/ferramentas_do_gerente.py`
 
@@ -210,6 +256,7 @@ Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de memória aos seus executores.
 - `encerrar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Fecha a Sessao e devolve o fechamento que a vista dela passa a abrir.
+- `registrar_evidencia(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a Evidence da sessão; a Sessao e o Projeto dela nascem no mesmo lote se ainda faltam.
 - `registrar_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria o Aprendizado pendurado na sessão, derivado de cada origem e substituindo os que consolida.
 - `promover_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Dá alcance ao Aprendizado: `vale_para` um Projeto, ou a marca global; sem alvo, o Projeto de origem.
 
@@ -385,7 +432,7 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `CAMPO_PAPEL_RECUSADO` | `str` | `'papel'` |
-| `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in DEFINICOE…` |
+| `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in (*DEFINIC…` |
 
 ### `GraphowMCPServer`
 
@@ -507,7 +554,7 @@ Definições formais de schemas para ferramentas MCP expostas a agentes LLM.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `DEFINICOES_FERRAMENTAS_MCP` | `list[dict[str, Any]]` | `[*DEFINICOES_DO_GERENTE_E_DO_HUMANO, {'name': 'propor_patch', 'descript…` |
+| `DEFINICOES_FERRAMENTAS_MCP` | `list[dict[str, Any]]` | `[*DEFINICOES_DO_GERENTE_E_DO_HUMANO, *DEFINICOES_DA_MEMORIA, {'name': '…` |
 
 ## `mcp/validacao_dos_argumentos.py`
 

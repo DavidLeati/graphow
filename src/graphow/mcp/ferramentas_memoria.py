@@ -20,6 +20,7 @@ from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo, pro
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
 from graphow.core.types import StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
+from graphow.mcp.evidencia_da_sessao import id_da_evidencia, operacoes_da_evidencia, recusar_ponteiro_incompleto
 from graphow.mcp.construcao_operacoes import (
     EspecificacaoAresta,
     EspecificacaoNo,
@@ -28,6 +29,7 @@ from graphow.mcp.construcao_operacoes import (
     montar_operacao_criar_no,
     montar_operacao_definir_propriedade,
 )
+from graphow.mcp.sessao_da_escrita import operacoes_da_sessao
 from graphow.mcp.submissao import (
     ContextoFerramentaMCP,
     PedidoSubmissaoMCP,
@@ -54,6 +56,7 @@ class FerramentasMemoria:
         """Mapeia os nomes das ferramentas de memória aos seus executores."""
         return {
             "encerrar_sessao": self.encerrar_sessao,
+            "registrar_evidencia": self.registrar_evidencia,
             "registrar_aprendizado": self.registrar_aprendizado,
             "promover_aprendizado": self.promover_aprendizado,
         }
@@ -93,6 +96,20 @@ class FerramentasMemoria:
         if resumo is None:
             return {}
         return resumo.fechamento.em_dicionario()
+
+    def registrar_evidencia(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
+        """Grava a Evidence da sessão; a Sessao e o Projeto dela nascem no mesmo lote se ainda faltam."""
+        view = self._contexto.kernel.obter_view()
+        id_sessao = str(argumentos["id_sessao"])
+        recusar_ponteiro_incompleto(argumentos, self._contexto.identidade.papel.value)
+        id_evidencia = id_da_evidencia(view, id_sessao)
+        operacoes = operacoes_da_sessao(view, id_sessao, str(argumentos["repositorio"]))
+        pedido = PedidoSubmissaoMCP(
+            operacoes=tuple(operacoes + operacoes_da_evidencia(id_evidencia, argumentos, id_sessao)),
+            justificativa=f"Evidencia da sessao {id_sessao}: {str(argumentos['afirmacao']).strip()[:80]}",
+            identificadores_criados={"id_sessao": id_sessao, "id_evidencia": id_evidencia},
+        )
+        return self._submissor.submeter_e_relatar(pedido)
 
     def registrar_aprendizado(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
         """Cria o Aprendizado pendurado na sessão, derivado de cada origem e substituindo os que consolida."""

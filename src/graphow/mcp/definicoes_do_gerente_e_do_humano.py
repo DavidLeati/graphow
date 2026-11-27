@@ -7,42 +7,15 @@ recusado com o nome dele e a lista dos aceitos. O papel e o ramo não são
 argumentos: o papel vem da sessão e o ramo é o principal.
 """
 
-from collections.abc import Mapping
-from typing import Any
-
 from graphow.core import aceite as a
-
-Definicao = dict[str, Any]
-
-
-def _texto(descricao: str) -> dict[str, Any]:
-    return {"type": "string", "description": descricao}
-
-
-def _texto_cheio(descricao: str) -> dict[str, Any]:
-    """Texto que nao pode ser vazio nem so espacos (o validador confere o `minLength` sem as pontas)."""
-    return {"type": "string", "minLength": 1, "description": descricao}
-
-
-def _inteiro(descricao: str) -> dict[str, Any]:
-    return {"type": "integer", "description": descricao}
-
-
-def _escolha(valores: tuple[str, ...], descricao: str) -> dict[str, Any]:
-    return {"type": "string", "enum": list(valores), "description": descricao}
-
-
-def _lista(item: Mapping[str, Any], descricao: str) -> dict[str, Any]:
-    return {"type": "array", "items": dict(item), "description": descricao}
-
-
-def _objeto(propriedades: Mapping[str, Any], obrigatorias: tuple[str, ...] = ()) -> dict[str, Any]:
-    return {"type": "object", "additionalProperties": False, "required": list(obrigatorias), "properties": dict(propriedades)}
-
-
-def _ferramenta(nome: str, descricao: str, propriedades: Mapping[str, Any], *, obrigatorias: tuple[str, ...] = ()) -> Definicao:
-    return {"name": nome, "description": descricao, "inputSchema": _objeto(propriedades, obrigatorias)}
-
+from graphow.mcp.construtores_de_schema import Definicao
+from graphow.mcp.construtores_de_schema import escolha as _escolha
+from graphow.mcp.construtores_de_schema import ferramenta as _ferramenta
+from graphow.mcp.construtores_de_schema import inteiro as _inteiro
+from graphow.mcp.construtores_de_schema import lista as _lista
+from graphow.mcp.construtores_de_schema import objeto as _objeto
+from graphow.mcp.construtores_de_schema import texto as _texto
+from graphow.mcp.construtores_de_schema import texto_cheio as _texto_cheio
 
 STATUS_DA_QUESTAO: tuple[str, ...] = ("aberta", "respondida", "descartada")
 CRITERIO = _objeto(

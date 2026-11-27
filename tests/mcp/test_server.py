@@ -108,6 +108,7 @@ def test_mcp_listar_ferramentas_nominal() -> None:
         "minhas_questoes",
         "aguardar_resposta",
         "encerrar_sessao",
+        "registrar_evidencia",
         "registrar_aprendizado",
         "promover_aprendizado",
         "definir_goal",
@@ -117,7 +118,7 @@ def test_mcp_listar_ferramentas_nominal() -> None:
     }
     assert esperadas.issubset(nomes)
     assert esperadas == nomes
-    assert len(esperadas) == 27
+    assert len(esperadas) == 28
 
 
 def test_mcp_ferramentas_de_escopo_governado_sao_desconhecidas_edge_case() -> None:
