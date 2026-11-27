@@ -6,24 +6,21 @@
 
 **Pacote:** `graphow.core`
 
-Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Criterio e Achado e a aresta fere, sobre o papel orquestrador da 1.6.0, que grava o livro-razão do Goal no lugar dos agentes, o escopo governado da 1.5.0, o tipo Governanca, o papel arbitro e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST, a hierarquia de exceções de domínio e a política de governança pura (gestos, presets, herança global para projeto e composição pela mais restritiva). Não depende de nenhum outro setor.
+Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Criterio e Achado e a aresta fere, sobre o papel orquestrador da 1.6.0, que grava o livro-razão do Goal no lugar dos agentes, o escopo governado da 1.5.0, o tipo Governanca, o papel arbitro e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST e a hierarquia de exceções de domínio. Não depende de nenhum outro setor.
 
 ## Inventário
 
-15 módulos · 1627 linhas · 39 classes
+12 módulos · 1123 linhas · 34 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`core/aceite.py`](#coreaceite) | 132 | O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escrevem do Critério, do Achado e da verificação. |
-| [`core/composicao_governanca.py`](#corecomposicaogovernanca) | 61 | Composição da política de um nó contido por mais de um Projeto: em cada gesto, a mais restritiva. |
 | [`core/escopo.py`](#coreescopo) | 11 | Convenções do escopo governado que ainda têm leitor: o tipo do Constraint. |
 | [`core/events.py`](#coreevents) | 93 | Definições de eventos de log transacionais append-only do Graphow. |
 | [`core/exceptions.py`](#coreexceptions) | 65 | Hierarquia de exceções de domínio cirúrgicas do Graphow. |
 | [`core/falhas.py`](#corefalhas) | 81 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
-| [`core/governanca.py`](#coregovernanca) | 379 | Política de governança: quem pode fazer cada gesto que antes era só do humano. |
-| [`core/leituras_inteiras.py`](#coreleiturasinteiras) | 63 | As leituras inteiras da política de governança: domínio, padrão e qual valor é o mais restritivo. |
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |
-| [`core/modo_do_projeto.py`](#coremododoprojeto) | 89 | O modo de um Projeto e a conversão da governança antiga para ele. |
+| [`core/modo_do_projeto.py`](#coremododoprojeto) | 88 | O modo de um Projeto e a conversão da governança antiga para ele. |
 | [`core/ontologia.py`](#coreontologia) | 87 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
 | [`core/orquestracao.py`](#coreorquestracao) | 80 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
 | [`core/repositorio.py`](#corerepositorio) | 92 | Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta. |
@@ -106,14 +103,6 @@ O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escre
 | `STATUS_CONCLUIDO` | `str` | `'concluido'` |
 | `STATUS_CANCELADO` | `str` | `'cancelado'` |
 | `CAMPO_MOTIVO_DO_CANCELAMENTO` | `str` | `'motivo_do_cancelamento'` |
-
-## `core/composicao_governanca.py`
-
-Composição da política de um nó contido por mais de um Projeto: em cada gesto, a mais restritiva.
-
-### Funções do módulo
-
-- `compor_mais_restritiva(politicas_por_projeto: Mapping[str, PoliticaGovernanca]) -> PoliticaGovernanca` — Política que vale para um nó contido por mais de um Projeto: em cada gesto, a mais restritiva.
 
 ## `core/escopo.py`
 
@@ -231,102 +220,6 @@ Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025).
 ### Funções do módulo
 
 - `categoria_de(modo: ModoFalhaMAST) -> CategoriaFalhaMAST` — Macro-categoria MAST à qual o modo pertence, sem consulta a texto.
-
-## `core/governanca.py`
-
-Política de governança: quem pode fazer cada gesto que antes era só do humano.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `ID_GOVERNANCA_GLOBAL` | `str` | `'governanca-global'` |
-| `PROPRIEDADE_GOVERNANCA_DO_PROJETO` | `str` | `'governanca'` |
-| `PROPRIEDADE_NIVEL_AUTONOMIA` | `str` | `'nivel_autonomia'` |
-| `CHAVE_PRESET` | `str` | `'preset'` |
-| `CHAVE_PERSONALIZADA` | `str` | `'personalizada'` |
-| `CHAVES_DA_CONFIGURACAO` | `frozenset[str]` | `frozenset({CHAVE_PRESET, CHAVE_PERSONALIZADA})` |
-| `VALOR_HUMANO` | `str` | `'humano'` |
-| `VALOR_ARBITRO` | `str` | `'arbitro'` |
-| `VALOR_EXECUTOR` | `str` | `'executor'` |
-| `VALOR_ESTRITO` | `str` | `'estrito'` |
-| `VALOR_ILIMITADO` | `str` | `'ilimitado'` |
-| `ORIGEM_GLOBAL` | `str` | `'global'` |
-| `ORIGEM_PROJETO` | `str` | `'projeto'` |
-| `ORIGEM_LEGADO` | `str` | `'legado:nivel_autonomia'` |
-| `PREFIXO_ORIGEM_PRESET` | `str` | `'preset:'` |
-| `PREFIXO_ORIGEM_PROJETO_RESTRITIVO` | `str` | `'projeto:'` |
-| `GESTOS_INTEIROS` | `frozenset[Gesto]` | `frozenset((Gesto(chave) for chave in LEITURAS_INTEIRAS))` |
-| `GESTOS_COM_LEITURA_PROPRIA` | `frozenset[Gesto]` | `frozenset({Gesto.ESTRUTURA, Gesto.ACAO_EXTERNA}) | GESTOS_INTEIROS` |
-| `GESTOS_POR_PAPEL` | `frozenset[Gesto]` | `frozenset((gesto for gesto in Gesto if gesto not in GESTOS_COM_LEITURA_…` |
-| `_VALORES_DE_PAPEL` | `frozenset[str]` | `frozenset({VALOR_HUMANO, VALOR_ARBITRO})` |
-| `VALORES_ACEITOS` | `Mapping[Gesto, frozenset[str]]` | `MappingProxyType({**{gesto: _VALORES_DE_PAPEL for gesto in GESTOS_POR_P…` |
-| `_PADROES_INTEIROS` | `Mapping[Gesto, ValorDeGesto]` | `MappingProxyType({Gesto(chave): leitura.padrao for chave, leitura in LE…` |
-| `_GOVERNANCA_MAXIMA` | `Mapping[Gesto, ValorDeGesto]` | `MappingProxyType({**{gesto: VALOR_HUMANO for gesto in GESTOS_POR_PAPEL}…` |
-| `_ARBITRAGEM_MAXIMA` | `Mapping[Gesto, ValorDeGesto]` | `MappingProxyType({**{gesto: VALOR_ARBITRO for gesto in GESTOS_POR_PAPEL…` |
-| `PRESETS_FIXOS` | `Mapping[PresetGovernanca, Mapping[Gesto, ValorDeGesto]]` | `MappingProxyType({PresetGovernanca.GOVERNANCA_MAXIMA: _GOVERNANCA_MAXIM…` |
-
-### `Gesto` (str, Enum)
-
-*serviço* — Gestos governáveis: cada um mapeia um portão que a política pode abrir ao árbitro.
-
-### `PoliticaGovernanca`
-
-*DTO imutável* — Política efetiva: o valor de cada gesto e de onde esse valor veio.
-
-**Campos:** `valores: Mapping[Gesto, ValorDeGesto]`, `origens: Mapping[Gesto, str]`
-
-- `valor(gesto: Gesto) -> ValorDeGesto` — Valor efetivo do gesto: 'humano', 'arbitro', 'estrito', 'ilimitado' ou o inteiro.
-- `origem(gesto: Gesto) -> str` — De onde o valor veio: global, projeto, preset:<nome> ou legado:nivel_autonomia.
-- `permite(gesto: Gesto, papel: PapelAutor) -> bool` — Diz se o papel pode fazer o gesto: o humano sempre, o árbitro quando a política o entrega.
-- `estrutura_ilimitada() -> bool` `[property]` — Verdadeiro quando todos os agentes ganham os tipos de nó e a camada `contem`.
-- `acao_externa_com_executor() -> bool` `[property]` — Verdadeiro quando o executor assume e entrega a Task de ação externa; senão ela é do humano.
-- `max_correcoes() -> int` `[property]` — Reprovações em cadeia antes do teto: a de ordem `max_correcoes` já escala (profundidade_correcao + 1 >= max_correcoes).
-- `limiar_desvio_por_raiz() -> int` `[property]` — K: Tasks emergentes de uma mesma raiz de cadeia a partir das quais o desvio dispara.
-- `limiar_desvio_por_goal() -> int` `[property]` — M: Tasks emergentes do Goal, desde o último zero do contador, a partir das quais o desvio dispara.
-- `teto_expansao() -> int` `[property]` — Tasks emergentes admitidas até um `responder_desvio`; 0 desliga a recusa por contagem.
-
-### `PresetDoProjeto` (str, Enum)
-
-*serviço* — Presets do nível do Projeto: os do global mais `herdar`, que é o padrão.
-
-### `PresetGovernanca` (str, Enum)
-
-*serviço* — Presets do nível global: dois fixos e a personalizada, a única editável.
-
-### Funções do módulo
-
-- `politica_do_preset(preset: PresetGovernanca) -> PoliticaGovernanca` — Política cujos gestos todos vêm de um preset fixo.
-- `politica_padrao() -> PoliticaGovernanca` — O que vale sem nó global: governança máxima.
-- `compor_politica_global(propriedades: Mapping[str, Any] | None) -> PoliticaGovernanca` — Política efetiva global a partir das propriedades do nó `governanca-global`.
-- `compor_politica_do_projeto(governanca: Any, nivel_autonomia: Any, politica_global: PoliticaGovernanca) -> PoliticaGovernanca` — Política efetiva do Projeto a partir da propriedade `governanca` e da global.
-- `validar_personalizada(personalizada: Any) -> list[str]` — Problemas de uma `personalizada`: gesto desconhecido ou valor fora do domínio.
-- `validar_configuracao_global(configuracao: Any) -> list[str]` — Problemas das propriedades do nó Governanca (`preset` e `personalizada`).
-- `validar_configuracao_do_projeto(configuracao: Any) -> list[str]` — Problemas da propriedade `governanca` de um Projeto.
-
-## `core/leituras_inteiras.py`
-
-As leituras inteiras da política de governança: domínio, padrão e qual valor é o mais restritivo.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `MAX_CORRECOES_MINIMO` | `int` | `0` |
-| `MAX_CORRECOES_MAXIMO` | `int` | `5` |
-| `LIMIAR_DESVIO_POR_RAIZ_MINIMO` | `int` | `1` |
-| `LIMIAR_DESVIO_POR_RAIZ_MAXIMO` | `int` | `50` |
-| `LIMIAR_DESVIO_POR_GOAL_MINIMO` | `int` | `1` |
-| `LIMIAR_DESVIO_POR_GOAL_MAXIMO` | `int` | `200` |
-| `TETO_EXPANSAO_MINIMO` | `int` | `0` |
-| `TETO_EXPANSAO_MAXIMO` | `int` | `500` |
-| `LEITURAS_INTEIRAS` | `Mapping[str, LeituraInteira]` | `MappingProxyType({'max_correcoes': LeituraInteira(MAX_CORRECOES_MINIMO,…` |
-
-### `LeituraInteira`
-
-*DTO imutável* — Domínio fechado de um inteiro da política; `zero_desliga` marca o 0 como "sem limite".
-
-**Campos:** `minimo: int`, `maximo: int`, `padrao: int`, `zero_desliga: bool`
-
-- `aceita(valor: Any) -> bool` — Inteiro dentro do domínio, sem aceitar booleano como número.
-- `descrever() -> str` — O domínio em texto, para a mensagem de recusa.
-- `mais_restritivo(valores: Sequence[int]) -> int` — O menor valor; com `zero_desliga`, o menor positivo, porque 0 não limita nada.
 
 ## `core/models.py`
 

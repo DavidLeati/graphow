@@ -5,10 +5,9 @@ propriedade `modo`), e o `graphow orquestrar` o usa quando a chamada não diz
 `--modo`. A ordem é: o `--modo` do pedido, o `modo` do Projeto, a conversão da
 governança antiga e, sem nenhum dos três, `supervisionado`.
 
-A conversão lê só propriedades, sem gravar e sem importar a política de
-governança (`core/governanca.py`), que sai na fase 4: o preset de arbitragem
-vira `autonomo`, e qualquer outro, `supervisionado`. O preset da `governanca`
-do Projeto vence o do nó global `governanca-global`; `herdar` (ou ausente)
+A conversão lê só propriedades, sem gravar: o preset de arbitragem da
+governança antiga, que saiu na fase 4, vira `autonomo`, e qualquer outro, `supervisionado`. O preset da
+`governanca` do Projeto vence o do nó global `governanca-global`; `herdar` (ou ausente)
 deixa valer o global. O `nivel_autonomia` do Projeto não decide o modo.
 """
 
@@ -21,7 +20,7 @@ MODO_AUTONOMO: str = "autonomo"
 MODOS: tuple[str, ...] = (MODO_SUPERVISIONADO, MODO_AUTONOMO)
 
 PROPRIEDADE_MODO_DO_PROJETO: str = "modo"
-# Os nomes da forma antiga, lidos só para converter (a política que os definia sai na fase 4).
+# Os nomes da forma antiga, lidos só para converter (a política que os definia saiu na fase 4).
 ID_DO_NO_GLOBAL_ANTIGO: str = "governanca-global"
 PROPRIEDADE_GOVERNANCA_ANTIGA: str = "governanca"
 CHAVE_DO_PRESET: str = "preset"

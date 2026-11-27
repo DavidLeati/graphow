@@ -2,12 +2,13 @@
 
 import pytest
 
-from graphow.core.governanca import ID_GOVERNANCA_GLOBAL
 from graphow.core.ontologia import ASSINATURA_DECLARADA, VERSAO_ONTOLOGIA, calcular_assinatura_da_ontologia
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
+
+ID_GOVERNANCA_GLOBAL: str = "governanca-global"
 
 
 def _no(id_no: str, tipo: TipoNo, **propriedades: str) -> ItemPatch:

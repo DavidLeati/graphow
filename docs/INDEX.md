@@ -8,14 +8,14 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 292 módulos · 40891 linhas · 480 classes**
+**16 alas · 288 módulos · 40319 linhas · 475 classes**
 
 ---
 
 ## Pilares
 
 1. **O Log é a Verdade** — Event store append-only. O grafo é uma dobra determinística dos eventos, com `UNIQUE(ramo_id, seq)` garantindo ordem total e commit em transação única.
-2. **Caminho Único de Escrita** — Humanos e agentes submetem o mesmo JSON Patch (RFC 6902) aos quatro portões. O papel do autor vem da conexão, nunca do payload, e a política de governança do projeto decide quem exerce cada gesto: o humano ou o árbitro.
+2. **Caminho Único de Escrita** — Humanos e agentes submetem o mesmo JSON Patch (RFC 6902) aos quatro portões. O papel do autor vem da conexão, nunca do payload.
 3. **Divulgação Progressiva** — As políticas caminham no grafo a partir do alvo e a renderização descarta seções por prioridade, preservando restrições e a afordância de expansão.
 4. **Linhagem e Fork Barato** — Rastreio reverso do Artifact até o Goal. Ramificação é o ponteiro `(ramo_base, seq_corte)`, sem cópia de prefixo.
 
@@ -27,7 +27,6 @@ e o inventário das alas. O catálogo detalhado de cada ala vive em
 | :--- | :--- |
 | Entender o vocabulário do domínio | Setor 01 — `graphow.core` |
 | Mudar regra de permissão ou invariante | Setor 02 — `graphow.kernel` |
-| Mudar quem exerce um gesto (humano ou árbitro), presets e herança | Setores 01 e 02 — `graphow.core.governanca` e `graphow.kernel` |
 | Mexer em persistência, migração ou reparo | Setor 03 — `graphow.storage` |
 | Investigar divergência entre grafo e log | Setores 03 e 04 |
 | Ajustar o que o agente recebe de contexto | Setor 06 — `graphow.context` |
@@ -61,8 +60,8 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
-| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 15 | 1627 | 39 |
-| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 25 | 3771 | 26 |
+| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 12 | 1123 | 34 |
+| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 24 | 3705 | 26 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 14 | 1838 | 20 |
 | 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 21 | 2773 | 32 |
@@ -72,7 +71,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2177 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3344 | 57 |
-| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1732 | 38 |
+| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1730 | 38 |
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
@@ -80,7 +79,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 ### Missão de cada ala
 
-**01. Núcleo Ontológico** — Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Criterio e Achado e a aresta fere, sobre o papel orquestrador da 1.6.0, que grava o livro-razão do Goal no lugar dos agentes, o escopo governado da 1.5.0, o tipo Governanca, o papel arbitro e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST, a hierarquia de exceções de domínio e a política de governança pura (gestos, presets, herança global para projeto e composição pela mais restritiva). Não depende de nenhum outro setor.
+**01. Núcleo Ontológico** — Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Criterio e Achado e a aresta fere, sobre o papel orquestrador da 1.6.0, que grava o livro-razão do Goal no lugar dos agentes, o escopo governado da 1.5.0, o tipo Governanca, o papel arbitro e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST e a hierarquia de exceções de domínio. Não depende de nenhum outro setor.
 
 **02. Kernel de Escrita (PatchBoard)** — Os quatro portões de governança, a conversão de JSON Patch em eventos e o commit transacional. Único caminho de mutação do estado compartilhado. O RoleGate deixa passar o humano, aplica ao orquestrador o contrato próprio, deixa ao hook (papel `sistema`) só o status da Sessao que já existe e recusa os papéis de agente, que saíram na fase 1, e o InvariantGate só deixa o Goal do aceite no centro (conduzido pelo orquestrador ou com Criterio) fechar com a verificação final limpa no commit atual, todo critério atendido e nenhum achado bloqueante aberto, para qualquer papel. O papel orquestrador, que nenhum servidor MCP alcança, tem contrato próprio: grava o Goal que conduz e nunca toca as reservas do humano.
 

@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-25 módulos · 3771 linhas · 26 classes
+24 módulos · 3705 linhas · 26 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -31,7 +31,6 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
-| [`kernel/politica_governanca.py`](#kernelpoliticagovernanca) | 66 | Resolve a política de governança efetiva lendo o estado do grafo. |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
 | [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
@@ -430,16 +429,6 @@ Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902).
 **Campos:** `CHAVES_PROIBIDAS: frozenset[str]`
 
 - `sanitizar_item(item: ItemPatch) -> None` — Verifica se o caminho ou valores contêm propriedades proibidas.
-
-## `kernel/politica_governanca.py`
-
-Resolve a política de governança efetiva lendo o estado do grafo.
-
-### Funções do módulo
-
-- `resolver_politica_global(estado: GrafoEstado) -> PoliticaGovernanca` — Política global: a do nó `governanca-global`, ou governança máxima se ele não existe.
-- `resolver_politica_do_projeto(id_projeto: str, estado: GrafoEstado) -> PoliticaGovernanca` — Política efetiva do Projeto, com a herança da global e o legado `nivel_autonomia`.
-- `resolver_politica_do_no(id_no: str, estado: GrafoEstado, rastreador: RastreadorProjetoAncestral) -> PoliticaGovernanca` — Política efetiva do nó: a do Projeto que o contém, a global sem Projeto ou a mais restritiva entre vários.
 
 ## `kernel/rastreio_projeto.py`
 
