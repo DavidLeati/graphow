@@ -100,3 +100,18 @@ def test_gravar_recusa_modo_invalido_ausente_e_projeto_inexistente_edge_case() -
     assert ausente.status == HTTPStatus.BAD_REQUEST and ausente.corpo["problemas"]
     assert inexistente.status == HTTPStatus.NOT_FOUND and nao_projeto.status == HTTPStatus.NOT_FOUND
     assert kernel.obter_estado().versao_log == versao
+
+
+def test_ler_nao_lista_o_goal_cancelado_como_aberto_edge_case() -> None:
+    """T4n3.1: o Goal cancelado, como o que perdeu o último critério, não sai na aba de modo."""
+    kernel, controlador = _montar()
+    gravar(
+        kernel,
+        no_rotulado("goal-cancelado", "Goal", "Goal cancelado", status="cancelado"),
+        aresta("proj-a", "goal-cancelado", "contem"),
+    )
+
+    resposta = controlador.obter()
+
+    projetos = {item["id_projeto"]: item for item in resposta.corpo["projetos"]}
+    assert [goal["id"] for goal in projetos["proj-a"]["goals"]] == ["goal-aberto"]

@@ -111,3 +111,20 @@ def test_goals_alem_do_limite_sao_contados_nao_escondidos_edge_case() -> None:
 
     assert sum(1 for linha in linhas if linha.startswith("- [goal-")) == LIMITE_DE_PENDENCIAS
     assert any(linha.startswith("- ... e mais 3") for linha in linhas)
+
+
+def test_goal_cancelado_nao_e_goal_aberto_na_retomada_edge_case() -> None:
+    """T4n3.1: o Goal que o `--retirar-criterio` cancelou não volta ao SessionStart como aberto."""
+    kernel = _kernel()
+    lote = (
+        no("goal-aberto", "Goal", status="em_andamento"),
+        aresta("proj", "goal-aberto", "contem"),
+        no("goal-cancelado", "Goal", status="cancelado"),
+        aresta("proj", "goal-cancelado", "contem"),
+    )
+    assert submeter(kernel, lote).sucesso
+
+    texto = _vista(kernel, "sess-nova", "proj")
+
+    assert "goal-aberto" in texto
+    assert "goal-cancelado" not in texto

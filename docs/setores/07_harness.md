@@ -10,7 +10,7 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 
 ## Inventário
 
-14 módulos · 1471 linhas · 18 classes
+14 módulos · 1472 linhas · 18 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -22,7 +22,7 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 | [`harness/interfaces.py`](#harnessinterfaces) | 20 | Interface abstrata para adaptadores de ciclo de vida do harness. |
 | [`harness/leitura_por_shell.py`](#harnessleituraporshell) | 110 | Os caminhos que um comando de shell lê, tirados do texto do comando por heurística conservadora. |
 | [`harness/linha_de_cota.py`](#harnesslinhadecota) | 54 | A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transcrição. |
-| [`harness/pendencias_do_projeto.py`](#harnesspendenciasdoprojeto) | 58 | O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou. |
+| [`harness/pendencias_do_projeto.py`](#harnesspendenciasdoprojeto) | 59 | O que está em aberto num Projeto: os Goals sem conclusão nem cancelamento, as dúvidas abertas e o que a sessão anterior deixou. |
 | [`harness/retomada.py`](#harnessretomada) | 258 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
 | [`harness/servico_harness.py`](#harnessservicoharness) | 120 | Serviço que liga os hooks do ambiente à telemetria e, se ela existir, à Sessao do grafo. |
 | [`harness/telemetria_do_humano.py`](#harnesstelemetriadohumano) | 104 | A sessão do humano na telemetria: uma linha por sessão do Claude Code, aberta no início e fechada no fim. |
@@ -201,11 +201,11 @@ A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transc
 
 ## `harness/pendencias_do_projeto.py`
 
-O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou.
+O que está em aberto num Projeto: os Goals sem conclusão nem cancelamento, as dúvidas abertas e o que a sessão anterior deixou.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `STATUS_QUE_FECHA_O_GOAL` | `str` | `StatusTask.CONCLUIDO.value` |
+| `STATUS_QUE_FECHAM_O_GOAL` | `frozenset[str]` | `frozenset({STATUS_CONCLUIDO, STATUS_CANCELADO})` |
 
 ### `DescendenciaDoProjeto`
 
@@ -218,7 +218,7 @@ O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas 
 
 ### Funções do módulo
 
-- `goal_esta_aberto(no: NoGrafo) -> bool` — O Goal que ninguém concluiu: sem status ou com qualquer status que não fecha.
+- `goal_esta_aberto(no: NoGrafo) -> bool` — O Goal que ninguém concluiu nem cancelou: sem status ou com qualquer status que não fecha.
 - `duvida_esta_aberta(no: NoGrafo) -> bool` — A Question que segue `aberta`; as antigas, sem status, contam como abertas.
 
 ## `harness/retomada.py`

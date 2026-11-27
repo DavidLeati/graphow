@@ -1,4 +1,4 @@
-"""O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou.
+"""O que está em aberto num Projeto: os Goals sem conclusão nem cancelamento, as dúvidas abertas e o que a sessão anterior deixou.
 
 A busca desce do Projeto por `contem`, `produz` e `decompoe`, num índice montado
 numa passada só pelas arestas: o grafo do dono tem milhares de nós, e perguntar
@@ -11,12 +11,13 @@ from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from graphow.core.aceite import STATUS_CANCELADO, STATUS_CONCLUIDO
 from graphow.core.models import NoGrafo
 from graphow.core.ontologia import ARESTAS_DE_CONTENCAO
-from graphow.core.types import StatusQuestion, StatusTask, TipoNo
+from graphow.core.types import StatusQuestion, TipoNo
 from graphow.projection.graph_view import GrafoView
 
-STATUS_QUE_FECHA_O_GOAL: str = StatusTask.CONCLUIDO.value
+STATUS_QUE_FECHAM_O_GOAL: frozenset[str] = frozenset({STATUS_CONCLUIDO, STATUS_CANCELADO})
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,8 @@ class DescendenciaDoProjeto:
 
 
 def goal_esta_aberto(no: NoGrafo) -> bool:
-    """O Goal que ninguém concluiu: sem status ou com qualquer status que não fecha."""
-    return str(no.obter_propriedade("status", "")) != STATUS_QUE_FECHA_O_GOAL
+    """O Goal que ninguém concluiu nem cancelou: sem status ou com qualquer status que não fecha."""
+    return str(no.obter_propriedade("status", "")) not in STATUS_QUE_FECHAM_O_GOAL
 
 
 def duvida_esta_aberta(no: NoGrafo) -> bool:
