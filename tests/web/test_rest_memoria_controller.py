@@ -11,6 +11,22 @@ from graphow.web.dto import (
     RequisicaoRegistroDeAprendizado,
 )
 from graphow.web.rest_canvas_controller import CanvasWebController
+from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no
+from tests.web.cenario_de_memoria_por_projeto import (
+    PROJETO_A,
+    PROJETO_B,
+    PROMOVIDO_A,
+    PROMOVIDO_AO_SETOR_A,
+    SEM_PROMOCAO_A,
+    SEM_PROMOCAO_B,
+    SESSAO_ANTIGA_A,
+    SESSAO_B,
+    SESSAO_COM_TRABALHO_A,
+    SESSAO_SO_RUN_A,
+    SETOR_A,
+    kernel_de_dois_projetos,
+    kernel_do_alcance_lotado,
+)
 from graphow.web.rest_memoria_controller import (
     CONDENSACAO_FEITA,
     CONDENSACAO_NENHUMA,
@@ -185,5 +201,118 @@ def test_sessoes_saem_da_mais_recente_para_a_mais_antiga_nominal() -> None:
     """A sessão de hoje interessa mais que a do mês passado."""
     _, canvas, memoria = _montar()
     assert canvas.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao 2", id_no="sess-02", contido_em="setor-01")).sucesso
+    # Só a sessão com trabalho aparece por padrão (T4o4.3): a segunda precisa ter produzido algo.
+    assert canvas.criar_no(RequisicaoNovoNo(tipo="Decision", rotulo="Outra", id_no="dec-2", sessao_id="sess-02")).sucesso
 
     assert [sessao.id for sessao in memoria.obter_memoria().sessoes] == ["sess-02", "sess-01"]
+
+
+# --- T4o4: a tela de Memória por Projeto ---------------------------------------------
+
+
+def _ids(itens: object) -> list[str]:
+    """Os ids de uma sequência de DTOs com `id`."""
+    return [item.id for item in itens]  # type: ignore[attr-defined]
+
+
+def test_memoria_do_projeto_traz_so_os_aprendizados_e_as_sessoes_dele_nominal() -> None:
+    """T4o4.1: com o Projeto, nada do outro Projeto entra; sem ele, tudo entra."""
+    memoria = MemoriaWebController(kernel_de_dois_projetos())
+
+    do_a = memoria.obter_memoria(projeto_id=PROJETO_A, com_telemetria=True)
+    do_b = memoria.obter_memoria(projeto_id=PROJETO_B, com_telemetria=True)
+    tudo = memoria.obter_memoria(com_telemetria=True)
+
+    assert do_a.projeto_id == PROJETO_A
+    assert set(_ids(do_a.aprendizados)) == {SEM_PROMOCAO_A, PROMOVIDO_A, PROMOVIDO_AO_SETOR_A}
+    assert set(_ids(do_a.sessoes)) == {SESSAO_COM_TRABALHO_A, SESSAO_SO_RUN_A, SESSAO_ANTIGA_A}
+    assert _ids(do_b.aprendizados) == [SEM_PROMOCAO_B]
+    assert _ids(do_b.sessoes) == [SESSAO_B]
+    assert len(tudo.aprendizados) == 4 and len(tudo.sessoes) == 4
+    assert tudo.projeto_id == ""
+
+
+def test_cada_aprendizado_traz_o_alcance_efetivo_nominal() -> None:
+    """T4o4.1: o promovido ao Projeto vale para ele, o promovido ao Setor vale para o Projeto que o contém, o resto não vale em lugar nenhum."""
+    memoria = MemoriaWebController(kernel_de_dois_projetos())
+
+    do_a = {item.id: item for item in memoria.obter_memoria(projeto_id=PROJETO_A).aprendizados}
+
+    assert do_a[PROMOVIDO_A].alcances_efetivos == (PROJETO_A,)
+    assert do_a[PROMOVIDO_AO_SETOR_A].alcances == (SETOR_A,)
+    assert do_a[PROMOVIDO_AO_SETOR_A].alcances_efetivos == (PROJETO_A,)
+    assert do_a[SEM_PROMOCAO_A].alcances_efetivos == ()
+
+
+def test_projeto_que_nao_existe_e_recusado_com_o_id_edge_case() -> None:
+    """Caso de borda: o Projeto desconhecido não devolve a memória inteira como se fosse o filtro."""
+    resposta = MemoriaWebController(kernel_de_dois_projetos()).obter_memoria(projeto_id="proj-fantasma")
+
+    assert resposta.sucesso is False
+    assert "proj-fantasma" in resposta.mensagem
+    assert resposta.aprendizados == () and resposta.sessoes == ()
+
+
+def test_sessao_que_so_tem_run_fica_de_fora_ate_ser_pedida_nominal() -> None:
+    """T4o4.3: a telemetria não é trabalho; o pedido a traz de volta, e a resposta diz quantas escondeu."""
+    memoria = MemoriaWebController(kernel_de_dois_projetos())
+
+    padrao = memoria.obter_memoria(projeto_id=PROJETO_A)
+    pedida = memoria.obter_memoria(projeto_id=PROJETO_A, com_telemetria=True)
+
+    assert SESSAO_SO_RUN_A not in _ids(padrao.sessoes)
+    assert padrao.sessoes_so_com_telemetria == 1
+    assert SESSAO_SO_RUN_A in _ids(pedida.sessoes)
+    assert pedida.sessoes_so_com_telemetria == 1
+    assert memoria.obter_memoria().sessoes_so_com_telemetria == 1
+
+
+def test_sessao_sem_nada_produzido_tambem_conta_como_so_telemetria_edge_case() -> None:
+    """Caso de borda: a Sessao recém-aberta, sem Run nem nó, não é trabalho."""
+    kernel = kernel_com((no("proj", "Projeto"), no("sess", "Sessao"), aresta("proj", "sess", "contem")))
+
+    resposta = MemoriaWebController(kernel).obter_memoria(projeto_id="proj")
+
+    assert resposta.sessoes == () and resposta.sessoes_so_com_telemetria == 1
+
+
+def test_pendencias_mostram_a_sessao_por_condensar_e_o_aprendizado_a_promover_nominal() -> None:
+    """T4o4.4: a sessão encerrada com trabalho e sem condensação, e o aprendizado sem alcance, vêm do cálculo do estado."""
+    memoria = MemoriaWebController(kernel_de_dois_projetos())
+
+    pendencias = memoria.obter_memoria(projeto_id=PROJETO_A).pendencias
+
+    assert set(pendencias.sessoes_por_condensar) == {SESSAO_COM_TRABALHO_A, SESSAO_ANTIGA_A}
+    assert pendencias.aprendizados_por_promover == (SEM_PROMOCAO_A,)
+    assert pendencias.alcances_por_consolidar == ()
+    do_b = memoria.obter_memoria(projeto_id=PROJETO_B).pendencias
+    assert do_b.sessoes_por_condensar == () and do_b.aprendizados_por_promover == (SEM_PROMOCAO_B,)
+
+
+def test_pendencias_sem_projeto_somam_os_de_todos_edge_case() -> None:
+    """Caso de borda: sem filtro a tela mostra as pendências de todos os Projetos, cada uma uma vez."""
+    pendencias = MemoriaWebController(kernel_de_dois_projetos()).obter_memoria().pendencias
+
+    assert set(pendencias.aprendizados_por_promover) == {SEM_PROMOCAO_A, SEM_PROMOCAO_B}
+    assert set(pendencias.sessoes_por_condensar) == {SESSAO_COM_TRABALHO_A, SESSAO_ANTIGA_A}
+
+
+def test_alcance_com_mais_de_12_vigentes_e_por_consolidar_nominal() -> None:
+    """T4o4.4: o Projeto com 13 vigentes aparece, com o rótulo e a contagem."""
+    pendencias = MemoriaWebController(kernel_do_alcance_lotado()).obter_memoria(projeto_id=PROJETO_A).pendencias
+
+    assert [(alcance.id, alcance.total) for alcance in pendencias.alcances_por_consolidar] == [(PROJETO_A, 13)]
+    assert pendencias.alcances_por_consolidar[0].rotulo == PROJETO_A
+
+
+def test_promocao_pela_tela_grava_quem_promoveu_nominal() -> None:
+    """T4o4.3 da tela: o promovido pela web mostra o autor e o papel que o servidor fixou."""
+    kernel = kernel_de_dois_projetos()
+    memoria = MemoriaWebController(kernel)
+
+    recibo = memoria.promover_aprendizado(RequisicaoPromocaoDeAprendizado(id_aprendizado=SEM_PROMOCAO_A, id_alvo=PROJETO_A))
+
+    assert recibo.sucesso is True, recibo.mensagem
+    item = {i.id: i for i in memoria.obter_memoria(projeto_id=PROJETO_A).aprendizados}[SEM_PROMOCAO_A]
+    assert item.promovido_por == "humano-ui" and item.promovido_por_papel == "humano"
+    assert SEM_PROMOCAO_A not in memoria.obter_memoria(projeto_id=PROJETO_A).pendencias.aprendizados_por_promover

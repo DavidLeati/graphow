@@ -17,6 +17,7 @@ from graphow.web.conversao_requisicoes import (
 )
 
 RAMO_PADRAO: str = "main"
+PEDIDO_DE_TODAS_AS_SESSOES: str = "todas"
 
 
 class ManipuladorComMemoria(Protocol):
@@ -32,10 +33,17 @@ class ManipuladorComMemoria(Protocol):
 
 
 def tratar_get_memoria(manipulador: ManipuladorComMemoria, params: Mapping[str, list[str]]) -> None:
-    """Publica os aprendizados e as sessões do ramo para o painel de memória."""
+    """Publica os aprendizados e as sessões do ramo, ou do Projeto pedido, para o painel de memória.
+
+    `projeto_id` restringe ao Projeto, e `sessoes=todas` traz também as sessões
+    que só têm telemetria; um Projeto que não existe volta como recusa.
+    """
     ramo = params.get("ramo", [RAMO_PADRAO])[0]
-    resposta = manipulador.server.memoria_ctrl.obter_memoria(ramo)
-    manipulador._responder_json(serializar_memoria(resposta), HTTPStatus.OK)
+    projeto = params.get("projeto_id", [""])[0].strip()
+    com_telemetria = params.get("sessoes", [""])[0] == PEDIDO_DE_TODAS_AS_SESSOES
+    resposta = manipulador.server.memoria_ctrl.obter_memoria(ramo, projeto_id=projeto, com_telemetria=com_telemetria)
+    status = HTTPStatus.OK if resposta.sucesso else HTTPStatus.BAD_REQUEST
+    manipulador._responder_json(serializar_memoria(resposta), status)
 
 
 def tratar_post_aprendizado(manipulador: ManipuladorComMemoria, payload: Mapping[str, Any]) -> None:

@@ -258,6 +258,8 @@ class AprendizadoWeb:
     promovido_por: str = ""
     promovido_por_papel: str = ""
     projetos: Sequence[str] = ()
+    alcances_efetivos: Sequence[str] = ()
+    promovido_na_sessao: str = ""
 
 
 @dataclass(frozen=True)
@@ -276,15 +278,41 @@ class SessaoDeMemoriaWeb:
 
 
 @dataclass(frozen=True)
+class AlcanceLotadoWeb:
+    """Um alcance acima do limite de vigentes: o Projeto (ou o global), o rótulo e quantos vigentes ele tem."""
+
+    id: str
+    rotulo: str
+    total: int
+    vigentes: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
+class PendenciasDeMemoriaWeb:
+    """O que a memória pede, calculado do estado: sessões por condensar, alcances por consolidar e aprendizados por promover."""
+
+    sessoes_por_condensar: Sequence[str] = ()
+    alcances_por_consolidar: Sequence[AlcanceLotadoWeb] = ()
+    aprendizados_por_promover: Sequence[str] = ()
+
+
+@dataclass(frozen=True)
 class RespostaMemoriaWeb:
-    """DTO imutável de saída do painel de memória: os aprendizados e as sessões do ramo."""
+    """DTO imutável de saída do painel de memória: os aprendizados e as sessões do ramo, ou do Projeto pedido.
+
+    As sessões só com telemetria ficam de fora até serem pedidas, e a resposta
+    diz quantas escondeu para a tela poder oferecê-las.
+    """
 
     ramo_id: str
     versao_log: int
     aprendizados: Sequence[AprendizadoWeb]
     sessoes: Sequence[SessaoDeMemoriaWeb]
     sucesso: bool = True
-
+    projeto_id: str = ""
+    sessoes_so_com_telemetria: int = 0
+    pendencias: PendenciasDeMemoriaWeb = field(default_factory=PendenciasDeMemoriaWeb)
+    mensagem: str = ""
 
 
 @dataclass(frozen=True)

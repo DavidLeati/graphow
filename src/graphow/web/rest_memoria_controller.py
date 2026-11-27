@@ -11,7 +11,7 @@ no servidor.
 from collections.abc import Sequence
 import uuid
 
-from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo
+from graphow.context.alcance_do_aprendizado import alcances_efetivos, motivo_de_recusa_do_alvo
 from graphow.context.fechamento import localizar_condensacao
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
 from graphow.context.pendencias_de_memoria import esta_por_condensar
@@ -32,6 +32,7 @@ from graphow.web.dto import (
     SessaoDeMemoriaWeb,
 )
 from graphow.web.identidade_web import IdentidadeSessaoWeb
+from graphow.web.memoria_do_projeto import eh_projeto, montar_pendencias, recortar
 
 CONDENSACAO_FEITA: str = "feita"
 CONDENSACAO_PENDENTE: str = "pendente"
@@ -41,6 +42,7 @@ CAMPO_RESUMO: str = "resumo"
 PREFIXO_DE_APRENDIZADO: str = "apr"
 CAMPO_PROMOVIDO_POR: str = "promovido_por"
 CAMPO_PROMOVIDO_POR_PAPEL: str = "promovido_por_papel"
+CAMPO_PROMOVIDO_NA_SESSAO: str = "promovido_na_sessao"
 
 
 class MemoriaWebController:
@@ -50,16 +52,32 @@ class MemoriaWebController:
         self._kernel: WriteKernel = kernel
         self._identidade: IdentidadeSessaoWeb = identidade or IdentidadeSessaoWeb()
 
-    def obter_memoria(self, ramo_id: str = "main") -> RespostaMemoriaWeb:
-        """Todos os aprendizados do ramo, promovidos ou não, e as sessões mais recentes primeiro."""
+    def obter_memoria(
+        self,
+        ramo_id: str = "main",
+        *,
+        projeto_id: str = "",
+        com_telemetria: bool = False,
+    ) -> RespostaMemoriaWeb:
+        """Os aprendizados e as sessões do ramo, ou só os do Projeto, com as pendências calculadas do estado.
+
+        As sessões que só têm telemetria ficam de fora, salvo `com_telemetria`.
+        O Projeto que não existe é recusado, para o filtro não virar o ramo inteiro.
+        """
         view = self._kernel.obter_view(ramo_id)
-        aprendizados = sorted(view.listar_nos_por_tipo(TipoNo.APRENDIZADO), key=_ordem_do_log)
-        sessoes = sorted(view.listar_nos_por_tipo(TipoNo.SESSAO), key=_ordem_do_log, reverse=True)
+        if projeto_id and not eh_projeto(projeto_id, view):
+            return _recusar_projeto(ramo_id, projeto_id, view.versao_log)
+        recorte = recortar(projeto_id, view, com_telemetria=com_telemetria)
+        aprendizados = sorted(recorte.aprendizados, key=_ordem_do_log)
+        sessoes = sorted(recorte.sessoes, key=_ordem_do_log, reverse=True)
         return RespostaMemoriaWeb(
             ramo_id=ramo_id,
             versao_log=view.versao_log,
             aprendizados=tuple(descrever_aprendizado(no, view) for no in aprendizados),
             sessoes=tuple(descrever_sessao(no, view) for no in sessoes),
+            projeto_id=projeto_id,
+            sessoes_so_com_telemetria=recorte.escondidas,
+            pendencias=montar_pendencias(projeto_id, view),
         )
 
     def registrar_aprendizado(self, req: RequisicaoRegistroDeAprendizado) -> RespostaReciboWeb:
@@ -86,7 +104,17 @@ class MemoriaWebController:
             return RespostaReciboWeb(sucesso=False, mensagem=motivo)
         ja_promovido = bool(req.id_alvo) and ja_vale_para(req.id_aprendizado, req.id_alvo, view)
         operacoes = montar_operacoes_de_promocao(req, ja_promovido)
+        if operacoes:
+            operacoes = (*operacoes, *self._proveniencia_da_promocao(req.id_aprendizado))
         return self._submeter(operacoes, req.ramo_id, f"Promocao do aprendizado {req.id_aprendizado}")
+
+    def _proveniencia_da_promocao(self, id_aprendizado: str) -> tuple[ItemPatch, ...]:
+        """Quem promoveu e com que papel, como o MCP grava: a tela os mostra como texto."""
+        quem = {CAMPO_PROMOVIDO_POR: self._identidade.autor, CAMPO_PROMOVIDO_POR_PAPEL: self._identidade.papel_textual}
+        return tuple(
+            ItemPatch(op=OperacaoPatch.REPLACE, path=f"/nos/{id_aprendizado}/propriedades/{campo}", value=valor)
+            for campo, valor in quem.items()
+        )
 
     def _submeter(self, operacoes: Sequence[ItemPatch], ramo_id: str, justificativa: str) -> RespostaReciboWeb:
         """Submete o lote sob a identidade do servidor e converte o recibo para a interface."""
@@ -129,6 +157,8 @@ def descrever_aprendizado(no: NoGrafo, view: GrafoView) -> AprendizadoWeb:
         seq_criacao=nota.seq_criacao,
         promovido_por=str(no.obter_propriedade(CAMPO_PROMOVIDO_POR, "") or ""),
         promovido_por_papel=str(no.obter_propriedade(CAMPO_PROMOVIDO_POR_PAPEL, "") or ""),
+        alcances_efetivos=alcances_efetivos(no, view),
+        promovido_na_sessao=str(no.obter_propriedade(CAMPO_PROMOVIDO_NA_SESSAO, "") or ""),
     )
 
 
@@ -184,6 +214,19 @@ def montar_operacoes_de_promocao(
         id_aresta = f"vale-{req.id_aprendizado}-{req.id_alvo}"
         operacoes.append(_aresta(id_aresta, req.id_aprendizado, req.id_alvo, tipo=TipoAresta.VALE_PARA))
     return tuple(operacoes)
+
+
+def _recusar_projeto(ramo_id: str, id_projeto: str, versao_log: int) -> RespostaMemoriaWeb:
+    """A resposta vazia que diz que o id não é um Projeto do ramo."""
+    return RespostaMemoriaWeb(
+        ramo_id=ramo_id,
+        versao_log=versao_log,
+        aprendizados=(),
+        sessoes=(),
+        sucesso=False,
+        projeto_id=id_projeto,
+        mensagem=f"'{id_projeto}' nao e um Projeto deste ramo",
+    )
 
 
 def _aresta(id_aresta: str, origem_id: str, destino_id: str, *, tipo: TipoAresta) -> ItemPatch:

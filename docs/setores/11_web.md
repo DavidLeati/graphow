@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-28 módulos · 3450 linhas · 54 classes
+29 módulos · 3620 linhas · 57 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,11 +19,12 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 217 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 311 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 339 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
 | [`web/mapeamento_escopo.py`](#webmapeamentoescopo) | 89 | Mapeamento de cada nó do grafo à Sessão, ao Setor e ao Projeto que o contêm. |
+| [`web/memoria_do_projeto.py`](#webmemoriadoprojeto) | 91 | O recorte da tela de Memória por Projeto: o que é dele, o que é trabalho e o que está pendente. |
 | [`web/observador_sse.py`](#webobservadorsse) | 24 | Adaptador que publica no canal SSE os eventos aceitos pelo kernel. |
 | [`web/ontologia_publica.py`](#webontologiapublica) | 44 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
 | [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 119 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
@@ -31,11 +32,11 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
 | [`web/rest_governanca_controller.py`](#webrestgovernancacontroller) | 217 | Controlador REST da governança: o que a tela de configurações lê e o que o humano grava nela. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
-| [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 224 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
+| [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
 | [`web/rest_simulation_controller.py`](#webrestsimulationcontroller) | 57 | Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto. |
 | [`web/rest_timeline_controller.py`](#webresttimelinecontroller) | 76 | Controlador REST especializado na Timeline de eventos bitemporais e Replay Temporal. |
 | [`web/rotas_governanca.py`](#webrotasgovernanca) | 138 | As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador. |
-| [`web/rotas_memoria.py`](#webrotasmemoria) | 54 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
+| [`web/rotas_memoria.py`](#webrotasmemoria) | 62 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
 | [`web/server.py`](#webserver) | 389 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
@@ -140,11 +141,17 @@ Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado.
 
 Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow.
 
+### `AlcanceLotadoWeb`
+
+*DTO imutável* — Um alcance acima do limite de vigentes: o Projeto (ou o global), o rótulo e quantos vigentes ele tem.
+
+**Campos:** `id: str`, `rotulo: str`, `total: int`, `vigentes: Sequence[str]`
+
 ### `AprendizadoWeb`
 
 *DTO imutável* — Um Aprendizado como o painel de memória o mostra: afirmação, origem, alcance e marcas.
 
-**Campos:** `id: str`, `afirmacao: str`, `como_aplicar: str`, `sessao_id: str | None`, `alcances: Sequence[str]`, `origens: Sequence[NoCitadoWeb]`, `contradicoes: Sequence[NoCitadoWeb]`, `substituto: str | None`, `valido_ate: str`, `promovido: bool`, `vigente: bool`, `autor: str`, `papel: str`, `seq_criacao: int`, `promovido_por: str`, `promovido_por_papel: str`, `projetos: Sequence[str]`
+**Campos:** `id: str`, `afirmacao: str`, `como_aplicar: str`, `sessao_id: str | None`, `alcances: Sequence[str]`, `origens: Sequence[NoCitadoWeb]`, `contradicoes: Sequence[NoCitadoWeb]`, `substituto: str | None`, `valido_ate: str`, `promovido: bool`, `vigente: bool`, `autor: str`, `papel: str`, `seq_criacao: int`, `promovido_por: str`, `promovido_por_papel: str`, `projetos: Sequence[str]`, `alcances_efetivos: Sequence[str]`, `promovido_na_sessao: str`
 
 ### `DadosArestaVisual`
 
@@ -169,6 +176,12 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 *DTO imutável* — Um nó que a memória cita: a origem de um aprendizado ou a evidência que o contradiz.
 
 **Campos:** `id: str`, `tipo: str`, `rotulo: str`, `seq: int`
+
+### `PendenciasDeMemoriaWeb`
+
+*DTO imutável* — O que a memória pede, calculado do estado: sessões por condensar, alcances por consolidar e aprendizados por promover.
+
+**Campos:** `sessoes_por_condensar: Sequence[str]`, `alcances_por_consolidar: Sequence[AlcanceLotadoWeb]`, `aprendizados_por_promover: Sequence[str]`
 
 ### `PosicaoNoCanvas`
 
@@ -256,9 +269,9 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 ### `RespostaMemoriaWeb`
 
-*DTO imutável* — DTO imutável de saída do painel de memória: os aprendizados e as sessões do ramo.
+*DTO imutável* — DTO imutável de saída do painel de memória: os aprendizados e as sessões do ramo, ou do Projeto pedido.
 
-**Campos:** `ramo_id: str`, `versao_log: int`, `aprendizados: Sequence[AprendizadoWeb]`, `sessoes: Sequence[SessaoDeMemoriaWeb]`, `sucesso: bool`
+**Campos:** `ramo_id: str`, `versao_log: int`, `aprendizados: Sequence[AprendizadoWeb]`, `sessoes: Sequence[SessaoDeMemoriaWeb]`, `sucesso: bool`, `projeto_id: str`, `sessoes_so_com_telemetria: int`, `pendencias: PendenciasDeMemoriaWeb`, `mensagem: str`
 
 ### `RespostaReciboWeb`
 
@@ -350,6 +363,23 @@ Mapeamento de cada nó do grafo à Sessão, ao Setor e ao Projeto que o contêm.
 - `mapear_setores(view: GrafoView) -> Mapping[str, str]` — Propaga a filiação a setor pela subárvore de cada Setor, até o ponto fixo.
 - `identificar_tasks_bloqueadas(view: GrafoView) -> frozenset[str]` — Coleta as Tasks travadas por alguma Question ainda aberta.
 - `coletar_descendentes_do_projeto(id_projeto: str, view: GrafoView) -> tuple[str, ...]` — Lista o projeto e tudo que pende dele, em ordem estável.
+
+## `web/memoria_do_projeto.py`
+
+O recorte da tela de Memória por Projeto: o que é dele, o que é trabalho e o que está pendente.
+
+### `RecorteDaMemoria`
+
+*DTO imutável* — Os aprendizados e as sessões que a tela mostra, e quantas sessões só com telemetria ela escondeu.
+
+**Campos:** `aprendizados: tuple[NoGrafo, ...]`, `sessoes: tuple[NoGrafo, ...]`, `escondidas: int`
+
+### Funções do módulo
+
+- `eh_projeto(id_projeto: str, view: GrafoView) -> bool` — O id nomeia um Projeto presente no grafo.
+- `tem_trabalho_registrado(sessao: NoGrafo, view: GrafoView) -> bool` — A sessão produziu algo além do Run e das Tasks antigas de condensar e consolidar.
+- `recortar(id_projeto: str, view: GrafoView) -> RecorteDaMemoria` — O ramo inteiro quando não há Projeto, e só o que é do Projeto quando há; sessões com trabalho, salvo pedido.
+- `montar_pendencias(id_projeto: str, view: GrafoView) -> PendenciasDeMemoriaWeb` — As pendências do Projeto, ou de todos eles quando não há filtro, sem repetir nenhuma.
 
 ## `web/observador_sse.py`
 
@@ -501,12 +531,13 @@ Controlador REST da memória: o que o canvas mostra dela e o que o humano faz co
 | `PREFIXO_DE_APRENDIZADO` | `str` | `'apr'` |
 | `CAMPO_PROMOVIDO_POR` | `str` | `'promovido_por'` |
 | `CAMPO_PROMOVIDO_POR_PAPEL` | `str` | `'promovido_por_papel'` |
+| `CAMPO_PROMOVIDO_NA_SESSAO` | `str` | `'promovido_na_sessao'` |
 
 ### `MemoriaWebController`
 
 *serviço* — Lê a memória do ramo para o painel e recebe do humano o registro e a promoção.
 
-- `obter_memoria(ramo_id: str) -> RespostaMemoriaWeb` — Todos os aprendizados do ramo, promovidos ou não, e as sessões mais recentes primeiro.
+- `obter_memoria(ramo_id: str) -> RespostaMemoriaWeb` — Os aprendizados e as sessões do ramo, ou só os do Projeto, com as pendências calculadas do estado.
 - `registrar_aprendizado(req: RequisicaoRegistroDeAprendizado) -> RespostaReciboWeb` — Cria o Aprendizado pendurado na sessão e derivado de cada origem, no mesmo lote.
 - `promover_aprendizado(req: RequisicaoPromocaoDeAprendizado) -> RespostaReciboWeb` — Dá alcance ao Aprendizado: `vale_para` um Projeto, ou a marca global; o Setor é legado e é recusado.
 
@@ -575,6 +606,7 @@ As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `RAMO_PADRAO` | `str` | `'main'` |
+| `PEDIDO_DE_TODAS_AS_SESSOES` | `str` | `'todas'` |
 
 ### `ManipuladorComMemoria` (Protocol)
 
@@ -584,7 +616,7 @@ As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um 
 
 ### Funções do módulo
 
-- `tratar_get_memoria(manipulador: ManipuladorComMemoria, params: Mapping[str, list[str]]) -> None` — Publica os aprendizados e as sessões do ramo para o painel de memória.
+- `tratar_get_memoria(manipulador: ManipuladorComMemoria, params: Mapping[str, list[str]]) -> None` — Publica os aprendizados e as sessões do ramo, ou do Projeto pedido, para o painel de memória.
 - `tratar_post_aprendizado(manipulador: ManipuladorComMemoria, payload: Mapping[str, Any]) -> None` — Registra um aprendizado sob a identidade fixada no servidor.
 - `tratar_post_promocao(manipulador: ManipuladorComMemoria, payload: Mapping[str, Any]) -> None` — Promove um aprendizado: o gesto humano que lhe dá alcance.
 
