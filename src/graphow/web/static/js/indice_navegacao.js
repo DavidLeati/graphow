@@ -1,28 +1,28 @@
 /**
- * Índice da camada de navegação: Projeto, Setor e Sessão, e o que cada sessão contém.
+ * Índice da camada de navegação: Projeto, Goal e Sessão, e o que cada um contém.
  *
  * O explorador não pode depender do que está no canvas. O canvas é um recorte —
  * aberto num setor, ele não tem os outros setores; colapsado, não tem trabalho
  * nenhum — e uma árvore montada a partir dele sumia com metade do projeto. Por
  * isso o índice pede ao servidor só a camada de navegação (`colapsar=sessao`,
- * poucos KB, já com o agregado de cada subárvore) e busca o conteúdo de uma
- * sessão apenas quando ela é aberta na árvore.
+ * poucos KB, já com o agregado de cada subárvore) e busca o conteúdo de um Goal
+ * ou de uma sessão apenas quando ele é aberto na árvore.
  *
- * Cada nó chega com o âmbito em que mora: `projetos`, o trabalho estruturado,
- * ou `hook`, os ambientes que o hook de início cria por repositório para as
- * sessões do agente. As duas raízes da árvore saem daí.
+ * Cada nó chega com a marca `legado`: o que a escrita já não cria (o Setor) ou
+ * que pende de um Setor. A árvore o junta numa raiz "Legado", fora dos
+ * Projetos; o Projeto que o hook criou é o Projeto do repositório, como os outros.
  */
 import { api } from "./api.js";
 
-export const AMBITO_DOS_PROJETOS = "projetos";
-export const AMBITO_DO_HOOK = "hook";
+// A raiz "Legado" não é contêiner do grafo: junta o que pende de um Setor. Aberta,
+// ela vira escopo de aba como qualquer outro e pede o canvas com `legado=1`.
+export const ESCOPO_DO_LEGADO = Object.freeze({ tipo: "Legado", id: "__legado__", rotulo: "Legado", legado: true });
 
-// A raiz das sessões do hook não é contêiner do grafo: é o âmbito que junta os
-// ambientes que o hook criou. Aberta, ela vira escopo de aba como qualquer outro.
-export const ESCOPO_DO_HOOK = Object.freeze({ tipo: "Ambito", id: "__hook__", rotulo: "Sessões do hook", ambito: AMBITO_DO_HOOK });
+// Contêineres que guardam trabalho para ser lido na árvore: o que o Goal contém e o que a Sessao produziu.
+export const TIPOS_COM_CONTEUDO = Object.freeze(["Goal", "Sessao"]);
 
-export function ehEscopoDoHook(escopo) {
-  return escopo?.id === ESCOPO_DO_HOOK.id;
+export function ehEscopoDoLegado(escopo) {
+  return escopo?.id === ESCOPO_DO_LEGADO.id;
 }
 
 export class IndiceNavegacao {
@@ -33,7 +33,7 @@ export class IndiceNavegacao {
     this.paiDe = new Map();
     this.raizes = [];
     this.orfaos = [];
-    this.totalPorAmbito = {};
+    this.totais = { livro: null, legado: 0 };
     this.conteudoDaSessao = new Map();
     this.pedidosDeSessao = new Map();
     this.info = new Map();
@@ -82,21 +82,19 @@ export class IndiceNavegacao {
       this.filhosDe.get(aresta.origem_id).push(aresta.destino_id);
       this.paiDe.set(aresta.destino_id, aresta.origem_id);
     }
-    this.raizes = dados.nos.filter((no) => !this.paiDe.has(no.id)).map((no) => no.id);
-    this.orfaos = dados.recorte?.nos_orfaos || [];
-    this.totalNoGrafo = dados.recorte?.total_no_grafo ?? null;
-    this.totalPorAmbito = dados.total_por_ambito || {};
+    this.raizes = dados.nos.filter((no) => !this.paiDe.has(no.id) && !no.legado).map((no) => no.id);
+    this.raizesDoLegado = dados.nos
+      .filter((no) => no.legado && !this.ehLegado(this.paiDe.get(no.id)))
+      .map((no) => no.id);
+    this.orfaos = (dados.recorte?.nos_orfaos || []).filter((id) => !this.ehLegado(id));
+    const legado = dados.recorte?.legado || {};
+    this.totais = { livro: legado.total_do_livro ?? null, legado: legado.total_legado ?? 0 };
     this.registrarNos(dados.nos);
   }
 
-  /** Raízes de um âmbito: os projetos de trabalho ou os ambientes que o hook criou. */
-  raizesDo(ambito) {
-    return this.raizes.filter((id) => this.ambitoDe(id) === ambito);
-  }
-
-  /** O âmbito em que o nó mora; o que nada informa fica entre os projetos, como sempre ficou. */
-  ambitoDe(id) {
-    return this.conteineres.get(id)?.ambito || this.info.get(id)?.ambito || AMBITO_DOS_PROJETOS;
+  /** Indica que o nó é legado: o Setor, ou o que pende de um Setor. */
+  ehLegado(id) {
+    return Boolean(id && (this.conteineres.get(id)?.legado || this.info.get(id)?.legado));
   }
 
   /** Guarda tipo, rótulo e sessão de nós vistos em qualquer resposta, para rotular ids soltos. */
@@ -108,27 +106,35 @@ export class IndiceNavegacao {
         tipo: no.tipo ?? anterior.tipo,
         rotulo: no.rotulo ?? anterior.rotulo,
         sessao_id: no.sessao_id ?? anterior.sessao_id ?? null,
+        conteiner_id: no.goal_id ?? no.sessao_id ?? anterior.conteiner_id ?? null,
         status: no.propriedades?.status ?? no.status ?? anterior.status ?? null,
-        ambito: no.ambito ?? anterior.ambito ?? null,
+        legado: no.legado ?? anterior.legado ?? false,
+        estado: no.estado ?? anterior.estado ?? null,
       });
     }
   }
 
-  /** Conteúdo de trabalho de uma sessão, buscado uma vez e guardado até a próxima escrita. */
-  carregarSessao(idSessao) {
-    if (this.conteudoDaSessao.has(idSessao)) return Promise.resolve(this.conteudoDaSessao.get(idSessao));
-    if (this.pedidosDeSessao.has(idSessao)) return this.pedidosDeSessao.get(idSessao);
+  /** O pedido que traz o conteúdo do contêiner: o livro-razão do Goal, ou o que a Sessao produziu. */
+  pedirConteudo(ramo, id) {
+    const legado = this.ehLegado(id);
+    return this.conteineres.get(id)?.tipo === "Goal" ? api.goal(ramo, id, legado) : api.sessao(ramo, id, legado);
+  }
+
+  /** Conteúdo de trabalho de um Goal ou de uma sessão, buscado uma vez e guardado até a próxima escrita. */
+  carregarSessao(idConteiner) {
+    if (this.conteudoDaSessao.has(idConteiner)) return Promise.resolve(this.conteudoDaSessao.get(idConteiner));
+    if (this.pedidosDeSessao.has(idConteiner)) return this.pedidosDeSessao.get(idConteiner);
     const ramo = this.state.currentBranch;
-    const pedido = api.sessao(ramo, idSessao).then((dados) => {
-      this.pedidosDeSessao.delete(idSessao);
+    const pedido = this.pedirConteudo(ramo, idConteiner).then((dados) => {
+      this.pedidosDeSessao.delete(idConteiner);
       if (ramo !== this.state.currentBranch) return [];
-      const nos = (dados.nos || []).filter((no) => no.sessao_id === idSessao && no.tipo !== "Sessao");
+      const nos = (dados.nos || []).filter((no) => no.id !== idConteiner);
       this.registrarNos(nos);
-      this.conteudoDaSessao.set(idSessao, nos);
+      this.conteudoDaSessao.set(idConteiner, nos);
       this.avisar();
       return nos;
     });
-    this.pedidosDeSessao.set(idSessao, pedido);
+    this.pedidosDeSessao.set(idConteiner, pedido);
     return pedido;
   }
 
@@ -156,14 +162,16 @@ export class IndiceNavegacao {
     return this.conteineres.get(id) || this.info.get(id) || null;
   }
 
+  /** Contêineres filhos: o legado só desce pela raiz "Legado" ou de dentro dele, e não sob o Projeto. */
   filhos(id) {
-    return this.filhosDe.get(id) || [];
+    const filhos = this.filhosDe.get(id) || [];
+    return this.ehLegado(id) ? filhos : filhos.filter((filho) => !this.ehLegado(filho));
   }
 
   /** Cadeia de contêineres da raiz até o que guarda o nó, inclusive ele se for contêiner. */
   ancestrais(id) {
     const cadeia = [];
-    let atual = this.conteineres.has(id) ? id : this.info.get(id)?.sessao_id;
+    let atual = this.conteineres.has(id) ? id : this.info.get(id)?.conteiner_id;
     const vistos = new Set();
     while (atual && !vistos.has(atual)) {
       vistos.add(atual);
@@ -177,11 +185,11 @@ export class IndiceNavegacao {
     return this.ancestrais(id).find((no) => no.tipo === "Projeto") || null;
   }
 
-  /** Escopo de canvas que abre o contêiner dado — a Sessão leva junto o Projeto dela. */
+  /** Escopo de canvas que abre o contêiner dado — a Sessão leva junto o Projeto dela, e o legado leva a marca. */
   escopoDe(id) {
     const no = this.conteineres.get(id);
     if (!no) return null;
-    return { tipo: no.tipo, id: no.id, rotulo: no.rotulo, projetoId: this.projetoDe(id)?.id || null };
+    return { tipo: no.tipo, id: no.id, rotulo: no.rotulo, projetoId: this.projetoDe(id)?.id || null, legado: Boolean(no.legado) };
   }
 
   /** Lista plana de contêineres de um tipo, com o caminho legível para seletores. */

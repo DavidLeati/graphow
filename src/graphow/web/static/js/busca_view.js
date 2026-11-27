@@ -9,7 +9,7 @@
 import { api } from "./api.js";
 import { debounce, destacarTermo, escapeHtml } from "./dom.js";
 import { icone } from "./icones.js";
-import { apresentarStatus, apresentarTipo, corDoTipo, ehConteiner, ORDEM_DE_TRABALHO, TIPOS_CONTEINER } from "./ontologia_ui.js";
+import { apresentarStatus, apresentarTipo, corDoTipo, ehNavegavel, tiposDaEscrita } from "./ontologia_ui.js";
 
 const LIMITE_DO_PAINEL = 50;
 
@@ -20,6 +20,7 @@ export class BuscaView {
     this.indice = indice;
     this.acoes = acoes;
     this.tiposMarcados = new Set();
+    this.comLegado = false;
     this.gruposFechados = new Set();
     this.resposta = null;
     this.pedido = 0;
@@ -27,7 +28,7 @@ export class BuscaView {
   }
 
   montarEstrutura() {
-    const tipos = [...TIPOS_CONTEINER, ...ORDEM_DE_TRABALHO];
+    const tipos = tiposDaEscrita();
     this.raiz.innerHTML = `
       <div class="busca-caixa">
         <span class="busca-lupa">${icone("search", { tamanho: 15 })}</span>
@@ -35,6 +36,7 @@ export class BuscaView {
       </div>
       <div class="busca-filtros">${tipos.map((tipo) => `
         <button class="chip-filtro" data-tipo="${tipo}" style="--cor-tipo:${corDoTipo(tipo)}" title="${escapeHtml(apresentarTipo(tipo).descricao)}">${icone(apresentarTipo(tipo).icone, { tamanho: 12 })}${escapeHtml(apresentarTipo(tipo).nome)}</button>`).join("")}
+        <button class="chip-filtro mod-legado" data-legado title="Inclui o legado: o Setor, as Notes, as Constraints, os Runs e o que pende de um Setor">${icone("history", { tamanho: 12 })}Legado</button>
       </div>
       <div class="busca-resumo" data-resumo></div>
       <div class="busca-resultados" data-resultados></div>`;
@@ -60,6 +62,13 @@ export class BuscaView {
   }
 
   alternarTipo(evento) {
+    const legado = evento.target.closest("[data-legado]");
+    if (legado) {
+      this.comLegado = !this.comLegado;
+      legado.classList.toggle("is-ativo", this.comLegado);
+      this.buscar();
+      return;
+    }
     const chip = evento.target.closest("[data-tipo]");
     if (!chip) return;
     const tipo = chip.dataset.tipo;
@@ -77,7 +86,7 @@ export class BuscaView {
       return;
     }
     const pedido = ++this.pedido;
-    const resposta = await api.buscar({ termo, tipos: [...this.tiposMarcados], limite: LIMITE_DO_PAINEL, ramo: this.state.currentBranch });
+    const resposta = await api.buscar({ termo, tipos: [...this.tiposMarcados], limite: LIMITE_DO_PAINEL, ramo: this.state.currentBranch, legado: this.comLegado });
     if (pedido !== this.pedido) return;
     this.resposta = { ...resposta, termo };
     if (resposta.sucesso) this.indice.registrarNos(resposta.resultados);
@@ -125,7 +134,7 @@ export class BuscaView {
   }
 
   montarItem(item, termo) {
-    const referencia = ehConteiner(item.tipo) ? item.id : item.sessao_id;
+    const referencia = ehNavegavel(item.tipo) ? item.id : item.goal_id || item.sessao_id;
     const caminho = referencia ? this.indice.ancestrais(referencia).filter((anc) => anc.id !== item.id).map((anc) => anc.rotulo).join(" / ") : "fora da hierarquia";
     const trecho = item.trecho ? `<div class="busca-trecho"><span class="texto-fraco">${escapeHtml(item.trecho.chave)}:</span> ${destacarTermo(item.trecho.texto, termo)}</div>` : "";
     return `
@@ -148,7 +157,7 @@ export class BuscaView {
     const item = evento.target.closest("[data-ir]");
     if (!item) return;
     const info = this.indice.info.get(item.dataset.ir);
-    if (ehConteiner(info?.tipo)) this.acoes.abrirEscopo(this.indice.escopoDe(item.dataset.ir), { novaAba: evento.ctrlKey || evento.metaKey });
+    if (ehNavegavel(info?.tipo)) this.acoes.abrirEscopo(this.indice.escopoDe(item.dataset.ir), { novaAba: evento.ctrlKey || evento.metaKey });
     else this.acoes.focarNo(item.dataset.ir, info);
   }
 

@@ -7,7 +7,7 @@
  */
 import { escapeHtml, gravarPreferencia, lerPreferencia } from "./dom.js";
 import { icone } from "./icones.js";
-import { apresentarTipo, corDoTipo, ehConteiner } from "./ontologia_ui.js";
+import { apresentarTipo, corDoTipo, ehNavegavel } from "./ontologia_ui.js";
 
 export class MarcadoresView {
   constructor(raiz, { state, indice, acoes }) {
@@ -73,7 +73,7 @@ export class MarcadoresView {
     const item = evento.target.closest("[data-ir]");
     if (!item) return;
     const info = this.indice.info.get(item.dataset.ir) || this.listar().find((marcador) => marcador.id === item.dataset.ir);
-    if (ehConteiner(info?.tipo)) this.acoes.abrirEscopo(this.indice.escopoDe(item.dataset.ir), { novaAba: evento.ctrlKey || evento.metaKey });
+    if (ehNavegavel(info?.tipo)) this.acoes.abrirEscopo(this.indice.escopoDe(item.dataset.ir), { novaAba: evento.ctrlKey || evento.metaKey });
     else this.acoes.focarNo(item.dataset.ir, info);
   }
 

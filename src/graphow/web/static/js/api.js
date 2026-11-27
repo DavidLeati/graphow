@@ -59,15 +59,18 @@ export const api = {
   ontologia: () => pedir("/api/ontologia"),
   canvas: (query) => pedir(`/api/canvas?${query}`),
   // A camada de navegação inteira cabe em poucos KB: é ela que alimenta o explorador.
-  navegacao: (ramo) => pedir(`/api/canvas?${montarQuery({ ramo, colapsar: "sessao" })}`),
-  sessao: (ramo, sessao) => pedir(`/api/canvas?${montarQuery({ ramo, sessao })}`),
+  // Com o legado: o Setor e o que pende dele vêm marcados, e a árvore os junta na raiz "Legado".
+  navegacao: (ramo) => pedir(`/api/canvas?${montarQuery({ ramo, colapsar: "sessao", legado: 1 })}`),
+  sessao: (ramo, sessao, legado = false) => pedir(`/api/canvas?${montarQuery({ ramo, sessao, legado: legado ? 1 : "" })}`),
+  goal: (ramo, goal, legado = false) => pedir(`/api/canvas?${montarQuery({ ramo, goal, legado: legado ? 1 : "" })}`),
   expandir: (id, ramo) => pedir(`/api/simulation/expand?${montarQuery({ id, ramo })}`),
   linhagem: (id, ramo) => pedir(`/api/lineage?${montarQuery({ id, ramo })}`),
   simular: (corpo) => pedir("/api/simulation/view", comCorpo("POST", corpo)),
-  timeline: (ramo, papel) => pedir(`/api/timeline?${montarQuery({ ramo, papel })}`),
-  estadoNaVersao: (versao, ramo) => pedir(`/api/timeline/state?${montarQuery({ versao, ramo })}`),
-  buscar: ({ termo, tipos = [], limite = 20, ramo }) =>
-    pedir(`/api/busca?${montarQuery({ termo, tipos: tipos.join(","), limite, ramo })}`),
+  timeline: (ramo, papel, legado = false) => pedir(`/api/timeline?${montarQuery({ ramo, papel, legado: legado ? 1 : "" })}`),
+  estadoNaVersao: (versao, ramo, legado = false) =>
+    pedir(`/api/timeline/state?${montarQuery({ versao, ramo, legado: legado ? 1 : "" })}`),
+  buscar: ({ termo, tipos = [], limite = 20, ramo, legado = false }) =>
+    pedir(`/api/busca?${montarQuery({ termo, tipos: tipos.join(","), limite, ramo, legado: legado ? 1 : "" })}`),
   criarNo: (corpo) => pedir("/api/nodes", comCorpo("POST", corpo)),
   editarNo: (corpo) => pedir("/api/nodes", comCorpo("PUT", corpo)),
   criarAresta: (corpo) => pedir("/api/edges", comCorpo("POST", corpo)),

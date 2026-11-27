@@ -13,10 +13,10 @@ import { htmlDaConferencia } from "./conferencia_da_evidencia.js";
 import { copiarTexto, escapeHtml } from "./dom.js";
 import { icone } from "./icones.js";
 import { foiAlterado, formatarDataCompleta, formatarIdadeRelativa } from "./idade.js";
-import { AMBITO_DO_HOOK, AMBITO_DOS_PROJETOS, ESCOPO_DO_HOOK, ehEscopoDoHook } from "./indice_navegacao.js";
+import { ESCOPO_DO_LEGADO, ehEscopoDoLegado } from "./indice_navegacao.js";
 import { avisar } from "./modais.js";
 import {
-  apresentarStatus, apresentarTipo, corDaAresta, corDoTipo, ehConteiner, lerAresta,
+  apresentarStatus, apresentarTipo, corDaAresta, corDoTipo, descricaoDoLegado, ehConteiner, lerAresta,
   niveisDeAutonomia, statusDoTipo, tomDoStatus,
 } from "./ontologia_ui.js";
 import {
@@ -136,6 +136,7 @@ export class InspectorView {
         ${fora ? `<div class="chamada mod-neutra">${icone("eye-off", { tamanho: 14 })}<span>Este nó não está no canvas atual.</span></div>` : ""}
         <div class="inspetor-topo">
           <span class="pilula-tipo" style="--cor-tipo:${corDoTipo(no.tipo)}">${icone(tipo.icone, { tamanho: 13 })}${escapeHtml(tipo.nome)}</span>
+          ${descricaoDoLegado(no) ? '<span class="pilula-tipo mod-legado" style="--cor-tipo:var(--texto-fraco)">legado</span>' : ""}
           ${TIPOS_COM_STATUS_NO_TOPO.has(no.tipo) ? this.montarSeletorDeStatus(no, somenteLeitura ? "disabled" : "", "mod-compacto") : ""}
           <button class="inspetor-id" data-acao="copiar-id" title="Copiar o ID">${escapeHtml(no.id)}</button>
           <span class="inspetor-topo-acoes">
@@ -195,6 +196,8 @@ export class InspectorView {
 
   montarAlertas(no) {
     const alertas = [];
+    const legado = descricaoDoLegado(no);
+    if (legado) alertas.push(`<div class="chamada mod-neutra">${icone("history", { tamanho: 14 })}<span>${escapeHtml(legado)}</span></div>`);
     if (no.esta_bloqueado) {
       const questoes = [...this.state.edges.values()].filter((a) => a.tipo === "bloqueia" && a.destino_id === no.id);
       const links = questoes.map((a) => this.montarLinkDeNo(a.origem_id)).join(" ");
@@ -464,7 +467,7 @@ export class InspectorView {
 
   montarResumoDoConteiner(no) {
     const resumo = no.resumo || this.indice.conteineres.get(no.id)?.resumo;
-    const filho = { Projeto: "Novo setor", Setor: "Nova sessão", Sessao: "Novo nó" }[no.tipo];
+    const filho = { Projeto: "Novo goal", Sessao: "Novo nó" }[no.tipo];
     return `
       ${montarCartaoDeResumo(resumo)}
       <div class="bloco-botoes">
@@ -574,11 +577,11 @@ export class InspectorView {
 
   renderPanorama() {
     const escopo = this.acoes.escopoAtivo();
-    const doHook = ehEscopoDoHook(escopo);
-    const no = escopo && !doHook ? this.indice.conteineres.get(escopo.id) : null;
-    const tipo = no ? apresentarTipo(no.tipo) : { nome: doHook ? "Âmbito" : "Grafo", icone: doHook ? "bot" : "grafo" };
-    const resumo = no ? no.resumo : this.resumoGeral(doHook ? AMBITO_DO_HOOK : AMBITO_DOS_PROJETOS);
-    const titulo = no?.rotulo || (doHook ? ESCOPO_DO_HOOK.rotulo : "Todos os projetos");
+    const doLegado = ehEscopoDoLegado(escopo);
+    const no = escopo && !doLegado ? this.indice.conteineres.get(escopo.id) : null;
+    const tipo = no ? apresentarTipo(no.tipo) : { nome: doLegado ? "Legado" : "Grafo", icone: doLegado ? "history" : "grafo" };
+    const resumo = no ? no.resumo : this.resumoGeral(doLegado);
+    const titulo = no?.rotulo || (doLegado ? ESCOPO_DO_LEGADO.rotulo : "Todos os projetos");
     this.raiz.innerHTML = `
       <div class="inspetor mod-panorama">
         <div class="inspetor-topo">
@@ -593,15 +596,14 @@ export class InspectorView {
       </div>`;
   }
 
-  /** O agregado de uma raiz da árvore: os projetos de trabalho ou os ambientes das sessões do hook. */
-  resumoGeral(ambito) {
-    const projetos = [...this.indice.conteineres.values()].filter(
-      (no) => no.tipo === "Projeto" && no.resumo && this.indice.ambitoDe(no.id) === ambito
-    );
+  /** O agregado de uma raiz da árvore: os Projetos, ou o legado, que mostra só o total dele. */
+  resumoGeral(doLegado) {
+    if (doLegado) return { total_nos: this.indice.totais.legado, tarefas_totais: 0, tarefas_concluidas: 0, tarefas_abertas: 0, questoes_abertas: 0 };
+    const projetos = [...this.indice.conteineres.values()].filter((no) => no.tipo === "Projeto" && no.resumo && !no.legado);
     if (projetos.length === 0) return null;
     const soma = (campo) => projetos.reduce((total, no) => total + (no.resumo[campo] || 0), 0);
     return {
-      total_nos: this.indice.totalPorAmbito[ambito] ?? soma("total_nos"),
+      total_nos: this.indice.totais.livro ?? soma("total_nos"),
       tarefas_totais: soma("tarefas_totais"),
       tarefas_concluidas: soma("tarefas_concluidas"),
       tarefas_abertas: soma("tarefas_abertas"),

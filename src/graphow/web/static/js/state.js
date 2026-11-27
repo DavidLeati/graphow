@@ -23,8 +23,8 @@ export class GraphowState {
   constructor() {
     this.currentBranch = "main";
     this.branches = ["main"];
-    // Contêiner aberto na aba ativa: nenhum, { tipo, id, rotulo, projetoId }, ou
-    // a raiz das sessões do hook, que é um âmbito ({ tipo: "Ambito", ambito }).
+    // Contêiner aberto na aba ativa: nenhum, { tipo, id, rotulo, projetoId, legado }, ou
+    // a raiz "Legado", que junta o que pende de um Setor ({ tipo: "Legado", legado: true }).
     this.escopo = null;
     this.selectedElement = null; // { type: 'node' | 'edge', id: string, data: object }
     // Todos os nós selecionados, o principal incluído. selectedElement segue
@@ -59,18 +59,20 @@ export class GraphowState {
    * Parâmetros do contêiner aberto. A Sessão leva junto o Projeto dela, que o
    * servidor aplica como um segundo filtro sobre o da sessão.
    *
-   * Sem contêiner é a raiz "Todos os projetos", que pede só o âmbito dos
-   * projetos: as sessões do hook têm raiz própria e não entram no meio.
+   * Sem contêiner é a raiz "Todos os projetos": o servidor deixa o legado de
+   * fora, e só a raiz "Legado" e o que mora nela o pedem (`legado=1`).
    */
   parametrosDeEscopo() {
     const escopo = this.escopo;
-    if (!escopo) return "&ambito=projetos";
-    if (escopo.tipo === "Ambito") return `&ambito=${encodeURIComponent(escopo.ambito)}`;
+    if (!escopo) return "";
+    if (escopo.tipo === "Legado") return "&legado=1";
     const id = encodeURIComponent(escopo.id);
+    const legado = escopo.legado ? "&legado=1" : "";
     if (escopo.tipo === "Projeto") return `&projeto=${id}`;
     if (escopo.tipo === "Setor") return `&setor=${id}`;
+    if (escopo.tipo === "Goal") return `&goal=${id}${legado}`;
     if (escopo.tipo !== "Sessao") return "";
-    return `&sessao=${id}${escopo.projetoId ? `&projeto=${encodeURIComponent(escopo.projetoId)}` : ""}`;
+    return `&sessao=${id}${escopo.projetoId ? `&projeto=${encodeURIComponent(escopo.projetoId)}` : ""}${legado}`;
   }
 
   alternarMinimapa() {

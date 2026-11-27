@@ -1,15 +1,15 @@
 /**
  * Abas do centro.
  *
- * Cada aba é uma vista: o grafo aberto num escopo — tudo, um projeto, um setor ou
- * uma sessão — ou uma ferramenta, como o comparador de ramos. A aba guarda o
+ * Cada aba é uma vista: o grafo aberto num escopo — tudo, um projeto, um goal, uma
+ * sessão ou o legado — ou uma ferramenta, como o comparador de ramos. A aba guarda o
  * próprio histórico, e o cabeçalho abaixo dela mostra a trilha do escopo com
  * voltar e avançar. As abas antigas eram só projetos, sem histórico nem trilha:
  * abrir uma sessão trocava a tela sem deixar caminho de volta.
  */
 import { escapeHtml, gravarPreferencia, lerPreferencia } from "./dom.js";
 import { icone } from "./icones.js";
-import { AMBITO_DO_HOOK, ESCOPO_DO_HOOK, ehEscopoDoHook } from "./indice_navegacao.js";
+import { ESCOPO_DO_LEGADO, ehEscopoDoLegado } from "./indice_navegacao.js";
 import { abrirMenuDeContexto } from "./menu_contexto.js";
 import { apresentarTipo } from "./ontologia_ui.js";
 
@@ -26,6 +26,18 @@ let contadorDeAbas = 0;
 const novoId = () => `aba-${Date.now().toString(36)}-${(contadorDeAbas++).toString(36)}`;
 const mesmoEscopo = (a, b) => (a?.id ?? null) === (b?.id ?? null);
 
+/** O escopo guardado numa carga antiga: a raiz das sessões do hook virou o legado, e o Setor é legado. */
+export function escopoRestaurado(escopo) {
+  if (escopo?.tipo === "Ambito") return ESCOPO_DO_LEGADO;
+  return escopo?.tipo === "Setor" ? { ...escopo, legado: true } : escopo;
+}
+
+function abaRestaurada(aba) {
+  return aba.tipo === "grafo"
+    ? { ...aba, escopo: escopoRestaurado(aba.escopo), historico: (aba.historico || []).map(escopoRestaurado) }
+    : aba;
+}
+
 function criarAbaDeGrafo(escopo) {
   return { id: novoId(), tipo: "grafo", escopo, historico: [escopo], posicao: 0, viewport: null };
 }
@@ -39,7 +51,7 @@ export class AbasWorkspace {
     this.aoAtivar = aoAtivar;
     this.aoAntesDeSair = aoAntesDeSair;
     const salvo = lerPreferencia("abas", null);
-    this.abas = Array.isArray(salvo?.abas) && salvo.abas.length ? salvo.abas : [criarAbaDeGrafo(null)];
+    this.abas = Array.isArray(salvo?.abas) && salvo.abas.length ? salvo.abas.map(abaRestaurada) : [criarAbaDeGrafo(null)];
     this.idAtiva = this.abas.some((aba) => aba.id === salvo?.ativa) ? salvo.ativa : this.abas[0].id;
     this.ligarEventos();
     indice.aoMudar(() => this.atualizarRotulos());
@@ -222,7 +234,7 @@ export class AbasWorkspace {
 
   iconeDe(aba) {
     if (aba.tipo !== "grafo") return FERRAMENTAS[aba.tipo]?.icone || "file-text";
-    if (ehEscopoDoHook(aba.escopo)) return "bot";
+    if (ehEscopoDoLegado(aba.escopo)) return "history";
     return aba.escopo ? apresentarTipo(aba.escopo.tipo).icone : "grafo";
   }
 
@@ -252,7 +264,7 @@ export class AbasWorkspace {
       return;
     }
     const cadeia = aba.escopo ? this.indice.ancestrais(aba.escopo.id) : [];
-    const raiz = this.raizDaTrilha(aba.escopo, cadeia);
+    const raiz = this.raizDaTrilha(aba.escopo);
     const partes = [raiz, ...cadeia];
     if (aba.escopo && cadeia.length === 0 && aba.escopo.id !== raiz.id) partes.push({ id: aba.escopo.id, rotulo: aba.escopo.rotulo });
     this.trilha.innerHTML = partes
@@ -263,15 +275,15 @@ export class AbasWorkspace {
       .join('<span class="trilha-separador">/</span>');
   }
 
-  /** A trilha de um ambiente do hook começa nas sessões do hook, e não em "Todos os projetos". */
-  raizDaTrilha(escopo, cadeia) {
-    const doHook = ehEscopoDoHook(escopo) || (cadeia.length > 0 && this.indice.ambitoDe(cadeia[0].id) === AMBITO_DO_HOOK);
-    return doHook ? { id: ESCOPO_DO_HOOK.id, rotulo: ESCOPO_DO_HOOK.rotulo } : RAIZ_DOS_PROJETOS;
+  /** A trilha do legado começa na raiz "Legado", e não em "Todos os projetos". */
+  raizDaTrilha(escopo) {
+    const doLegado = ehEscopoDoLegado(escopo) || Boolean(escopo && this.indice.ehLegado(escopo.id));
+    return doLegado ? { id: ESCOPO_DO_LEGADO.id, rotulo: ESCOPO_DO_LEGADO.rotulo } : RAIZ_DOS_PROJETOS;
   }
 
   escopoDaTrilha(id) {
     if (id === RAIZ_DOS_PROJETOS.id) return null;
-    if (id === ESCOPO_DO_HOOK.id) return ESCOPO_DO_HOOK;
+    if (id === ESCOPO_DO_LEGADO.id) return ESCOPO_DO_LEGADO;
     return this.indice.escopoDe(id);
   }
 

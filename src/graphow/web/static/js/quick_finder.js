@@ -10,7 +10,7 @@
 import { api } from "./api.js";
 import { destacarTermo, escapeHtml, gravarPreferencia, lerPreferencia } from "./dom.js";
 import { icone } from "./icones.js";
-import { apresentarStatus, apresentarTipo, corDoTipo, ehConteiner } from "./ontologia_ui.js";
+import { apresentarStatus, apresentarTipo, corDoTipo, ehNavegavel } from "./ontologia_ui.js";
 import { Sugestor } from "./sugestor.js";
 
 const LIMITE_DE_RECENTES = 12;
@@ -63,13 +63,13 @@ export class QuickFinder {
     const itens = this.recentes
       .map((id) => this.state.nodes.get(id) || this.indice.info.get(id))
       .filter(Boolean)
-      .map((no) => ({ id: no.id, tipo: no.tipo, rotulo: no.rotulo, sessao_id: no.sessao_id, status: no.propriedades?.status ?? no.status, recente: true }));
+      .map((no) => ({ id: no.id, tipo: no.tipo, rotulo: no.rotulo, sessao_id: no.sessao_id, goal_id: no.goal_id, status: no.propriedades?.status ?? no.status, recente: true }));
     return { itens, rodape: itens.length ? "" : "Digite para buscar no grafo inteiro." };
   }
 
   montarItem(item, termo) {
     const tipo = apresentarTipo(item.tipo);
-    const caminho = this.indice.ancestrais(ehConteiner(item.tipo) ? item.id : item.sessao_id || item.id)
+    const caminho = this.indice.ancestrais(ehNavegavel(item.tipo) ? item.id : item.goal_id || item.sessao_id || item.id)
       .filter((anc) => anc.id !== item.id)
       .map((anc) => anc.rotulo)
       .join(" / ");

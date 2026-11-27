@@ -1,22 +1,23 @@
 /**
- * Explorador: a árvore Projeto → Setor → Sessão → trabalho.
+ * Explorador: a árvore Projeto → Goal ou Sessão → trabalho.
  *
  * A lista anterior era plana — todos os projetos, depois todos os setores, depois
  * todas as sessões, sem dizer quem pertencia a quem — e clicar num setor não fazia
- * nada. Aqui a árvore segue as arestas `contem`, cada contêiner mostra quanto
- * trabalho segue aberto na subárvore, e abrir um contêiner abre o canvas nele.
+ * nada. Aqui a árvore segue as arestas `contem`: o Projeto tem os Goals e as
+ * sessões com memória, o Goal tem o livro-razão dele, a sessão tem o que produziu.
+ * Cada contêiner mostra quanto trabalho segue aberto na subárvore, e abrir um
+ * contêiner abre o canvas nele.
  *
- * Os projetos de trabalho e as sessões que o hook abre ficam em raízes
- * separadas. O hook cria um ambiente por pasta de trabalho, com uma sessão a cada vez
- * que o agente roda, e no meio dos projetos ele enchia a lista de sessões e de
- * Runs de telemetria. Numa raiz própria, recolhida por padrão, ele continua a um
- * clique, com as perguntas e notas avulsas que o agente deixou nas sessões.
+ * O que a escrita já não cria — o Setor e o que pende dele, as sessões que o hook
+ * abria — fica numa raiz "Legado", recolhida por padrão e a um clique, onde o
+ * colapso por Setor e por Sessão segue valendo. O Projeto que o hook criou é o
+ * Projeto do repositório e fica entre os outros.
  */
 import { escapeHtml, gravarPreferencia, lerPreferencia } from "./dom.js";
 import { icone } from "./icones.js";
-import { AMBITO_DO_HOOK, AMBITO_DOS_PROJETOS, ESCOPO_DO_HOOK, ehEscopoDoHook } from "./indice_navegacao.js";
+import { ESCOPO_DO_LEGADO, ehEscopoDoLegado, TIPOS_COM_CONTEUDO } from "./indice_navegacao.js";
 import { abrirMenuDeContexto } from "./menu_contexto.js";
-import { apresentarStatus, apresentarTipo, corDoTipo, ehConteiner, ORDEM_DE_TRABALHO, tomDoStatus } from "./ontologia_ui.js";
+import { apresentarStatus, apresentarTipo, corDoTipo, ehNavegavel, ORDEM_DE_TRABALHO, tomDoStatus } from "./ontologia_ui.js";
 
 const toqueRecente = (no) => no.resumo?.seq_ultimo_toque ?? no.seq_atualizacao ?? no.seq_criacao ?? 0;
 const abertasDe = (no) => (no.resumo?.tarefas_abertas ?? 0) + (no.resumo?.questoes_abertas ?? 0);
@@ -36,7 +37,7 @@ const ORDENACOES = {
 };
 
 const ID_DOS_ORFAOS = "__orfaos__";
-const ID_DO_HOOK = ESCOPO_DO_HOOK.id;
+const ID_DO_LEGADO = ESCOPO_DO_LEGADO.id;
 
 export class ExploradorView {
   constructor(raiz, { state, indice, acoes }) {
@@ -88,16 +89,16 @@ export class ExploradorView {
       this.alternar(id);
       return;
     }
-    if (id === ID_DO_HOOK) {
+    if (id === ID_DO_LEGADO) {
       this.expandir(id);
-      this.acoes.abrirEscopo(ESCOPO_DO_HOOK, { novaAba });
+      this.acoes.abrirEscopo(ESCOPO_DO_LEGADO, { novaAba });
       return;
     }
     if (titulo.dataset.raiz) {
       this.acoes.abrirEscopo(null, { novaAba });
       return;
     }
-    if (ehConteiner(titulo.dataset.tipo)) {
+    if (ehNavegavel(titulo.dataset.tipo)) {
       this.expandir(id);
       this.acoes.abrirEscopo(this.indice.escopoDe(id), { novaAba });
       return;
@@ -122,9 +123,9 @@ export class ExploradorView {
     const titulo = evento.target.closest(".arvore-titulo");
     if (!titulo || !titulo.dataset.id || titulo.dataset.id === ID_DOS_ORFAOS) return;
     evento.preventDefault();
-    if (titulo.dataset.id === ID_DO_HOOK) {
+    if (titulo.dataset.id === ID_DO_LEGADO) {
       abrirMenuDeContexto(evento, [
-        { rotulo: "Abrir em nova aba", icone: "plus", acao: () => this.acoes.abrirEscopo(ESCOPO_DO_HOOK, { novaAba: true }) },
+        { rotulo: "Abrir em nova aba", icone: "plus", acao: () => this.acoes.abrirEscopo(ESCOPO_DO_LEGADO, { novaAba: true }) },
       ]);
       return;
     }
@@ -194,8 +195,8 @@ export class ExploradorView {
   alternarTudo() {
     if (this.expandidos.size > 0) this.expandidos.clear();
     else {
-      this.indice.conteineres.forEach((no) => { if (no.tipo !== "Sessao") this.expandidos.add(no.id); });
-      this.expandidos.add(ID_DO_HOOK);
+      this.indice.conteineres.forEach((no) => { if (!TIPOS_COM_CONTEUDO.includes(no.tipo)) this.expandidos.add(no.id); });
+      this.expandidos.add(ID_DO_LEGADO);
     }
     this.persistirExpansao();
     this.render();
@@ -209,12 +210,12 @@ export class ExploradorView {
   async revelar(id) {
     const ancestrais = this.indice.ancestrais(id);
     for (const ancestral of ancestrais) this.expandidos.add(ancestral.id);
-    if (ancestrais.length && this.indice.ambitoDe(ancestrais[0].id) === AMBITO_DO_HOOK) this.expandidos.add(ID_DO_HOOK);
+    if (this.indice.ehLegado(id) || ancestrais.some((ancestral) => this.indice.ehLegado(ancestral.id))) this.expandidos.add(ID_DO_LEGADO);
     this.persistirExpansao();
     this.idFocado = id;
-    // O nó de trabalho só entra na árvore depois que a sessão dele é lida.
-    const sessao = this.indice.info.get(id)?.sessao_id;
-    if (sessao && !this.indice.sessaoCarregada(sessao)) await this.indice.carregarSessao(sessao);
+    // O nó de trabalho só entra na árvore depois que o Goal ou a sessão dele é lido.
+    const conteiner = this.indice.info.get(id)?.conteiner_id;
+    if (conteiner && !this.indice.sessaoCarregada(conteiner)) await this.indice.carregarSessao(conteiner);
     this.render();
     this.arvore.querySelector(`.arvore-titulo[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "center" });
   }
@@ -251,50 +252,46 @@ export class ExploradorView {
       this.arvore.innerHTML = `<div class="arvore-aviso">${this.indice.erro ? escapeHtml(this.indice.erro) : "Carregando a árvore…"}</div>`;
       return;
     }
-    const projetos = this.raizesOrdenadas(AMBITO_DOS_PROJETOS);
-    const ambientes = this.raizesOrdenadas(AMBITO_DO_HOOK);
+    const projetos = this.ordenar(this.indice.raizes.map((id) => this.indice.conteineres.get(id)));
+    const legado = this.ordenar(this.indice.raizesDoLegado.map((id) => this.indice.conteineres.get(id)));
     if (this.primeiraCarga) {
       projetos.forEach((no) => this.expandidos.add(no.id));
       this.primeiraCarga = false;
     }
     const partes = [this.montarRaiz(), ...projetos.map((no) => this.montarConteiner(no))];
     if (projetos.length === 0) partes.push(this.montarVazio());
-    if (ambientes.length) partes.push(this.montarSessoesDoHook(ambientes));
+    if (legado.length) partes.push(this.montarLegado(legado));
     if (this.indice.orfaos.length) partes.push(this.montarOrfaos());
     this.arvore.innerHTML = partes.join("");
   }
 
-  raizesOrdenadas(ambito) {
-    return this.ordenar(this.indice.raizesDo(ambito).map((id) => this.indice.conteineres.get(id)));
-  }
-
   montarRaiz() {
     const ativo = this.acoes.escopoAtivo() === null;
-    const total = this.indice.totalPorAmbito[AMBITO_DOS_PROJETOS] ?? this.indice.totalNoGrafo;
+    const total = this.indice.totais.livro;
     return `
-      <div class="arvore-titulo mod-raiz ${ativo ? "is-ativo" : ""}" data-id="__raiz__" data-raiz="${AMBITO_DOS_PROJETOS}" title="Abrir todos os projetos, sem as sessões do hook">
+      <div class="arvore-titulo mod-raiz ${ativo ? "is-ativo" : ""}" data-id="__raiz__" data-raiz="projetos" title="Abrir todos os projetos, sem o legado">
         <span class="arvore-icone">${icone("grafo", { tamanho: 15 })}</span>
         <span class="arvore-rotulo">Todos os projetos</span>
         ${total != null ? `<span class="arvore-sinais"><span class="contador">${total}</span></span>` : ""}
       </div>`;
   }
 
-  /** A raiz das sessões do hook: um ambiente por pasta de trabalho, fora dos projetos, recolhida até alguém abrir. */
-  montarSessoesDoHook(ambientes) {
-    const expandido = this.expandidos.has(ID_DO_HOOK);
-    const ativo = ehEscopoDoHook(this.acoes.escopoAtivo());
-    const total = this.indice.totalPorAmbito[AMBITO_DO_HOOK];
-    const classes = ["arvore-titulo", "mod-raiz", "mod-conteiner", ativo ? "is-ativo" : "", this.idFocado === ID_DO_HOOK ? "is-focado" : ""];
-    const dica = "Sessões que o hook abre a cada vez que o agente roda, um ambiente por pasta de trabalho (o repositório, quando há um). Ficam fora dos projetos, e as perguntas e notas avulsas do agente continuam nelas.";
+  /** A raiz "Legado": o Setor e o que pende dele, fora dos projetos, recolhida até alguém abrir. */
+  montarLegado(raizes) {
+    const expandido = this.expandidos.has(ID_DO_LEGADO);
+    const ativo = ehEscopoDoLegado(this.acoes.escopoAtivo());
+    const total = this.indice.totais.legado;
+    const classes = ["arvore-titulo", "mod-raiz", "mod-conteiner", ativo ? "is-ativo" : "", this.idFocado === ID_DO_LEGADO ? "is-focado" : ""];
+    const dica = "O que a escrita já não cria: os Setores e o que pende deles, como as sessões que o hook abria. O banco os guarda e a tela os lê; o colapso por Setor e por Sessão segue valendo aqui dentro.";
     return `
       <div class="arvore-no mod-grupo">
-        <div class="${classes.join(" ")}" role="treeitem" aria-expanded="${expandido}" data-id="${ID_DO_HOOK}" data-raiz="${AMBITO_DO_HOOK}" title="${escapeHtml(dica)}">
+        <div class="${classes.join(" ")}" role="treeitem" aria-expanded="${expandido}" data-id="${ID_DO_LEGADO}" data-raiz="legado" title="${escapeHtml(dica)}">
           <span class="arvore-seta ${expandido ? "" : "is-recolhida"}" data-seta>${icone("chevron-down", { tamanho: 14 })}</span>
-          <span class="arvore-icone">${icone("bot", { tamanho: 15 })}</span>
-          <span class="arvore-rotulo">${escapeHtml(ESCOPO_DO_HOOK.rotulo)}</span>
-          ${total != null ? `<span class="arvore-sinais"><span class="contador">${total}</span></span>` : ""}
+          <span class="arvore-icone">${icone("history", { tamanho: 15 })}</span>
+          <span class="arvore-rotulo">${escapeHtml(ESCOPO_DO_LEGADO.rotulo)}</span>
+          ${total ? `<span class="arvore-sinais"><span class="contador">${total}</span></span>` : ""}
         </div>
-        ${expandido ? `<div class="arvore-filhos">${ambientes.map((no) => this.montarConteiner(no)).join("")}</div>` : ""}
+        ${expandido ? `<div class="arvore-filhos">${raizes.map((no) => this.montarConteiner(no)).join("")}</div>` : ""}
       </div>`;
   }
 
@@ -315,7 +312,7 @@ export class ExploradorView {
   montarFilhos(no) {
     const conteineres = this.ordenar(this.indice.filhos(no.id).map((id) => this.indice.conteineres.get(id)));
     const partes = conteineres.map((filho) => this.montarConteiner(filho));
-    if (no.tipo === "Sessao") partes.push(this.montarTrabalhoDaSessao(no.id));
+    if (TIPOS_COM_CONTEUDO.includes(no.tipo)) partes.push(this.montarTrabalhoDaSessao(no.id));
     const conteudo = partes.join("");
     return conteudo || '<div class="arvore-aviso mod-recuado">Vazio</div>';
   }
