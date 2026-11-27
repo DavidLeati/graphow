@@ -10,12 +10,12 @@ Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Exis
 
 ## Inventário
 
-13 módulos · 1734 linhas · 38 classes
+13 módulos · 1732 linhas · 38 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`documentacao/__init__.py`](#documentacaoinit) | 58 | Geração do catálogo de documentação a partir do próprio código-fonte. |
-| [`documentacao/ambiente.py`](#documentacaoambiente) | 94 | Configuração do Claude Code para o graphow: hooks, permissões e servidor da sessão. |
+| [`documentacao/ambiente.py`](#documentacaoambiente) | 92 | Configuração do Claude Code para o graphow: hooks, permissões e servidor da sessão. |
 | [`documentacao/extrator.py`](#documentacaoextrator) | 155 | Extração do catálogo de código a partir da árvore sintática dos módulos. |
 | [`documentacao/instalacao_ambiente.py`](#documentacaoinstalacaoambiente) | 127 | Instalação das skills do graphow no diretório do Claude Code, e a limpeza do que ficou obsoleto. |
 | [`documentacao/leitura_fonte.py`](#documentacaoleiturafonte) | 89 | Acesso ao código-fonte do repositório, atrás de interface injetável. |
@@ -51,7 +51,7 @@ Configuração do Claude Code para o graphow: hooks, permissões e servidor da s
 | `TEMPO_LIMITE_DO_HOOK_S` | `int` | `10` |
 | `FASES_DOS_HOOKS` | `tuple[tuple[str, str], ...]` | `(('SessionStart', 'inicio'), ('SessionEnd', 'fim'))` |
 | `EVENTOS_DE_HOOK_OBSOLETOS` | `tuple[str, ...]` | `('SubagentStop',)` |
-| `FERRAMENTAS_DE_LEITURA_DA_SESSAO` | `tuple[str, ...]` | `('ler_vista', 'expandir_no', 'buscar', 'proximas_tarefas', 'minhas_ques…` |
+| `FERRAMENTAS_DE_LEITURA_DA_SESSAO` | `tuple[str, ...]` | `('ler_vista', 'expandir_no', 'buscar', 'questoes')` |
 | `PERMISSOES_OBSOLETAS` | `tuple[str, ...]` | `('mcp__graphow-condutor', 'mcp__graphow-executor', 'mcp__graphow-reviso…` |
 
 ### `ConfiguracaoDoAmbiente`

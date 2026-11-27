@@ -9,8 +9,6 @@ from graphow.mcp.construcao_operacoes import (
     montar_operacao_criar_aresta,
     montar_operacao_criar_no,
     montar_operacao_definir_propriedade,
-    montar_operacao_remover_aresta,
-    montar_operacao_remover_no,
 )
 
 
@@ -57,12 +55,8 @@ def test_propriedades_originais_nao_sao_compartilhadas_edge_case() -> None:
     assert operacao.value["propriedades"] == {"status": "pendente"}
 
 
-def test_monta_operacoes_de_remocao_e_propriedade() -> None:
-    """Remoções e definição de propriedade produzem os caminhos RFC 6902 esperados."""
-    assert montar_operacao_remover_no("n1").path == "/nos/n1"
-    assert montar_operacao_remover_no("n1").op == OperacaoPatch.REMOVE
-    assert montar_operacao_remover_aresta("e1").path == "/arestas/e1"
-
+def test_monta_operacao_de_propriedade() -> None:
+    """A definição de propriedade produz o caminho RFC 6902 esperado."""
     propriedade = montar_operacao_definir_propriedade("n1", "status", "concluido")
     assert propriedade.path == "/nos/n1/propriedades/status"
     assert propriedade.op == OperacaoPatch.REPLACE

@@ -56,16 +56,6 @@ def montar_operacao_criar_aresta(especificacao: EspecificacaoAresta) -> ItemPatc
     return ItemPatch(op=OperacaoPatch.ADD, path=f"/arestas/{especificacao.id}", value=payload)
 
 
-def montar_operacao_remover_no(id_no: str) -> ItemPatch:
-    """Monta a operação RFC 6902 de remoção de um nó."""
-    return ItemPatch(op=OperacaoPatch.REMOVE, path=f"/nos/{id_no}")
-
-
-def montar_operacao_remover_aresta(id_aresta: str) -> ItemPatch:
-    """Monta a operação RFC 6902 de remoção de uma aresta."""
-    return ItemPatch(op=OperacaoPatch.REMOVE, path=f"/arestas/{id_aresta}")
-
-
 def montar_operacao_definir_propriedade(id_no: str, chave: str, valor: object) -> ItemPatch:
     """Monta a operação RFC 6902 que define uma propriedade de um nó existente."""
     return ItemPatch(op=OperacaoPatch.REPLACE, path=f"/nos/{id_no}/propriedades/{chave}", value=valor)

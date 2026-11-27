@@ -35,9 +35,7 @@ FERRAMENTAS_DE_LEITURA_DA_SESSAO: tuple[str, ...] = (
     "ler_vista",
     "expandir_no",
     "buscar",
-    "proximas_tarefas",
-    "minhas_questoes",
-    "aguardar_resposta",
+    "questoes",
 )
 # As permissões dos servidores MCP por papel dos subagentes que saíram: a mescla as remove.
 PERMISSOES_OBSOLETAS: tuple[str, ...] = (

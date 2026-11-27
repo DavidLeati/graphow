@@ -123,10 +123,3 @@ def test_as_oito_definicoes_somam_menos_de_6000_bytes_nominal() -> None:
     tamanho = len(json.dumps(DEFINICOES_DO_GERENTE_E_DO_HUMANO).encode("utf-8"))
 
     assert tamanho < LIMITE_DAS_OITO_BYTES, tamanho
-
-
-def test_a_ferramenta_antiga_segue_sem_conferir_o_schema_edge_case() -> None:
-    """As ferramentas que a T4g2 apaga não mudam: o campo a mais não é recusado pelo schema (a falha, se houver, é a do manipulador)."""
-    antiga = _servidor().executar_ferramenta("concluir_tarefa", {"id_task": "nao-existe", "campo_a_mais": 1})
-
-    assert "campo nao previsto" not in str(antiga.get("erro", ""))

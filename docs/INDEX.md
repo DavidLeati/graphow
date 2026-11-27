@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 307 módulos · 44959 linhas · 497 classes**
+**16 alas · 301 módulos · 43459 linhas · 488 classes**
 
 ---
 
@@ -64,15 +64,15 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 15 | 1634 | 39 |
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 31 | 5535 | 32 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 13 | 1792 | 38 |
-| 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 16 | 2244 | 24 |
+| 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 15 | 1936 | 20 |
 | 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 22 | 2996 | 32 |
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
 | 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 15 | 1519 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 516 | 12 |
-| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 30 | 3572 | 29 |
+| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2382 | 24 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3450 | 54 |
-| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1734 | 38 |
+| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1732 | 38 |
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |

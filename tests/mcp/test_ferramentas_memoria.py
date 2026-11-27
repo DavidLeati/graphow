@@ -1,4 +1,4 @@
-"""Testes das ferramentas MCP de memória: encerrar, registrar o aprendizado (a Sessao nasce na primeira escrita) e condensar a sessão.
+"""Testes das ferramentas MCP de memória: registrar o aprendizado (a Sessao nasce na primeira escrita) e condensar a sessão.
 
 A promoção pela ferramenta está em `test_promocao_ao_projeto.py`."""
 
@@ -71,53 +71,9 @@ def _servidor(papel: str) -> tuple[GraphowMCPServer, WriteKernel]:
     return GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("autor", papel)), kernel
 
 
-def test_humano_encerra_a_sessao_e_recebe_o_fechamento_nominal() -> None:
-    """Encerrar grava o status, o resumo, e devolve o esqueleto do que ficou em vigor."""
+def test_registra_aprendizado_com_origens_nominal() -> None:
+    """O nó nasce pendurado na sessão e derivado de cada origem."""
     servidor, kernel = _servidor("humano")
-
-    resposta = servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess", "resumo": "fatia pronta"})
-
-    assert resposta["sucesso"] is True
-    sessao = kernel.obter_view().obter_no("sess")
-    assert sessao.obter_propriedade("status") == StatusSessao.CONCLUIDA.value
-    assert sessao.obter_propriedade("resumo") == "fatia pronta"
-    assert resposta["fechamento"]["decisoes_vigentes"] == ["dec-1"]
-    assert resposta["fechamento"]["ultimo_artefato"] == "art-1"
-
-
-def test_encerrar_sem_resumo_nao_grava_resumo_vazio_edge_case() -> None:
-    """Caso de borda: um resumo em branco não vira propriedade em branco."""
-    servidor, kernel = _servidor("humano")
-
-    servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess"})
-
-    assert kernel.obter_view().obter_no("sess").obter_propriedade("resumo") is None
-
-
-def test_agente_nao_encerra_sessao_edge_case() -> None:
-    """Caso de borda: encerrar é gesto do humano ou do harness, não do agente."""
-    servidor, kernel = _servidor("planejador")
-
-    resposta = servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess"})
-
-    assert resposta["sucesso"] is False
-    assert "gesto 'encerrar_sessao'" in resposta["erro"]
-    assert kernel.obter_view().obter_no("sess").obter_propriedade("status") is None
-
-
-def test_encerrar_sessao_inexistente_e_recusa_explicada_edge_case() -> None:
-    """Caso de borda: um id que não é Sessão devolve erro nomeado, não patch recusado."""
-    servidor, _ = _servidor("humano")
-
-    resposta = servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "dec-1"})
-
-    assert resposta["sucesso"] is False
-    assert "nao existe" in resposta["erro"]
-
-
-def test_agente_registra_aprendizado_com_origens_nominal() -> None:
-    """Registrar é de todo papel: o nó nasce pendurado na sessão e derivado de cada origem."""
-    servidor, kernel = _servidor("executor")
 
     resposta = servidor.executar_ferramenta(
         "registrar_aprendizado",
@@ -139,7 +95,7 @@ def test_agente_registra_aprendizado_com_origens_nominal() -> None:
 
 def test_registrar_sem_origem_e_recusa_explicada_edge_case() -> None:
     """Caso de borda: a ferramenta explica o que falta antes de o portão recusar."""
-    servidor, _ = _servidor("executor")
+    servidor, _ = _servidor("humano")
 
     resposta = servidor.executar_ferramenta(
         "registrar_aprendizado", {"afirmacao": "Sem origem", **SESSAO_ANTIGA, "origens": []}
@@ -149,24 +105,9 @@ def test_registrar_sem_origem_e_recusa_explicada_edge_case() -> None:
     assert "origens" in resposta["erro"]
 
 
-def test_agente_nao_promove_aprendizado_edge_case() -> None:
-    """Caso de borda: dar alcance é decisão humana, por qualquer superfície."""
-    servidor, _ = _servidor("executor")
-    registro = servidor.executar_ferramenta(
-        "registrar_aprendizado", {"afirmacao": "Licao", **SESSAO_ANTIGA, "origens": ["dec-1"]}
-    )
-
-    resposta = servidor.executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": registro["id_aprendizado"], "id_sessao": "outra", "alvo": "projeto"}
-    )
-
-    assert resposta["sucesso"] is False
-    assert "gesto 'promover_aprendizado'" in resposta["erro"]
-
-
-def test_agente_consolida_registrando_com_substitui_nominal() -> None:
+def test_consolida_registrando_com_substitui_nominal() -> None:
     """Consolidar é registrar com `substitui`: cada absorvido ganha a aresta no mesmo lote."""
-    servidor, kernel = _servidor("revisor")
+    servidor, kernel = _servidor("humano")
     primeiro = servidor.executar_ferramenta(
         "registrar_aprendizado", {"afirmacao": "Regra 1", **SESSAO_ANTIGA, "origens": ["dec-1"]}
     )
@@ -318,6 +259,13 @@ def test_aprendizado_com_evidencia_de_ponteiro_incompleto_e_recusado_nomeando_o_
     assert total_de_nos(kernel) == 0
 
 
+def _encerrar(kernel: WriteKernel) -> None:
+    """O hook de fim grava o `concluida` da sessao: aqui, o humano o grava no kernel."""
+    operacao = ItemPatch(op=OperacaoPatch.ADD, path="/nos/sess/propriedades/status", value=StatusSessao.CONCLUIDA.value)
+    dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=[operacao], justificativa="fim da sessao")
+    assert kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso
+
+
 def _condensar(servidor: GraphowMCPServer, **mudancas: object) -> dict[str, Any]:
     """Chama `condensar_sessao` na sessao `sess` do cenario, com o corpo e a origem de sempre."""
     pedido = {"id_sessao": "sess", "corpo": "Decidimos o recorte.\nO artefato sustenta.", "origens": ["dec-1", "art-1"], **mudancas}
@@ -332,7 +280,7 @@ def _vista_de(servidor: GraphowMCPServer, id_alvo: str) -> str:
 def test_condensar_sessao_encerrada_tira_a_pendencia_e_a_vista_abre_com_o_corpo_nominal() -> None:
     """T4o3.1: a sessão encerrada com trabalho era pendência da T4f6; condensada, sai dela e a vista abre com o corpo."""
     servidor, kernel = _servidor("humano")
-    servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess"})
+    _encerrar(kernel)
     assert [no.id for no in sessoes_por_condensar("proj", kernel.obter_view())] == ["sess"]
 
     resposta = _condensar(servidor)
@@ -358,7 +306,7 @@ def test_condensar_guarda_as_origens_e_quem_condensou_nominal() -> None:
 def test_condensar_de_novo_mostra_so_a_nova_e_deixa_a_anterior_no_log_edge_case() -> None:
     """T4o3 item 2: a condensação nova é a que a vista mostra, e a anterior segue nos eventos."""
     servidor, kernel = _servidor("humano")
-    servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess"})
+    _encerrar(kernel)
     _condensar(servidor, corpo="Primeira leitura")
 
     segunda = _condensar(servidor, corpo="Segunda leitura", origens=["dec-1"])

@@ -217,7 +217,7 @@ reprovações em cadeia, por uma `Decision`, é a outra porta.
 
 ## 🔌 Superfície de Ferramentas MCP (Model Context Protocol)
 
-O `GraphowMCPServer` expõe 29 ferramentas. Desde a fase 1 ele serve à sessão do humano (o gerente e o que o humano conduz): os agentes do `graphow orquestrar` rodam sem MCP do graphow, e o servidor só abre com `graphow mcp --papel humano`. O **papel não é um argumento**: ele é fixado na abertura da sessão e qualquer chamada que traga `papel` é recusada. A redução das ferramentas ao que a sessão do humano precisa é da fase 4.
+O `GraphowMCPServer` expõe 12 ferramentas. Desde a fase 1 ele serve à sessão do humano (o gerente e o que o humano conduz): os agentes do `graphow orquestrar` rodam sem MCP do graphow, e o servidor só abre com `graphow mcp --papel humano`. O **papel não é um argumento**: ele é fixado na abertura da sessão e qualquer chamada que traga `papel` é recusada. A redução das ferramentas ao que a sessão do humano precisa é da fase 4.
 
 A falha de uma ferramenta volta no resultado com `isError: true`, inclusive argumento de tipo errado e banco travado por outro escritor: antes, um `TypeError` ou um `sqlite3.OperationalError` derrubavam o processo MCP. Linha que não é JSON recebe `-32700`, e lote ou requisição sem `method` recebem `-32600`.
 

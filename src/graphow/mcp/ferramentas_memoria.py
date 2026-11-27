@@ -1,25 +1,22 @@
-"""Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados.
+"""Ferramentas MCP da memória em camadas: registrar evidências e aprendizados, condensar a sessão e promover.
 
 A Sessao nasce na primeira escrita (mcp/sessao_da_escrita.py): quem registra
 uma Evidence ou um Aprendizado a traz no mesmo lote, sob o Projeto do
-repositório, e a sessão que só lê não deixa nó. Encerrar a sessão é o gesto
-que separa a memória de curto prazo da de longo prazo: é dele que o fechamento determinístico passa a abrir a vista e que o
-motor reativo pede a condensação. Registrar um aprendizado é destilar o que
-sobrevive ao projeto, com a origem obrigatória. Promover é dar-lhe alcance, e
-isso fica com o humano, ou com o árbitro quando a política do projeto lhe
-entrega o gesto (a promoção global é sempre do humano). Os alcances são o
-Projeto e o global: sem alvo declarado, o alcance é o Projeto da sessão de
-origem, e um Setor como alvo é recusado com o id do Projeto a usar. Consolidar
-é registrar com `substitui`: um aprendizado que absorve vários, com a aresta
-para cada absorvido no mesmo lote; o absorvido só sai da vista quando o humano
-promove o consolidado.
+repositório, e a sessão que só lê não deixa nó. Quem encerra a sessão é o hook
+de fim, e a prosa do que ela fez entra por `condensar_sessao`. Registrar um
+aprendizado é destilar o que sobrevive à sessão, com a origem obrigatória.
+Promover é dar-lhe alcance sobre o Projeto, pela regra do modo dele
+(mcp/promocao_da_memoria.py); a promoção global é sempre da tela de Memoria.
+Consolidar é registrar com `substitui`: um aprendizado que absorve vários, com
+a aresta para cada absorvido no mesmo lote; o absorvido só sai da vista quando
+o consolidado é promovido.
 """
 
 from collections.abc import Callable, Mapping
 from typing import Any
 
 from graphow.context.memoria import CAMPO_COMO_APLICAR
-from graphow.core.types import StatusSessao, TipoAresta, TipoNo
+from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
 from graphow.mcp.condensacao_da_sessao import operacoes_da_condensacao
 from graphow.mcp.evidencia_da_sessao import (
@@ -35,7 +32,6 @@ from graphow.mcp.construcao_operacoes import (
     gerar_identificador,
     montar_operacao_criar_aresta,
     montar_operacao_criar_no,
-    montar_operacao_definir_propriedade,
 )
 from graphow.mcp.promocao_da_memoria import promocao_pedida
 from graphow.mcp.sessao_da_escrita import operacoes_da_sessao
@@ -43,11 +39,9 @@ from graphow.mcp.submissao import (
     ContextoFerramentaMCP,
     PedidoSubmissaoMCP,
     SubmissorPatchMCP,
-    extrair_ramo,
 )
 from graphow.projection.graph_view import GrafoView
 
-CAMPO_RESUMO: str = "resumo"
 CAMPO_ORIGENS: str = "origens"
 CAMPO_EVIDENCIAS: str = "evidencias"
 CAMPO_SUBSTITUI: str = "substitui"
@@ -63,48 +57,11 @@ class FerramentasMemoria:
     def obter_manipuladores(self) -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]:
         """Mapeia os nomes das ferramentas de memória aos seus executores."""
         return {
-            "encerrar_sessao": self.encerrar_sessao,
             "registrar_evidencia": self.registrar_evidencia,
             "registrar_aprendizado": self.registrar_aprendizado,
             "condensar_sessao": self.condensar_sessao,
             "promover_aprendizado": self.promover_aprendizado,
         }
-
-    def encerrar_sessao(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
-        """Fecha a Sessao e devolve o fechamento que a vista dela passa a abrir.
-
-        É o gesto `encerrar_sessao` da política: do humano, ou do árbitro quando o projeto o entrega.
-        """
-        id_sessao = str(argumentos["id_sessao"])
-        ramo = extrair_ramo(dict(argumentos))
-        sessao = self._contexto.kernel.obter_view(ramo).obter_no(id_sessao)
-        if sessao is None or sessao.tipo != TipoNo.SESSAO:
-            return {"sucesso": False, "erro": f"Sessao '{id_sessao}' nao existe neste ramo"}
-        pedido = PedidoSubmissaoMCP(
-            operacoes=self._operacoes_de_encerramento(id_sessao, argumentos),
-            justificativa=f"Encerramento da sessao {id_sessao}",
-            ramo_id=ramo,
-            identificadores_criados={"id_sessao": id_sessao},
-        )
-        resposta = self._submissor.submeter_e_relatar(pedido)
-        if resposta["sucesso"]:
-            resposta["fechamento"] = self._descrever_fechamento(id_sessao, ramo)
-        return resposta
-
-    def _operacoes_de_encerramento(self, id_sessao: str, argumentos: Mapping[str, Any]) -> tuple[ItemPatch, ...]:
-        """Status concluida e, quando declarado, o resumo de quem encerra."""
-        operacoes = [montar_operacao_definir_propriedade(id_sessao, "status", StatusSessao.CONCLUIDA.value)]
-        resumo = str(argumentos.get(CAMPO_RESUMO, "") or "").strip()
-        if resumo:
-            operacoes.append(montar_operacao_definir_propriedade(id_sessao, CAMPO_RESUMO, resumo))
-        return tuple(operacoes)
-
-    def _descrever_fechamento(self, id_sessao: str, ramo: str) -> dict[str, object]:
-        """O esqueleto determinístico da sessão recém-fechada, para quem encerrou conferir."""
-        resumo = self._contexto.kernel.obter_view(ramo).obter_resumo(id_sessao)
-        if resumo is None:
-            return {}
-        return resumo.fechamento.em_dicionario()
 
     def condensar_sessao(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
         """Grava na Sessao o corpo e as origens da condensação; a vista dela passa a abrir por ele."""

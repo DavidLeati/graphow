@@ -1,8 +1,7 @@
-"""O ponto de entrada `python -m graphow.mcp.stdio_server` como os subagentes o usam.
+"""O ponto de entrada `python -m graphow.mcp.stdio_server` como a sessão do humano o usa.
 
-Montado só sobre o repositório de eventos, o kernel deste ponto de entrada caía
-nos locks em memória: cada processo tinha a sua posse, e o segundo executor
-assumia a tarefa que o primeiro já tinha tomado.
+O kernel é o do SQLite, com o estado no arquivo: dois processos abertos sobre o
+mesmo banco enxergam o que o outro gravou.
 """
 
 import io
@@ -66,18 +65,22 @@ def _resultado(resposta: dict) -> dict:
     return json.loads(resposta["result"]["content"][0]["text"])
 
 
-def test_dois_processos_do_ponto_de_entrada_nao_dividem_a_posse_nominal(
+def test_dois_processos_do_ponto_de_entrada_dividem_o_mesmo_banco_nominal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A posse tomada por um processo é vista pelo seguinte, porque mora no arquivo."""
+    """O que um processo grava pelas ferramentas, o seguinte lê: o estado mora no arquivo."""
     banco = tmp_path / "graphow.db"
     _preparar_banco(banco)
     base = ["--papel", "humano", "--db", str(banco)]
+    evidencia = {
+        "id_sessao": "sess", "repositorio": str(tmp_path), "afirmacao": "somar devolve a soma", "arquivo": "soma.py",
+        "linhas": "1", "trecho": "return a + b", "commit": "c0ffee0000000000000000000000000000000000",
+    }
 
-    primeiro = _rodar_servidor(monkeypatch, [*base, "--autor", "agente-a"], [("assumir_tarefa", {"id_task": "t1"})])
-    segundo = _rodar_servidor(monkeypatch, [*base, "--autor", "agente-b"], [("assumir_tarefa", {"id_task": "t1"})])
+    primeiro = _rodar_servidor(monkeypatch, [*base, "--autor", "agente-a"], [("registrar_evidencia", evidencia)])
+    segundo = _rodar_servidor(monkeypatch, [*base, "--autor", "agente-b"], [("buscar", {"termo": "somar devolve"})])
 
     assert _resultado(primeiro[1])["sucesso"] is True
-    recusa = _resultado(segundo[1])
-    assert recusa["sucesso"] is False
-    assert recusa["dono_atual"] == "agente-a"
+    achados = _resultado(segundo[1])
+    assert achados["total"] == 1
+    assert achados["resultados"][0]["tipo"] == "Evidence"

@@ -18,9 +18,8 @@ from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoP
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.kernel.politica_governanca import resolver_politica_do_no
 from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
-from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
-from graphow.mcp.server import GraphowMCPServer
 from graphow.projection.graph_view import GrafoView
+from tests.kernel.propostas_diretas import configurar_governanca
 
 ORCAMENTO: int = 3000
 CABECALHO: str = f"## {TITULO_DA_SECAO_DE_GOVERNANCA}"
@@ -80,10 +79,8 @@ def _kernel(*lotes: list[ItemPatch]) -> WriteKernel:
 
 
 def _configurar_global(kernel: WriteKernel, argumentos: dict[str, Any]) -> None:
-    """O humano grava a política global pela ferramenta."""
-    servidor = GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("david", "humano"))
-    resposta = servidor.executar_ferramenta("configurar_governanca", {"escopo": "global", **argumentos})
-    assert resposta["sucesso"] is True, resposta
+    """O humano grava a política global, como a tela de Governança faz."""
+    assert configurar_governanca(kernel, {"escopo": "global", **argumentos})
 
 
 def _vista(kernel: WriteKernel, id_alvo: str, orcamento: int = ORCAMENTO, papel: PapelAutor = PapelAutor.EXECUTOR) -> str:

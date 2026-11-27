@@ -2,6 +2,9 @@
 
 import json
 
+from graphow.core.types import PapelAutor
+from graphow.kernel.patch_models import DadosPropostaPatch, PropostaPatch
+from graphow.kernel.planejamento_governanca import planejar_configuracao
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 from graphow.mcp.server import GraphowMCPServer
@@ -12,15 +15,21 @@ from graphow.mcp.stdio_protocolo import (
 )
 from graphow.mcp.stdio_server import executar_loop_stdio
 from graphow.storage.in_memory_store import InMemoryEventStore
+from tests.mcp.apoio_as_doze import AS_DOZE
 
 
-def _montar_servidor(papel: str = "executor") -> GraphowMCPServer:
+def _montar_servidor(papel: str = "humano") -> GraphowMCPServer:
     """Cria um servidor MCP sobre um kernel em memória com o papel informado."""
+    return _montar_servidor_com_kernel(papel)[0]
+
+
+def _montar_servidor_com_kernel(papel: str = "humano") -> tuple[GraphowMCPServer, WriteKernel]:
+    """O servidor e o kernel que ele escreve, para o teste gravar a política como o humano."""
     kernel = WriteKernel(InMemoryEventStore())
-    return GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("agente", papel))
+    return GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("agente", papel)), kernel
 
 
-def _montar_despachante(papel: str = "executor") -> tuple[DespachanteJsonRpc, CanalJsonRpcEmMemoria]:
+def _montar_despachante(papel: str = "humano") -> tuple[DespachanteJsonRpc, CanalJsonRpcEmMemoria]:
     """Cria um despachante ligado a um canal de memória inspecionável."""
     canal = CanalJsonRpcEmMemoria()
     return DespachanteJsonRpc(_montar_servidor(papel), canal), canal
@@ -28,10 +37,10 @@ def _montar_despachante(papel: str = "executor") -> tuple[DespachanteJsonRpc, Ca
 
 def test_initialize_anuncia_papel_da_sessao_nominal() -> None:
     """O aperto de mão declara o papel fixado, para o cliente não supor outro."""
-    despachante, canal = _montar_despachante("planejador")
+    despachante, canal = _montar_despachante("humano")
     despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     resultado = canal.mensagens[0]["result"]
-    assert resultado["serverInfo"]["papelDaSessao"] == "planejador"
+    assert resultado["serverInfo"]["papelDaSessao"] == "humano"
     assert resultado["protocolVersion"] == "2024-11-05"
 
 
@@ -40,7 +49,7 @@ def test_tools_list_devolve_as_ferramentas_nominal() -> None:
     despachante, canal = _montar_despachante()
     despachante.despachar({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
     nomes = {ferramenta["name"] for ferramenta in canal.mensagens[0]["result"]["tools"]}
-    assert "ler_vista" in nomes
+    assert nomes == set(AS_DOZE)
 
 
 def test_tools_call_encapsula_resultado_como_texto_nominal() -> None:
@@ -51,12 +60,12 @@ def test_tools_call_encapsula_resultado_como_texto_nominal() -> None:
             "jsonrpc": "2.0",
             "id": 3,
             "method": "tools/call",
-            "params": {"name": "criar_projeto", "arguments": {"rotulo": "Projeto Teste"}},
+            "params": {"name": "buscar", "arguments": {"termo": "Projeto"}},
         }
     )
     conteudo = json.loads(canal.mensagens[0]["result"]["content"][0]["text"])
     assert conteudo["sucesso"] is True
-    assert conteudo["id_projeto"].startswith("proj-")
+    assert conteudo["total"] == 0
 
 
 def test_metodo_desconhecido_retorna_erro_de_protocolo_edge_case() -> None:
@@ -106,12 +115,12 @@ def test_requisicao_sem_metodo_recebe_requisicao_invalida_edge_case() -> None:
 
 
 def test_argumento_de_tipo_errado_nao_derruba_o_servidor_edge_case() -> None:
-    """Caso de borda: `operacoes` como texto dava TypeError e matava o processo MCP inteiro."""
+    """Caso de borda: argumento de tipo errado dava TypeError e matava o processo MCP inteiro."""
     chamada = {
         "jsonrpc": "2.0",
         "id": 5,
         "method": "tools/call",
-        "params": {"name": "propor_patch", "arguments": {"operacoes": "nao-lista", "justificativa": "j"}},
+        "params": {"name": "buscar", "arguments": {"termo": ["nao-texto"]}},
     }
     canal_de_entrada = CanalJsonRpcEmMemoria(
         linhas_de_entrada=(json.dumps(chamada), '{"jsonrpc":"2.0","id":6,"method":"ping"}')
@@ -133,18 +142,26 @@ def test_ferramenta_bem_sucedida_nao_marca_erro_nominal() -> None:
 
 def test_initialize_declara_o_protocolo_da_memoria_em_instructions_nominal() -> None:
     """Quem nunca leu a skill recebe o protocolo no aperto de mão, com o papel da conexão."""
-    despachante, canal = _montar_despachante("planejador")
+    despachante, canal = _montar_despachante("humano")
     despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     instrucoes = canal.mensagens[0]["result"]["instructions"]
     assert "`registrar_aprendizado`" in instrucoes
-    assert "`planejador`" in instrucoes
+    assert "`ler_vista`" in instrucoes
+
+
+def _gravar_politica_global(kernel: WriteKernel, preset: str) -> None:
+    """O humano grava o preset global, como a tela de Governança faz."""
+    plano = planejar_configuracao("global", {"escopo": "global", "preset": preset}, kernel.obter_estado("main"))
+    dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=plano, justificativa="governanca")
+    assert kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso
 
 
 def test_initialize_diz_a_governanca_global_vigente_nominal() -> None:
     """O aperto de mão lê a política global do grafo: com o árbitro, não diz que promover é do humano."""
-    despachante, canal = _montar_despachante("humano")
-    servidor = despachante._servidor
-    servidor.executar_ferramenta("configurar_governanca", {"escopo": "global", "preset": "arbitragem_maxima"})
+    servidor, kernel = _montar_servidor_com_kernel()
+    canal = CanalJsonRpcEmMemoria()
+    despachante = DespachanteJsonRpc(servidor, canal)
+    _gravar_politica_global(kernel, "arbitragem_maxima")
 
     despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
     instrucoes = canal.mensagens[0]["result"]["instructions"]
@@ -156,7 +173,7 @@ def test_initialize_diz_a_governanca_global_vigente_nominal() -> None:
 
 def test_initialize_sem_politica_configurada_mantem_o_texto_de_sempre_edge_case() -> None:
     """Caso de borda: sem o nó global vale a governança máxima e o texto de antes."""
-    despachante, canal = _montar_despachante("executor")
+    despachante, canal = _montar_despachante("humano")
     despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
 
     instrucoes = canal.mensagens[0]["result"]["instructions"]

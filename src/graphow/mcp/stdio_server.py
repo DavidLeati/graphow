@@ -76,9 +76,8 @@ def _construir_parser() -> argparse.ArgumentParser:
 def main(argumentos: Sequence[str] | None = None) -> int:
     """Ponto de entrada do módulo stdio MCP.
 
-    O kernel é o mesmo de `graphow mcp`, com locks e ramos no SQLite. Montado
-    só sobre o repositório de eventos, ele caía nos locks em memória: dois
-    processos, cada um com a sua posse, e `assumir_tarefa` não impedia nada.
+    O kernel é o mesmo de `graphow mcp`, montado sobre o SQLite: dois
+    processos abertos sobre o mesmo banco enxergam o que o outro gravou.
     """
     parsed = _construir_parser().parse_args(list(argumentos if argumentos is not None else sys.argv[1:]))
     localizacao = LocalizadorBancoEventos().resolver(parsed.db)

@@ -15,7 +15,7 @@ CAMINHO_README: Path = RAIZ_PROJETO / "README.md"
 CAMINHO_SKILL: Path = RAIZ_PROJETO / ".agents" / "skills" / "graphow-mcp" / "SKILL.md"
 CAMINHO_COOKBOOK: Path = RAIZ_PROJETO / ".agents" / "skills" / "graphow-mcp" / "references" / "patch_cookbook.md"
 
-CONTAGENS_ANTIGAS_DE_FERRAMENTAS: tuple[str, ...] = ("expõe 5 ferramentas", "expõe 12 ferramentas")
+CONTAGENS_ANTIGAS_DE_FERRAMENTAS: tuple[str, ...] = ("expõe 5 ferramentas", "expõe 29 ferramentas")
 
 # Afirmações que o código passou a sustentar. Se alguma sumir do README, ou o
 # comportamento regrediu, ou a documentação parou de descrevê-lo.
@@ -73,7 +73,7 @@ def test_toda_ferramenta_do_codigo_aparece_no_readme() -> None:
 
 
 def test_nenhuma_descricao_promete_agente_respondendo_duvida_edge_case() -> None:
-    """Caso de borda: a descrição de `abrir_questao` ficou para trás do kernel.
+    """Caso de borda: a descrição de uma ferramenta de dúvida ficou para trás do kernel.
 
     Ela dizia que a dúvida bloqueia "até que o humano ou agente responda". Desde
     que o RoleGate passou a reservar `respondida` e `descartada` ao humano, isso
@@ -138,7 +138,7 @@ def test_descricoes_dizem_quando_registrar_evidence_decision_e_aprendizado_nomin
     """O agente lê as descrições, não a skill: elas precisam dizer quando, não só o quê."""
     por_nome = {ferramenta["name"]: str(ferramenta["description"]) for ferramenta in DEFINICOES_FERRAMENTAS_MCP}
 
-    assert "Evidence" in por_nome["propor_patch"]
-    assert "Decision" in por_nome["propor_patch"]
+    assert "Evidence" in por_nome["registrar_evidencia"]
+    assert "Decision" in por_nome["registrar_decisao"]
     assert "antes de terminar" in por_nome["registrar_aprendizado"].lower()
     assert "Aprendizados Aplicaveis" in por_nome["ler_vista"]

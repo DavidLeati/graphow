@@ -138,7 +138,7 @@ def _linhas_de_goals(descendencia: DescendenciaDoProjeto) -> tuple[str, ...]:
 
 
 def _linhas_de_duvidas(descendencia: DescendenciaDoProjeto) -> tuple[str, ...]:
-    """As dúvidas abertas no Projeto, com o id para `aguardar_resposta` e `responder_questao`."""
+    """As dúvidas abertas no Projeto, com o id para `questoes` e `responder_questao`."""
     linhas = [
         f"- [{duvida.id}] {_recortar(_pergunta(duvida), LIMITE_DE_CARACTERES_DA_PERGUNTA)}"
         for duvida in descendencia.do_tipo(TipoNo.QUESTION, duvida_esta_aberta)

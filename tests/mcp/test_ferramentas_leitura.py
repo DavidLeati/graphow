@@ -68,8 +68,8 @@ def _montar_kernel() -> WriteKernel:
 
 
 def _servidor() -> GraphowMCPServer:
-    """Servidor MCP com identidade de planejador fixada na abertura."""
-    return GraphowMCPServer(_montar_kernel(), IdentidadeSessaoMCP.criar("agente", "planejador"))
+    """Servidor MCP com a identidade humana fixada na abertura."""
+    return GraphowMCPServer(_montar_kernel(), IdentidadeSessaoMCP.criar("agente", "humano"))
 
 
 def test_busca_corta_no_limite_e_declara_o_total() -> None:

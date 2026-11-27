@@ -7,13 +7,9 @@ from typing import Any
 from graphow.context.materializer import MaterializadorContexto
 from graphow.core.exceptions import GraphowError
 from graphow.kernel.write_kernel import WriteKernel
-from graphow.mcp.ferramentas_escalacao import FerramentasEscalacao
 from graphow.mcp.ferramentas_do_gerente import FerramentasDoGerente
-from graphow.mcp.ferramentas_exclusao import FerramentasExclusao
 from graphow.mcp.ferramentas_leitura import FerramentasLeitura
 from graphow.mcp.ferramentas_memoria import FerramentasMemoria
-from graphow.mcp.ferramentas_navegacao import FerramentasNavegacao
-from graphow.mcp.ferramentas_posse import FerramentasPosse
 from graphow.mcp.ferramentas_trabalho import FerramentasTrabalho
 from graphow.core.governanca import ID_GOVERNANCA_GLOBAL, PoliticaGovernanca
 from graphow.mcp.identidade_sessao import (
@@ -24,8 +20,6 @@ from graphow.mcp.identidade_sessao import (
     resolvedor_do_kernel,
 )
 from graphow.mcp.submissao import ContextoFerramentaMCP
-from graphow.mcp.definicoes_da_memoria import DEFINICOES_DA_MEMORIA
-from graphow.mcp.definicoes_do_gerente_e_do_humano import DEFINICOES_DO_GERENTE_E_DO_HUMANO
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
 from graphow.mcp.validacao_dos_argumentos import recusa_dos_argumentos
 
@@ -35,10 +29,9 @@ ManipuladorFerramenta = Callable[[Mapping[str, Any]], dict[str, Any]]
 # faria o agente crer que ele surte efeito; recusá-lo torna a garantia observável.
 CAMPO_PAPEL_RECUSADO: str = "papel"
 
-# As oito ferramentas do gerente e do humano e as de registro da memória têm o schema completo, e o servidor confere
-# os argumentos contra ele. As antigas, que a T4g2 apaga, seguem lendo só o que esperam.
+# As doze ferramentas têm o schema completo, e o servidor confere os argumentos contra ele.
 ESQUEMAS_CONFERIDOS: Mapping[str, Mapping[str, Any]] = {
-    definicao["name"]: definicao["inputSchema"] for definicao in (*DEFINICOES_DO_GERENTE_E_DO_HUMANO, *DEFINICOES_DA_MEMORIA)
+    definicao["name"]: definicao["inputSchema"] for definicao in DEFINICOES_FERRAMENTAS_MCP
 }
 
 
@@ -68,11 +61,7 @@ class GraphowMCPServer:
         grupos = (
             FerramentasLeitura(contexto, materializador).obter_manipuladores(),
             FerramentasDoGerente(contexto).obter_manipuladores(),
-            FerramentasNavegacao(contexto).obter_manipuladores(),
             FerramentasTrabalho(contexto).obter_manipuladores(),
-            FerramentasPosse(contexto).obter_manipuladores(),
-            FerramentasEscalacao(contexto).obter_manipuladores(),
-            FerramentasExclusao(contexto).obter_manipuladores(),
             FerramentasMemoria(contexto).obter_manipuladores(),
         )
         agregado: dict[str, ManipuladorFerramenta] = {}
@@ -108,7 +97,7 @@ class GraphowMCPServer:
         nome_ferramenta: str,
         argumentos: Mapping[str, Any],
     ) -> dict[str, Any] | None:
-        """Aplica as recusas anteriores à execução: ferramenta, papel declarado e autorização."""
+        """Aplica as recusas anteriores à execução: ferramenta, papel declarado, schema e autorização."""
         if nome_ferramenta not in self._manipuladores:
             return {"sucesso": False, "erro": f"Ferramenta desconhecida: '{nome_ferramenta}'"}
         if CAMPO_PAPEL_RECUSADO in argumentos:
@@ -128,9 +117,8 @@ class GraphowMCPServer:
         return None
 
     def _recusar_argumentos(self, nome_ferramenta: str, argumentos: Mapping[str, Any]) -> str:
-        """A recusa do schema nas ferramentas que o têm completo; vazia nas outras e quando os argumentos conferem."""
-        esquema = ESQUEMAS_CONFERIDOS.get(nome_ferramenta)
-        return recusa_dos_argumentos(nome_ferramenta, argumentos, esquema) if esquema is not None else ""
+        """A recusa do schema da ferramenta; vazia quando os argumentos conferem."""
+        return recusa_dos_argumentos(nome_ferramenta, argumentos, ESQUEMAS_CONFERIDOS[nome_ferramenta])
 
     def _executar_manipulador(
         self,

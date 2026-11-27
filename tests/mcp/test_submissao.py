@@ -22,7 +22,7 @@ from graphow.storage.in_memory_store import InMemoryEventStore
 def _construir_submissor(papel: str) -> tuple[SubmissorPatchMCP, WriteKernel]:
     """Monta um submissor sobre um kernel em memória com a identidade informada."""
     kernel = WriteKernel(InMemoryEventStore())
-    contexto = ContextoFerramentaMCP(kernel=kernel, identidade=IdentidadeSessaoMCP.criar("agente", papel))
+    contexto = ContextoFerramentaMCP(kernel=kernel, identidade=IdentidadeSessaoMCP(autor="agente", papel=PapelAutor(papel)))
     return SubmissorPatchMCP(contexto), kernel
 
 

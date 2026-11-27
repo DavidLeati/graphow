@@ -6,7 +6,6 @@ from typing import Any
 from graphow.context.materializer import MaterializadorContexto, RequisicaoVista
 from graphow.core.types import TipoNo
 from graphow.mcp.submissao import ContextoFerramentaMCP, extrair_ramo
-from graphow.projection.fila_trabalho import FilaDeTrabalho
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.ranking_busca import LIMITE_PADRAO_DE_RESULTADOS, CriterioBusca
 from graphow.projection.working_set import RAIO_PADRAO, EscopoAtivo
@@ -32,23 +31,6 @@ class FerramentasLeitura:
             "ler_vista": self.ler_vista,
             "expandir_no": self.expandir_no,
             "buscar": self.buscar,
-            "proximas_tarefas": self.proximas_tarefas,
-        }
-
-    def proximas_tarefas(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
-        """Devolve as tarefas executáveis da sessão, em ordem estável de atendimento."""
-        ramo = extrair_ramo(dict(argumentos))
-        fila = FilaDeTrabalho(
-            self._contexto.kernel.obter_view(ramo),
-            self._contexto.kernel.listar_locks_ativos(),
-        )
-        id_sessao = str(argumentos["id_sessao"])
-        tarefas = fila.proximas_tarefas(id_sessao)
-        return {
-            "sucesso": True,
-            "total": len(tarefas),
-            "tarefas": [tarefa.em_dicionario() for tarefa in tarefas],
-            "impedidas": [impedida.em_dicionario() for impedida in fila.tarefas_impedidas(id_sessao)],
         }
 
     def ler_vista(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:

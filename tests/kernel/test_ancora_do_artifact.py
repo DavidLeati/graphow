@@ -12,7 +12,14 @@ from graphow.kernel.conversao_eventos import ConversorPatchParaEventos
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.sqlite_store import SQLiteEventStore
-from tests.mcp.cenario_governanca import DONO_DA_POSSE, montar_kernel, servidor
+from tests.kernel.propostas_diretas import (
+    DONO_DA_POSSE,
+    assumir_tarefa,
+    configurar_governanca,
+    criar_task_de_acao_externa,
+    montar_kernel,
+    propor,
+)
 
 SESSAO: str = "sess-a"
 COMMIT: str = "0123456789abcdef0123456789abcdef01234567"
@@ -20,7 +27,7 @@ SHA256: str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 
 
 def _artifact(id_no: str, **propriedades: object) -> list[dict[str, Any]]:
-    """O Artifact pendurado na Sessao, como o executor o propõe pelo MCP."""
+    """O Artifact pendurado na Sessao, como o executor o propõe."""
     produz = f"produz-{SESSAO}-{id_no}"
     return [
         {"op": "add", "path": f"/nos/{id_no}", "value": {"id": id_no, "tipo": "Artifact", "rotulo": id_no, "propriedades": propriedades}},
@@ -29,8 +36,8 @@ def _artifact(id_no: str, **propriedades: object) -> list[dict[str, Any]]:
 
 
 def _propor(kernel: WriteKernel, operacoes: list[dict[str, Any]], papel: str = "executor") -> dict[str, Any]:
-    """O `propor_patch` do papel dado, com o recibo aceito ou não."""
-    return servidor(kernel, papel).executar_ferramenta("propor_patch", {"operacoes": operacoes, "justificativa": "entrega"})
+    """O lote proposto pelo papel dado, com o recibo aceito ou não."""
+    return propor(kernel, operacoes, papel)
 
 
 def test_propor_patch_recusa_artifact_sem_hash_e_aceita_com_sha256_nominal() -> None:
@@ -137,12 +144,10 @@ def _kernel_com_acao_externa(*, acao_externa_no_executor: bool) -> WriteKernel:
     """O cenário com a Task de código `task-a` livre e as Tasks de ação externa `t-envio` e `t-aviso`."""
     kernel = montar_kernel()
     if acao_externa_no_executor:
-        assert servidor(kernel, "humano").executar_ferramenta("configurar_governanca", {
-            "escopo": "proj-a", "preset": "personalizada", "personalizada": {"acao_externa": "executor"}})["sucesso"]
+        assert configurar_governanca(kernel, {
+            "escopo": "proj-a", "preset": "personalizada", "personalizada": {"acao_externa": "executor"}})
     for id_task in ("t-envio", "t-aviso"):
-        assert servidor(kernel, "planejador", "orquestrador").executar_ferramenta("criar_tarefa", {
-            "titulo": f"Enviar {id_task}", "id_task": id_task, "id_sessao": SESSAO, "entrega": "acao_externa",
-            "criterio_pronto": "enviado"})["sucesso"]
+        assert criar_task_de_acao_externa(kernel, id_task, SESSAO)
     kernel.liberar_lock_task("task-a", DONO_DA_POSSE)
     return kernel
 
@@ -151,7 +156,7 @@ def _kernel_com_acao_externa(*, acao_externa_no_executor: bool) -> WriteKernel:
 def test_isencao_da_acao_externa_pede_todos_os_deriva_de_edge_case(papel: str, acao_externa_no_executor: bool) -> None:
     """Caso de borda (C2): citar uma Task de ação externa ao lado da Task de código não isenta; só ação externa, isenta."""
     kernel = _kernel_com_acao_externa(acao_externa_no_executor=acao_externa_no_executor)
-    assert servidor(kernel, papel).executar_ferramenta("assumir_tarefa", {"id_task": "task-a"})["sucesso"]
+    assert assumir_tarefa(kernel, "task-a", papel)
 
     misto = _propor(kernel, [*_artifact("art-cod", resumo="soma.py", arquivos=["soma.py"]),
                              _deriva("art-cod", "task-a"), _deriva("art-cod", "t-envio")], papel)
@@ -183,7 +188,7 @@ def test_artifact_isento_nao_ganha_depois_deriva_de_a_task_de_codigo_edge_case()
 def test_isencao_montada_em_lotes_e_recusada_edge_case(papel: str) -> None:
     """Caso de borda (X1): sem o `deriva_de` da ação externa o Artifact fica sem isenção, e a Task de código não o adota."""
     kernel = _kernel_com_acao_externa(acao_externa_no_executor=False)
-    assert servidor(kernel, papel).executar_ferramenta("assumir_tarefa", {"id_task": "task-a"})["sucesso"]
+    assert assumir_tarefa(kernel, "task-a", papel)
     assert _propor(kernel, [*_artifact("art-x", resumo="soma.py"), _deriva("art-x", "t-envio")], papel)["sucesso"]
 
     removido = _propor(kernel, [{"op": "remove", "path": "/arestas/deriva_de-art-x-t-envio"}], papel)
@@ -200,7 +205,7 @@ def test_isencao_montada_em_lotes_e_recusada_edge_case(papel: str) -> None:
 def test_terceiro_lote_recusado_mesmo_quando_o_segundo_passa_edge_case(papel: str) -> None:
     """Caso de borda (X1): com duas ações externas, tirar uma passa; trocar a outra pela Task de código, não."""
     kernel = _kernel_com_acao_externa(acao_externa_no_executor=False)
-    assert servidor(kernel, papel).executar_ferramenta("assumir_tarefa", {"id_task": "task-a"})["sucesso"]
+    assert assumir_tarefa(kernel, "task-a", papel)
     assert _propor(kernel, [*_artifact("art-y", resumo="soma.py"), _deriva("art-y", "t-envio"), _deriva("art-y", "t-aviso")], papel)["sucesso"]
 
     uma_a_menos = _propor(kernel, [{"op": "remove", "path": "/arestas/deriva_de-art-y-t-envio"}], papel)

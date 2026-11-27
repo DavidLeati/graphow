@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-16 módulos · 2244 linhas · 24 classes
+15 módulos · 1936 linhas · 20 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,14 +19,13 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/caminho_critico.py`](#projectioncaminhocritico) | 178 | Caminho crítico: quem trava quem, e quanto cada gargalo destrava. |
 | [`projection/decomposicao.py`](#projectiondecomposicao) | 27 | As tarefas de um Goal: todas as Tasks abaixo dele pela decomposição, em qualquer profundidade. |
 | [`projection/fechamento.py`](#projectionfechamento) | 119 | Fechamento determinístico de uma subárvore: o que vigora, o que segue aberto, o último artefato. |
-| [`projection/fila_trabalho.py`](#projectionfilatrabalho) | 260 | Fila de trabalho: quais tarefas de uma sessão estão de fato executáveis agora. |
 | [`projection/graph_view.py`](#projectiongraphview) | 198 | Camada de consulta e visualização imutável do grafo projetado (CQRS). |
 | [`projection/instantaneo.py`](#projectioninstantaneo) | 156 | Reconstrução de um ramo a partir do último instantâneo guardado, conferido contra o log. |
 | [`projection/projecao_sincronizada.py`](#projectionprojecaosincronizada) | 108 | Projeção que reconsulta o log antes de responder, em vez de confiar num cache eterno. |
 | [`projection/projeto_do_repositorio.py`](#projectionprojetodorepositorio) | 140 | A que Projeto um caminho pertence: o repositório que o contém, achado no grafo sem gravar nada. |
 | [`projection/ranking_busca.py`](#projectionrankingbusca) | 191 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
-| [`projection/revisao.py`](#projectionrevisao) | 146 | A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles. |
+| [`projection/revisao.py`](#projectionrevisao) | 98 | A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles. |
 | [`projection/rollup.py`](#projectionrollup) | 221 | Resumo agregado de cada subárvore de contenção, calculado uma vez por commit. |
 | [`projection/working_set.py`](#projectionworkingset) | 174 | Escopo ativo: o que está perto do trabalho que ainda não terminou. |
 
@@ -128,45 +127,6 @@ Fechamento determinístico de uma subárvore: o que vigora, o que segue aberto, 
 
 - `decisoes_substituidas(estado: GrafoEstado) -> frozenset[str]` — Decisões que receberam uma aresta `substitui`: já não vigoram.
 - `calcular_fechamento(nos: Sequence[NoGrafo], substituidas: frozenset[str]) -> FechamentoDeSubarvore` — Dobra os nós alcançados no esqueleto do fechamento, em ordem estável.
-
-## `projection/fila_trabalho.py`
-
-Fila de trabalho: quais tarefas de uma sessão estão de fato executáveis agora.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `PROFUNDIDADE_MAXIMA_DA_SESSAO` | `int` | `32` |
-| `ARESTAS_DE_ALCANCE` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.PRODUZ, TipoAresta.DECOMPOE})` |
-| `STATUS_FORA_DA_FILA` | `frozenset[str]` | `frozenset({StatusTask.CONCLUIDO.value, StatusTask.BLOQUEADO.value})` |
-| `PRIORIDADE_POR_STATUS` | `Mapping[str, int]` | `{StatusTask.PRONTO_PARA_REVISAO.value: 0, StatusTask.EM_ANDAMENTO.value…` |
-| `PRIORIDADE_DE_STATUS_DESCONHECIDO` | `int` | `9` |
-
-### `FilaDeTrabalho`
-
-*serviço* — Consulta pura que ordena as tarefas prontas para execução em uma sessão.
-
-- `proximas_tarefas(id_sessao: str) -> tuple[TarefaExecutavel, ...]` — Tarefas da sessão com dependências cumpridas, sem dúvida aberta e sem posse.
-- `tarefas_impedidas(id_sessao: str) -> tuple[TarefaImpedida, ...]` — Tarefas da sessão que não entraram na fila, cada uma com o seu motivo.
-
-### `MotivoDeImpedimento` (str, Enum)
-
-*serviço* — Por que uma tarefa da sessão não está disponível agora.
-
-### `TarefaExecutavel`
-
-*DTO imutável* — Tarefa liberada para trabalho, com o que o agente precisa para decidir.
-
-**Campos:** `id: str`, `rotulo: str`, `status: str`, `criterio_pronto: str`, `depende_de: tuple[str, ...]`, `modelo: str`, `trilha: str`, `entrega: str`, `arquivos_alvo: tuple[str, ...]`, `corrige: str`, `profundidade_correcao: int`
-
-- `em_dicionario() -> dict[str, object]` — Forma serializável para a resposta da ferramenta MCP.
-
-### `TarefaImpedida`
-
-*DTO imutável* — Tarefa fora da fila, com o motivo que a mantém de fora.
-
-**Campos:** `id: str`, `rotulo: str`, `status: str`, `motivo: MotivoDeImpedimento`
-
-- `em_dicionario() -> dict[str, object]` — Forma serializável para a resposta da ferramenta MCP.
 
 ## `projection/graph_view.py`
 
@@ -341,8 +301,6 @@ A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vig
 - `veredito_vigente(view: GrafoView, id_task: str) -> str` — O veredito mais recente sobre a Task ou os Artifacts dela; vazio quando ninguém revisou.
 - `evidencia_do_veredito_vigente(view: GrafoView, id_task: str) -> NoGrafo | None` — A Evidence do julgamento mais recente sobre a Task ou os Artifacts dela; None quando ninguém revisou.
 - `veredito_efetivo(view: GrafoView, id_task: str) -> str` — O veredito vigente, a menos que uma correção aprovada o tenha superado.
-- `tarefa_julgada(view: GrafoView, id_veredito: str) -> str` — A Task que o veredito julgou; vazio quando o veredito não chega a nenhuma.
-- `profundidade_da_correcao(view: GrafoView, id_task: str) -> int` — Quantas correções há na cadeia até a Task original: 0 na original, 1 na primeira correção.
 
 ## `projection/rollup.py`
 

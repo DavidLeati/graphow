@@ -150,15 +150,3 @@ def test_atualizar_exige_so_o_id_e_recusa_o_repositorio_edge_case(goal_definido:
 
     assert com_repositorio["sucesso"] is False and "campo=repositorio" in com_repositorio["erro"]
     assert inexistente["sucesso"] is False and "campo=id_goal" in inexistente["erro"]
-
-
-@pytest.mark.parametrize("papel", ["planejador", "executor", "revisor", "arbitro"])
-@pytest.mark.parametrize("ferramenta", ["definir_goal", "registrar_decisao", "aprovar_plano"])
-def test_so_o_humano_define_o_goal_registra_a_decisao_e_aprova_o_plano_edge_case(ferramenta: str, papel: str) -> None:
-    """O gerente grava como o humano, e o portão do plano é do humano: o papel de agente é recusado antes de qualquer escrita."""
-    servidor = GraphowMCPServer(montar_kernel_em_memoria(), IdentidadeSessaoMCP.criar("agente", papel))
-    argumentos = {"definir_goal": {"id_goal": "g"}, "registrar_decisao": {"id_goal": "g", "texto": "t", "motivo": "m"}, "aprovar_plano": {"id_goal": "g"}}
-
-    resposta = servidor.executar_ferramenta(ferramenta, argumentos[ferramenta])
-
-    assert resposta["sucesso"] is False and "exige uma sessao humana" in resposta["erro"]

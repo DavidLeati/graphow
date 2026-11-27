@@ -228,7 +228,7 @@ def _evento_respostas_de_desvio(ultimo: EventoLog, id_goal: str) -> EventoLog:
 def _conferir_vista_e_canvas_sem_escopo(kernel: WriteKernel, id_goal: str, *, exige_desvio: bool) -> None:
     """Confere `ler_vista` sem secao de escopo e `/api/canvas` com as listas em `propriedades`."""
     for papel in ("humano", "planejador"):
-        identidade = IdentidadeSessaoMCP.criar("compat", papel)
+        identidade = IdentidadeSessaoMCP(autor="compat", papel=PapelAutor(papel))
         vista = FerramentasLeitura(ContextoFerramentaMCP(kernel=kernel, identidade=identidade)).ler_vista({"id_alvo": id_goal})
         assert vista.get("sucesso") is True
         conteudo = str(vista.get("conteudo") or "")
@@ -277,7 +277,7 @@ def test_projeto_e_goal_materializam_sem_secao_de_propostas_nominal(
     try:
         id_projeto = next(no.id for no in kernel.obter_view("main").listar_todos_os_nos() if no.tipo == TipoNo.PROJETO)
         for papel, id_alvo in ((p, alvo) for p in ("humano", "planejador") for alvo in (id_projeto, id_goal)):
-            ferramentas = FerramentasLeitura(ContextoFerramentaMCP(kernel=kernel, identidade=IdentidadeSessaoMCP.criar("compat", papel)))
+            ferramentas = FerramentasLeitura(ContextoFerramentaMCP(kernel=kernel, identidade=IdentidadeSessaoMCP(autor="compat", papel=PapelAutor(papel))))
             vista = ferramentas.ler_vista({"id_alvo": id_alvo})
             assert vista.get("sucesso") is True and str(vista.get("conteudo") or "").strip()
             assert "Propostas Fora Do Goal" not in str(vista.get("conteudo"))

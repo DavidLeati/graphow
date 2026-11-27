@@ -10,12 +10,12 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-30 módulos · 3572 linhas · 29 classes
+25 módulos · 2382 linhas · 24 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`mcp/condensacao_da_sessao.py`](#mcpcondensacaodasessao) | 77 | O lote de `condensar_sessao`: o corpo e as origens gravados na própria Sessao. |
-| [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
+| [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 61 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
 | [`mcp/construtores_de_schema.py`](#mcpconstrutoresdeschema) | 46 | Construtores do schema das ferramentas MCP de schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/decisao_da_sessao.py`](#mcpdecisaodasessao) | 38 | A Decision que a sessão grava sem Goal: produzida pela Sessao, como a Evidence. |
 | [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 81 | As ferramentas de memória com o schema completo: registrar a evidência e o aprendizado, e condensar a sessão. |
@@ -24,24 +24,19 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
 | [`mcp/evidencia_da_sessao.py`](#mcpevidenciadasessao) | 72 | A Evidence que a sessão grava: o ponteiro inteiro, conferido antes de o lote chegar ao kernel. |
 | [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 190 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão (do Goal ou da sessão), ler as dúvidas e aprovar o plano. |
-| [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
-| [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
-| [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
-| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 253 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
-| [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
-| [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
-| [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 238 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
+| [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 110 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
+| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 210 | Ferramentas MCP da memória em camadas: registrar evidências e aprendizados, condensar a sessão e promover. |
+| [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 45 | Ferramenta MCP da camada de trabalho que ficou: responder a dúvida que a pessoa tem aberta. |
 | [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 161 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
 | [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
-| [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 132 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões. |
 | [`mcp/promocao_da_memoria.py`](#mcppromocaodamemoria) | 150 | A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
-| [`mcp/server.py`](#mcpserver) | 162 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/server.py`](#mcpserver) | 150 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
-| [`mcp/stdio_server.py`](#mcpstdioserver) | 97 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
+| [`mcp/stdio_server.py`](#mcpstdioserver) | 96 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
-| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 245 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
+| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 13 | As doze ferramentas MCP do graphow, todas com o schema completo que o servidor confere. |
 | [`mcp/validacao_dos_argumentos.py`](#mcpvalidacaodosargumentos) | 23 | Os argumentos de uma chamada, conferidos contra o `inputSchema` da ferramenta antes do manipulador. |
 
 ## `mcp/condensacao_da_sessao.py`
@@ -80,8 +75,6 @@ Construtores de operações JSON Patch reutilizados pelas ferramentas MCP.
 - `gerar_identificador(prefixo: str) -> str` — Gera um identificador curto e legível para um novo elemento do grafo.
 - `montar_operacao_criar_no(especificacao: EspecificacaoNo) -> ItemPatch` — Monta a operação RFC 6902 de criação de um nó tipado.
 - `montar_operacao_criar_aresta(especificacao: EspecificacaoAresta) -> ItemPatch` — Monta a operação RFC 6902 de criação de uma aresta tipada.
-- `montar_operacao_remover_no(id_no: str) -> ItemPatch` — Monta a operação RFC 6902 de remoção de um nó.
-- `montar_operacao_remover_aresta(id_aresta: str) -> ItemPatch` — Monta a operação RFC 6902 de remoção de uma aresta.
 - `montar_operacao_definir_propriedade(id_no: str, chave: str, valor: object) -> ItemPatch` — Monta a operação RFC 6902 que define uma propriedade de um nó existente.
 
 ## `mcp/construtores_de_schema.py`
@@ -217,34 +210,6 @@ Ferramentas MCP do gerente: definir o Goal, registrar uma decisão (do Goal ou d
 - `aprovar_plano(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Aprova o plano e os testes de aceite do Goal, pelo mesmo caminho do `graphow orquestrar --aprovar-plano`.
 - `questoes(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As dúvidas do Goal ou do repositório; com `aguardar_segundos`, espera uma aberta ou o prazo.
 
-## `mcp/ferramentas_escalacao.py`
-
-Ferramentas MCP do caminho de volta: da resposta humana até o agente.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `CAMPO_AUTOR_DA_QUESTAO` | `str` | `'aberta_por'` |
-
-### `FerramentasEscalacao`
-
-*serviço* — Consulta e espera pelas respostas às dúvidas abertas por esta sessão.
-
-- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de escalação aos seus executores.
-- `minhas_questoes(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Lista as dúvidas abertas por este autor, com resposta quando houver.
-- `aguardar_resposta(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Bloqueia até a dúvida ser encerrada pelo humano ou o prazo expirar.
-
-## `mcp/ferramentas_exclusao.py`
-
-Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade.
-
-### `FerramentasExclusao`
-
-*serviço* — Remoção individual, em lote e em cascata de elementos do grafo.
-
-- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de exclusão aos seus executores.
-- `excluir_em_lote(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Remove atomicamente uma coleção arbitrária de nós e arestas.
-- `excluir_projeto(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Remove o projeto e, opcionalmente, todos os seus descendentes.
-
 ## `mcp/ferramentas_leitura.py`
 
 Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais.
@@ -259,18 +224,16 @@ Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais.
 *serviço* — Consultas do agente sobre o grafo, materializadas sob orçamento de tokens.
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de leitura aos seus executores.
-- `proximas_tarefas(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Devolve as tarefas executáveis da sessão, em ordem estável de atendimento.
 - `ler_vista(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Materializa o subgrafo focal pela política do papel da sessão.
 - `expandir_no(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Devolve a ficha completa de um nó específico e suas arestas incidentes.
 - `buscar(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Pesquisa textual ranqueada, cortada no limite e sempre com o total.
 
 ## `mcp/ferramentas_memoria.py`
 
-Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados.
+Ferramentas MCP da memória em camadas: registrar evidências e aprendizados, condensar a sessão e promover.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `CAMPO_RESUMO` | `str` | `'resumo'` |
 | `CAMPO_ORIGENS` | `str` | `'origens'` |
 | `CAMPO_EVIDENCIAS` | `str` | `'evidencias'` |
 | `CAMPO_SUBSTITUI` | `str` | `'substitui'` |
@@ -280,77 +243,21 @@ Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover
 *serviço* — Operações que movem conhecimento entre as camadas de memória do grafo.
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de memória aos seus executores.
-- `encerrar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Fecha a Sessao e devolve o fechamento que a vista dela passa a abrir.
 - `condensar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava na Sessao o corpo e as origens da condensação; a vista dela passa a abrir por ele.
 - `registrar_evidencia(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a Evidence da sessão; a Sessao e o Projeto dela nascem no mesmo lote se ainda faltam.
 - `registrar_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria o Aprendizado produzido pela sessão, derivado de cada origem e de cada Evidence do pedido.
 - `promover_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Dá ao aprendizado alcance sobre o Projeto, se a regra de quem promove deixa; senão recusa com o campo.
 
-## `mcp/ferramentas_navegacao.py`
-
-Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `NIVEL_AUTONOMIA_PADRAO` | `str` | `'estrito'` |
-
-### `FerramentasNavegacao`
-
-*serviço* — Criação dos contêineres hierárquicos que organizam o grafo de trabalho.
-
-- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de navegação aos seus executores.
-- `criar_projeto(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria o nó Projeto raiz definindo o nível de autonomia dos agentes.
-- `criar_setor(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria o Setor e a aresta de contenção que o liga ao Projeto.
-- `criar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria a Sessão e a aresta de contenção que a liga ao Setor.
-- `configurar_autonomia_projeto(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Ajusta o `nivel_autonomia` de um projeto (legado de `configurar_governanca`). Restrito a sessões humanas.
-- `configurar_governanca(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a política de governança do escopo e devolve a política efetiva e a origem de cada gesto.
-
-### `PedidoContainerFilho`
-
-*DTO imutável* — Parâmetros de criação de um contêiner subordinado a outro na hierarquia.
-
-**Campos:** `id_filho: str`, `tipo_filho: TipoNo`, `id_pai: str`, `rotulo: str`
-
-## `mcp/ferramentas_posse.py`
-
-Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `CAMPO_POSSE_RETOMADA_DE` | `str` | `'posse_retomada_de'` |
-| `CAMPO_AUTOR` | `str` | `'autor'` |
-
-### `FerramentasPosse`
-
-*serviço* — Aquisição e devolução do direito exclusivo de escrever numa Task.
-
-- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de posse aos seus executores.
-- `assumir_tarefa(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Adquire o lock da Task e a move para 'em_andamento' no mesmo gesto.
-- `liberar_tarefa(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Devolve o lock da Task, deixando o status como está.
-
 ## `mcp/ferramentas_trabalho.py`
 
-Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `LIMITE_DO_TITULO_DA_QUESTAO` | `int` | `80` |
+Ferramenta MCP da camada de trabalho que ficou: responder a dúvida que a pessoa tem aberta.
 
 ### `FerramentasTrabalho`
 
-*serviço* — Operações do agente sobre o grafo de intenção e execução.
+*serviço* — A resposta da pessoa a uma Question: ela destrava o que a dúvida bloqueava.
 
-- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de trabalho aos seus executores.
-- `criar_tarefa(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria uma Task com aresta 'produz', hierarquias opcionais e o que a orquestração declara.
-- `abrir_questao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Abre uma Question e a aresta 'bloqueia' que trava a tarefa até resposta humana.
-- `responder_questao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Registra a resposta e destrava a tarefa: do humano, ou do árbitro quando a política do projeto o autoriza.
-- `concluir_tarefa(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Transiciona a Task para concluído, se nenhuma Question aberta a bloquear.
-- `propor_patch(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Submete um lote livre de operações RFC 6902 aos quatro portões.
-
-### Funções do módulo
-
-- `resumir_em_titulo(texto: str) -> str` — Reduz o corpo da pergunta ao título curto que o card exibe.
-- `titulo_da_questao(argumentos: Mapping[str, Any]) -> str` — Título informado pelo agente, ou o começo do corpo quando ele omite.
+- `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia o nome da ferramenta de trabalho ao seu executor.
+- `responder_questao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Registra a resposta da pessoa e destrava o que a Question bloqueava.
 
 ## `mcp/goal_do_gerente.py`
 
@@ -424,23 +331,6 @@ Identidade imutável de uma sessão MCP e política de autorização por ferrame
 - `resolvedor_de_governanca_maxima(id_alvo: str, ramo_id: str) -> PoliticaGovernanca` — Resolvedor sem grafo: vale a política padrão, governança máxima.
 - `resolvedor_do_kernel(kernel: WriteKernel) -> ResolvedorDePolitica` — Resolvedor que lê o grafo do kernel: o nó dá o projeto, a aresta dá o projeto da origem.
 
-## `mcp/orquestracao_tarefa.py`
-
-O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `CAMPO_DECISOES` | `str` | `'decisoes'` |
-| `CAMPO_TAREFA_PAI` | `str` | `'id_tarefa_pai'` |
-| `MODELO_FORA_DA_TRILHA_LEVE` | `str` | `'opus'` |
-
-### Funções do módulo
-
-- `recusar_orquestracao_invalida(argumentos: Mapping[str, Any]) -> dict[str, Any] | None` — A primeira recusa entre modelo, trilha e entrega; None quando a chamada pode seguir.
-- `propriedades_de_orquestracao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As propriedades que vieram na chamada; as ausentes não entram, para a Task antiga não mudar de forma.
-- `arestas_de_orientacao(id_task: str, argumentos: Mapping[str, Any]) -> tuple[EspecificacaoAresta, ...]` — Uma aresta `orienta` de cada Decision declarada para a Task nova.
-- `aresta_de_espera_da_correcao(id_task: str, argumentos: Mapping[str, Any]) -> tuple[EspecificacaoAresta, ...]` — A tarefa corrigida passa a depender da correção.
-
 ## `mcp/promocao_da_memoria.py`
 
 A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo.
@@ -484,7 +374,7 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `CAMPO_PAPEL_RECUSADO` | `str` | `'papel'` |
-| `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in (*DEFINIC…` |
+| `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in DEFINICOE…` |
 
 ### `GraphowMCPServer`
 
@@ -602,11 +492,11 @@ Submissão de patches originados em ferramentas MCP sob a identidade da sessão.
 
 ## `mcp/tool_definitions.py`
 
-Definições formais de schemas para ferramentas MCP expostas a agentes LLM.
+As doze ferramentas MCP do graphow, todas com o schema completo que o servidor confere.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `DEFINICOES_FERRAMENTAS_MCP` | `list[dict[str, Any]]` | `[*DEFINICOES_DO_GERENTE_E_DO_HUMANO, *DEFINICOES_DA_MEMORIA, {'name': '…` |
+| `DEFINICOES_FERRAMENTAS_MCP` | `list[dict[str, Any]]` | `[*DEFINICOES_DO_GERENTE_E_DO_HUMANO, *DEFINICOES_DA_MEMORIA]` |
 
 ## `mcp/validacao_dos_argumentos.py`
 
