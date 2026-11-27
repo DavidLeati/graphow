@@ -102,6 +102,7 @@ class RequisicaoBusca:
     tipos: tuple[str, ...] = ()
     limite: int = 20
     ramo_id: str = "main"
+    legado: bool = False
 
 
 @dataclass(frozen=True)

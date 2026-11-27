@@ -87,7 +87,7 @@ def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> N
 
     base_url = f"http://127.0.0.1:{porta}"
     try:
-        with urllib.request.urlopen(f"{base_url}/api/busca?termo=alfa&limite=1") as resp:
+        with urllib.request.urlopen(f"{base_url}/api/busca?termo=alfa&limite=1&legado=1") as resp:
             busca = json.loads(resp.read().decode("utf-8"))
         with urllib.request.urlopen(f"{base_url}/api/ontologia") as resp:
             ontologia = json.loads(resp.read().decode("utf-8"))

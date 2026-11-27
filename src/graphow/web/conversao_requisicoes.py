@@ -162,6 +162,7 @@ def converter_busca(params: Mapping[str, Any]) -> RequisicaoBusca:
         tipos=tuple(tipo for tipo in _primeiro(params, "tipos").split(",") if tipo.strip()),
         limite=_inteiro_ou_padrao(_primeiro(params, "limite"), LIMITE_PADRAO_DA_BUSCA_WEB),
         ramo_id=_primeiro(params, "ramo") or RAMO_PADRAO,
+        legado=pede_o_legado(params),
     )
 
 

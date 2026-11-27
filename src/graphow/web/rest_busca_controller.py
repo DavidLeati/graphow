@@ -14,8 +14,10 @@ from typing import Any
 from graphow.core.models import NoGrafo
 from graphow.core.types import TipoNo
 from graphow.kernel.write_kernel import WriteKernel
-from graphow.projection.ranking_busca import CASOU_NAS_PROPRIEDADES, CriterioBusca, ResultadoRanqueado
+from graphow.projection.graph_view import GrafoView
+from graphow.projection.ranking_busca import CASOU_NAS_PROPRIEDADES, CriterioBusca, ResultadoRanqueado, ranquear
 from graphow.web.dto import RequisicaoBusca
+from graphow.web.legado_do_canvas import levantar_legado
 from graphow.web.mapeamento_escopo import MapeadorEscopo
 
 FOLGA_ANTES_DO_TERMO: int = 60
@@ -42,7 +44,8 @@ class BuscaWebController:
         tipos = tipos_visiveis(tipos)
         if not tipos:
             return {"sucesso": True, "termo": req.termo, "total": 0, "exibidos": 0, "truncado": False, "resultados": []}
-        resultado = view.buscar_ranqueado(CriterioBusca(termo=req.termo, tipos=tipos, limite=req.limite))
+        candidatos = self._candidatos(view, tipos, req)
+        resultado = ranquear(candidatos, CriterioBusca(termo=req.termo, tipos=tipos, limite=req.limite))
         sessoes = self._mapeador.mapear_sessoes(view)
         return {
             "sucesso": True,
@@ -52,6 +55,18 @@ class BuscaWebController:
             "truncado": resultado.truncado,
             "resultados": [self._linha(item, sessoes, req.termo) for item in resultado.itens],
         }
+
+    def _candidatos(self, view: GrafoView, tipos: tuple[TipoNo, ...], req: RequisicaoBusca) -> tuple[NoGrafo, ...]:
+        """Os nós dos tipos pedidos; o legado só entra quando a busca o pede.
+
+        O corte do legado vem antes do ranking: cortar depois deixaria a página
+        com menos itens do que o limite pedido.
+        """
+        legado = levantar_legado(view, self._mapeador.mapear_setores(view))
+        return tuple(
+            no for no in view.listar_todos_os_nos()
+            if no.tipo in tipos and (req.legado or not legado.contem(no.id))
+        )
 
     def _linha(self, item: ResultadoRanqueado, sessoes: Mapping[str, str], termo: str) -> dict[str, Any]:
         """Linha esquelética do ranking, acrescida do caminho até o nó e do trecho."""

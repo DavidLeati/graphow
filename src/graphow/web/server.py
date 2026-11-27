@@ -215,14 +215,14 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         ramo = params.get("ramo", ["main"])[0]
         autor = params.get("autor", [None])[0]
         papel = params.get("papel", [None])[0]
-        eventos = self.server.timeline_ctrl.obter_eventos(ramo, autor, papel)
+        eventos = self.server.timeline_ctrl.obter_eventos(ramo, autor, papel, legado=pede_o_legado(params))
         self._responder_json({"eventos": eventos}, HTTPStatus.OK)
 
     def _tratar_get_timeline_state(self, params: Mapping[str, list[str]]) -> None:
         """Processa reconstrução de estado histórico para time-travel."""
         versao = int(params.get("versao", [0])[0])
         ramo = params.get("ramo", ["main"])[0]
-        dados = self.server.timeline_ctrl.obter_estado_na_versao(versao, ramo)
+        dados = self.server.timeline_ctrl.obter_estado_na_versao(versao, ramo, legado=pede_o_legado(params))
         self._responder_json(serializar_canvas(dados), HTTPStatus.OK)
 
     def _tratar_get_lineage(self, params: Mapping[str, list[str]]) -> None:

@@ -27,7 +27,7 @@ def _montar_busca() -> BuscaWebController:
 
 def test_busca_ranqueia_rotulo_antes_de_propriedade_nominal() -> None:
     """O nó que carrega o termo no nome vem antes do que só o cita no texto."""
-    resposta = _montar_busca().buscar(RequisicaoBusca(termo="binance"))
+    resposta = _montar_busca().buscar(RequisicaoBusca(termo="binance", legado=True))
 
     assert resposta["sucesso"] is True
     assert [linha["id"] for linha in resposta["resultados"]] == ["t-1", "e-1"]
@@ -37,7 +37,7 @@ def test_busca_ranqueia_rotulo_antes_de_propriedade_nominal() -> None:
 
 def test_cada_linha_diz_a_sessao_e_o_trecho_onde_casou_nominal() -> None:
     """Sem a sessão a tela não sabe que contêiner abrir para mostrar o nó."""
-    linhas = {linha["id"]: linha for linha in _montar_busca().buscar(RequisicaoBusca(termo="binance"))["resultados"]}
+    linhas = {linha["id"]: linha for linha in _montar_busca().buscar(RequisicaoBusca(termo="binance", legado=True))["resultados"]}
 
     assert linhas["t-1"]["sessao_id"] == "sess"
     assert linhas["t-1"]["trecho"] is None
@@ -47,7 +47,7 @@ def test_cada_linha_diz_a_sessao_e_o_trecho_onde_casou_nominal() -> None:
 
 def test_limite_corta_depois_do_ranking_e_avisa_edge_case() -> None:
     """Caso de borda: o corte vem com o total, para a tela dizer que há mais."""
-    resposta = _montar_busca().buscar(RequisicaoBusca(termo="binance", limite=1))
+    resposta = _montar_busca().buscar(RequisicaoBusca(termo="binance", limite=1, legado=True))
 
     assert [linha["id"] for linha in resposta["resultados"]] == ["t-1"]
     assert resposta["total"] == 2
@@ -56,7 +56,7 @@ def test_limite_corta_depois_do_ranking_e_avisa_edge_case() -> None:
 
 def test_filtro_por_tipo_restringe_os_candidatos_nominal() -> None:
     """Pedir só evidências tira a tarefa da lista, mesmo casando no nome."""
-    resposta = _montar_busca().buscar(RequisicaoBusca(termo="binance", tipos=("evidence",)))
+    resposta = _montar_busca().buscar(RequisicaoBusca(termo="binance", tipos=("evidence",), legado=True))
 
     assert [linha["id"] for linha in resposta["resultados"]] == ["e-1"]
 
