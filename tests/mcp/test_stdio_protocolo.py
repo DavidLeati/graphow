@@ -3,9 +3,6 @@
 import json
 import re
 
-from graphow.core.types import PapelAutor
-from graphow.kernel.patch_models import DadosPropostaPatch, PropostaPatch
-from graphow.kernel.planejamento_governanca import planejar_configuracao
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 from graphow.mcp.server import GraphowMCPServer
@@ -16,6 +13,7 @@ from graphow.mcp.stdio_protocolo import (
 )
 from graphow.mcp.stdio_server import executar_loop_stdio
 from graphow.storage.in_memory_store import InMemoryEventStore
+from tests.kernel.propostas_diretas import configurar_governanca
 from tests.mcp.apoio_as_doze import AS_DOZE
 
 
@@ -151,10 +149,8 @@ def test_initialize_declara_o_protocolo_da_memoria_em_instructions_nominal() -> 
 
 
 def _gravar_politica_global(kernel: WriteKernel, preset: str) -> None:
-    """O humano grava o preset global, como a tela de Governança faz."""
-    plano = planejar_configuracao("global", {"escopo": "global", "preset": preset}, kernel.obter_estado("main"))
-    dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=plano, justificativa="governanca")
-    assert kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso
+    """O humano grava o preset global, no nó que guarda a política."""
+    assert configurar_governanca(kernel, {"preset": preset})
 
 
 def test_initialize_diz_a_governanca_global_vigente_nominal() -> None:

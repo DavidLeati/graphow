@@ -87,7 +87,7 @@ DEFINICOES_DE_SETOR: tuple[DefinicaoSetor, ...] = (
         11,
         "web",
         "Canvas e API REST",
-        "Servidor HTTP, controladores REST por área e o canal de tempo real que leva cada commit ao canvas. Inclui a aba Configurações (governança global e por projeto, auditoria do árbitro) e as rotas que a servem, com o catálogo de gestos e presets lido da própria política.",
+        "Servidor HTTP, controladores REST por área e o canal de tempo real que leva cada commit ao canvas. Inclui a aba Configurações (o modo de cada Projeto e dos Goals abertos, que o humano muda no Projeto) e as rotas que a servem.",
     ),
     DefinicaoSetor(
         12,

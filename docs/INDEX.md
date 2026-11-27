@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 297 módulos · 41862 linhas · 484 classes**
+**16 alas · 293 módulos · 41130 linhas · 480 classes**
 
 ---
 
@@ -62,7 +62,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
 | 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 15 | 1627 | 39 |
-| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 26 | 4056 | 27 |
+| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 25 | 3799 | 26 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 14 | 1838 | 20 |
 | 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 22 | 2976 | 32 |
@@ -71,7 +71,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 515 | 12 |
 | 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2191 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
-| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 31 | 3810 | 60 |
+| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3335 | 57 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1732 | 38 |
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
@@ -100,7 +100,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 **10. Linha de Comando e Transporte** — Interface de terminal, resolução de dependências por subcomando e formatação de eventos para transporte SSE.
 
-**11. Canvas e API REST** — Servidor HTTP, controladores REST por área e o canal de tempo real que leva cada commit ao canvas. Inclui a aba Configurações (governança global e por projeto, auditoria do árbitro) e as rotas que a servem, com o catálogo de gestos e presets lido da própria política.
+**11. Canvas e API REST** — Servidor HTTP, controladores REST por área e o canal de tempo real que leva cada commit ao canvas. Inclui a aba Configurações (o modo de cada Projeto e dos Goals abertos, que o humano muda no Projeto) e as rotas que a servem.
 
 **12. Geração deste Catálogo** — Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Existe para que a documentação não seja mantida à mão.
 

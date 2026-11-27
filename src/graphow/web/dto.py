@@ -315,22 +315,6 @@ class RespostaMemoriaWeb:
 
 
 @dataclass(frozen=True)
-class RequisicaoGovernanca:
-    """DTO imutável de entrada da escrita de governança, global ou de um Projeto.
-
-    Os três campos são opcionais e chegam como o corpo os trouxe: quem decide
-    se são válidos é o planejamento do kernel, o mesmo do MCP. Um campo ausente
-    não troca o que está guardado; o preset salvo vale quando só a
-    `personalizada` ou só a `operacao` chega.
-    """
-
-    preset: Any = None
-    personalizada: Any = None
-    operacao: Any = None
-    ramo_id: str = "main"
-
-
-@dataclass(frozen=True)
 class RequisicaoModo:
     """DTO imutável de entrada da escrita do modo de um Projeto.
 

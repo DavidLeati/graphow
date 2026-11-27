@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-26 módulos · 4056 linhas · 27 classes
+25 módulos · 3799 linhas · 26 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -31,7 +31,6 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
-| [`kernel/planejamento_governanca.py`](#kernelplanejamentogovernanca) | 257 | Planeja a escrita da política de governança, comum à ferramenta MCP e à interface web. |
 | [`kernel/politica_governanca.py`](#kernelpoliticagovernanca) | 66 | Resolve a política de governança efetiva lendo o estado do grafo. |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
@@ -431,35 +430,6 @@ Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902).
 **Campos:** `CHAVES_PROIBIDAS: frozenset[str]`
 
 - `sanitizar_item(item: ItemPatch) -> None` — Verifica se o caminho ou valores contêm propriedades proibidas.
-
-## `kernel/planejamento_governanca.py`
-
-Planeja a escrita da política de governança, comum à ferramenta MCP e à interface web.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `ESCOPO_GLOBAL` | `str` | `'global'` |
-| `VALOR_HERDAR` | `str` | `'herdar'` |
-| `_NOMES_DOS_GESTOS` | `frozenset[str]` | `frozenset((gesto.value for gesto in Gesto))` |
-| `ROTULO_DA_GOVERNANCA_GLOBAL` | `str` | `'Governanca global'` |
-| `CAMPO_GRAVACAO_DO_GERENTE` | `str` | `'gravacao_do_gerente'` |
-| `GRAVACAO_APOS_APROVACAO` | `str` | `'apos_aprovacao'` |
-| `GRAVACOES_DO_GERENTE_ACEITAS` | `tuple[str, ...]` | `(GRAVACAO_APOS_APROVACAO, 'durante_alinhamento')` |
-| `PROPRIEDADES_OPERACIONAIS` | `tuple[str, ...]` | `(CAMPO_GRAVACAO_DO_GERENTE,)` |
-
-### `ErroDeConfiguracaoDeGovernanca` (ValueError)
-
-*serviço* — A configuração recebida não pode ser gravada: o texto da recusa e, quando há, cada problema.
-
-### Funções do módulo
-
-- `planejar_configuracao(escopo: str, argumentos: Mapping[str, Any], estado: GrafoEstado) -> tuple[ItemPatch, ...]` — As operações que gravam a política do escopo ('global' ou o id de um Projeto), ou a recusa.
-- `configuracao_salva(escopo: str, estado: GrafoEstado) -> dict[str, Any]` — O `preset` e a `personalizada` guardados no escopo; sem nada guardado, o padrão do nível.
-- `com_preset_salvo(escopo: str, argumentos: Mapping[str, Any], estado: GrafoEstado) -> dict[str, Any]` — Os argumentos com o preset guardado quando a chamada não traz um: trocar só a personalizada não troca o preset.
-- `descrever_politica(politica: PoliticaGovernanca) -> dict[str, Any]` — Política efetiva em forma serializável: o valor e a origem de cada gesto.
-- `descrever_politica_efetiva(escopo: str, estado: GrafoEstado) -> dict[str, Any]` — A política que vale no escopo, com a origem de cada gesto.
-- `ler_operacao_do_projeto(projeto: NoGrafo) -> dict[str, Any]` — As propriedades operacionais do Projeto; a que ninguém gravou volta como None.
-- `planejar_operacao(id_projeto: str, operacao: Any, estado: GrafoEstado) -> tuple[ItemPatch, ...]` — As operações que gravam as propriedades operacionais do Projeto; o valor nulo as apaga.
 
 ## `kernel/politica_governanca.py`
 

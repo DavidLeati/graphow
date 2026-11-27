@@ -49,7 +49,8 @@ def _chamar(metodo: str, url: str, corpo: dict[str, Any] | None = None, *, com_t
         with urllib.request.urlopen(requisicao) as resposta:
             return resposta.status, json.loads(resposta.read().decode("utf-8"))
     except urllib.error.HTTPError as erro:
-        return erro.code, json.loads(erro.read().decode("utf-8"))
+        texto = erro.read().decode("utf-8")
+        return erro.code, json.loads(texto) if texto.startswith("{") else {"texto": texto}
 
 
 def test_get_devolve_para_cada_projeto_o_modo_e_a_origem_nominal() -> None:
@@ -89,3 +90,19 @@ def test_put_recusa_corpo_ruim_identidade_declarada_e_falta_de_token_edge_case()
     assert "x" in campo["problemas"][0] and "papel" in recusa["mensagem"]
     assert sem_token in (401, 403) and inexistente == 404
     assert kernel.obter_estado().versao_log == versao
+
+
+def test_as_rotas_da_governanca_antiga_e_de_liberar_posse_respondem_404_edge_case() -> None:
+    """T4j2.2: a governança, a auditoria do árbitro, a do Projeto e a posse saíram da web."""
+    with _servidor() as (base_url, _):
+        leituras = [
+            _chamar("GET", f"{base_url}{caminho}")[0]
+            for caminho in ("/api/governanca", "/api/governanca/auditoria", "/api/projetos/proj-http/governanca")
+        ]
+        escritas = [
+            _chamar("PUT", f"{base_url}{caminho}", {"preset": "arbitragem_maxima"})[0]
+            for caminho in ("/api/governanca/global", "/api/projetos/proj-http/governanca")
+        ]
+        posse, _ = _chamar("POST", f"{base_url}/api/tarefas/task-1/liberar-posse", {})
+
+    assert leituras == [404, 404, 404] and escritas == [404, 404] and posse == 404

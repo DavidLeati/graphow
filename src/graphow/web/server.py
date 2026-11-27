@@ -20,13 +20,11 @@ from graphow.web.ontologia_publica import montar_ontologia_publica
 from graphow.web.rest_busca_controller import BuscaWebController
 from graphow.web.rest_canvas_controller import CanvasWebController
 from graphow.web.rest_fork_controller import ForkWebController
-from graphow.web.rest_governanca_controller import GovernancaWebController
 from graphow.web.rest_lineage_controller import LineageWebController
 from graphow.web.rest_memoria_controller import MemoriaWebController
 from graphow.web.rest_modo_controller import ModoWebController
 from graphow.web.rest_simulation_controller import SimulationWebController
 from graphow.web.rest_timeline_controller import TimelineWebController
-from graphow.web.rotas_governanca import tratar_get_governanca, tratar_put_governanca
 from graphow.web.rotas_modo import tratar_get_modo, tratar_put_modo
 from graphow.web.rotas_memoria import tratar_get_memoria, tratar_post_aprendizado, tratar_post_promocao
 from graphow.web.rotas_rastro import RastroWebController, tratar_get_rastro
@@ -105,7 +103,7 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         if handler:
             handler()
             return True
-        return tratar_get_modo(self, caminho, params) or tratar_get_governanca(self, caminho, params)
+        return tratar_get_modo(self, caminho, params)
 
     def do_POST(self) -> None:
         """Despacha requisições POST para controladores de mutação, simulação e memória."""
@@ -127,7 +125,7 @@ class GraphowHTTPHandler(ManipuladorProtegido):
     def do_PUT(self) -> None:
         """Despacha requisições PUT para edição de nós e persistência de layout."""
         url_parsed = urllib.parse.urlparse(self.path)
-        if tratar_put_modo(self, url_parsed.path) or tratar_put_governanca(self, url_parsed.path):
+        if tratar_put_modo(self, url_parsed.path):
             return
         if url_parsed.path in ("/api/layout", "/api/nodes"):
             tratar = self._tratar_put_layout if url_parsed.path == "/api/layout" else self._tratar_put_node
@@ -343,7 +341,6 @@ class GraphowThreadingServer(ThreadingHTTPServer):
         self.sim_ctrl: SimulationWebController = SimulationWebController(kernel)
         self.memoria_ctrl: MemoriaWebController = MemoriaWebController(kernel, self.identidade)
         self.modo_ctrl: ModoWebController = ModoWebController(kernel, self.identidade)
-        self.governanca_ctrl: GovernancaWebController = GovernancaWebController(kernel, self.identidade)
         self.rastro_ctrl: RastroWebController = RastroWebController(kernel, self.canvas_ctrl.memoria_da_conferencia)
         self.sse_ctrl: SSEWebController = SSEWebController()
         self.assets_provider: StaticAssetsProvider = StaticAssetsProvider()
