@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
+from graphow.orquestrador.leituras_do_git import LEITURAS_DO_GIT, LEITURAS_EM_TEXTO
 from tests.compat.ferramentas_removidas import AS_DEZESSETE_REMOVIDAS, OS_DOIS_COMANDOS_REMOVIDOS
 
 RAIZ_PROJETO: Path = Path(__file__).parent.parent.parent
@@ -210,6 +211,35 @@ def test_arquivos_citados_no_readme_existem_nominal() -> None:
         if not (RAIZ_PROJETO / caminho).exists() and not (RAIZ_PROJETO / "src" / "graphow" / caminho).exists()
     )
     assert not ausentes, ausentes
+
+
+def _linha_do_readme_com(trecho: str) -> str:
+    """A linha do README que contém o trecho; falha se ele não está lá."""
+    linhas = [linha for linha in _ler(CAMINHO_README).splitlines() if trecho in linha]
+    assert linhas, f"README sem '{trecho}'"
+    return linhas[0]
+
+
+def test_readme_diz_todas_as_leituras_que_o_hook_do_git_deixa_passar_nominal() -> None:
+    """O README não promete 'só' as leituras listadas se o hook libera mais (`stash show`, `config --list`)."""
+    linha = _linha_do_readme_com("`LEITURAS_DO_GIT`")
+    cauda = LEITURAS_EM_TEXTO.split(", branch e tag", 1)[1]
+    assert f"{len(LEITURAS_DO_GIT)} leituras" in linha
+    assert "stash list/show" in linha and "config --get/--get-all/--list" in linha, cauda
+
+
+def test_readme_diz_as_tres_formas_da_ancora_do_artifact_nominal() -> None:
+    """O Artifact fora do git (`sha256` e `caminho`) e o de ação externa também passam pelo kernel."""
+    linha = _linha_do_readme_com("`artifact_sem_ancora`")
+    assert "`sha256`" in linha and "`caminho`" in linha
+    assert "acao_externa" in linha
+
+
+def test_readme_nao_diz_que_os_tipos_legados_so_leem_edge_case() -> None:
+    """Caso de borda: ler, editar uma propriedade e remover seguem aceitos; só criar é recusado."""
+    linha = _linha_do_readme_com("Cinco tipos saíram de uso")
+    assert "só para leitura" not in linha
+    assert "só a criação é recusada" in linha
 
 
 def _ancoras_de(caminho: Path) -> set[str]:

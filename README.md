@@ -71,7 +71,7 @@ A escrita aceita onze tipos de nó (`TIPOS_DA_ESCRITA`, em `core/ontologia.py`),
 | `Sessao` | A sessão do humano que gravou memória. Pende do `Projeto` |
 | `Aprendizado` | O que sobrevive à sessão, com origem obrigatória |
 
-Os nove primeiros formam o livro-razão do Goal. `Sessao` e `Aprendizado` são a memória (ver "Memória em camadas"). Cinco tipos saíram de uso (`Setor`, `Note`, `Constraint`, `Run` e `Governanca`) e seguem só para leitura (ver "Legado e banco antigo").
+Os nove primeiros formam o livro-razão do Goal. `Sessao` e `Aprendizado` são a memória (ver "Memória em camadas"). Cinco tipos saíram de uso (`Setor`, `Note`, `Constraint`, `Run` e `Governanca`) e seguem lidos: só a criação é recusada (ver "Legado e banco antigo").
 
 **Contenção.** O `Projeto` contém o `Goal` e a `Sessao` por `contem`. O livro-razão pende do `Goal` por `contem` (a `Task` também por `decompoe`). O que a sessão grava pende dela por `produz`. A escrita usa 13 tipos de aresta, dos 18 que o enum `TipoAresta` guarda, na tabela de pares do `SchemaGate`.
 
@@ -80,7 +80,7 @@ Os nove primeiros formam o livro-razão do Goal. `Sessao` e `Aprendizado` são a
 - Nó fora da hierarquia (`no_fora_da_hierarquia`): todo nó novo, menos o `Projeto`, termina o lote com uma aresta de contenção chegando nele.
 - `Aprendizado` sem origem (`aprendizado_sem_origem`).
 - `Evidence` com ponteiro pela metade (`evidencia_sem_localizacao`) ou, sobre código, sem o `commit` ou o `sha256` (`evidencia_sem_ancora`). O ponteiro é inteiro, de arquivo (`arquivo`, `linhas`, `trecho`) ou de fonte (`fonte`, `local`, `trecho`).
-- `Artifact` sem o commit e os arquivos que o git diz que ele mudou (`artifact_sem_ancora`).
+- `Artifact` sem âncora (`artifact_sem_ancora`): o `commit` com os arquivos que o git diz que ele mudou, ou, fora de repositório git, o `sha256` com o `caminho`. O `Artifact` que deriva só de `Task` de `acao_externa` dispensa as duas.
 - Fechar o `Goal` sem a verificação final limpa no commit atual (`fechamento_sem_verificacao_limpa`).
 - Reescrever o livro do aceite (`alteracao_do_livro_do_aceite`): a verificação, o `Achado` e o `Criterio` só mudam pelas transições do livro.
 - Criar um dos tipos legados (`tipo_legado`).
@@ -223,7 +223,7 @@ Cada papel tem a sua flag: `--modelo-planejador`, `--modelo-aceite`, `--modelo-e
 
 O agente não escreve no git: quem commita é o orquestrador, no clone, depois da suíte. São cinco camadas (`orquestrador/trava_do_git.py`):
 
-1. **O hook PreToolUse** (`orquestrador/hook_do_git.py`), que a sessão recebe por `--settings`. Ele lê o comando Bash inteiro e acha o git depois de `&&`, `;` e `|`, em subshell, dentro de `bash -c`, atrás de `env`, `xargs` ou `timeout` e pelo caminho absoluto. Passam só as 16 leituras de `LEITURAS_DO_GIT` (`status`, `diff`, `log`, `show`, `blame`, `ls-files`, `rev-parse`, `grep` e outras oito), além do `branch` e do `tag` que listam, `stash list`, `remote -v` e `config --get`. O resto sai com código 2 e o motivo no stderr.
+1. **O hook PreToolUse** (`orquestrador/hook_do_git.py`), que a sessão recebe por `--settings`. Ele lê o comando Bash inteiro e acha o git depois de `&&`, `;` e `|`, em subshell, dentro de `bash -c`, atrás de `env`, `xargs` ou `timeout` e pelo caminho absoluto. Passam só as 16 leituras de `LEITURAS_DO_GIT` (`status`, `diff`, `log`, `show`, `blame`, `ls-files`, `rev-parse`, `grep` e outras oito), além do `branch` e do `tag` que listam, `stash list/show`, `remote -v` e `config --get/--get-all/--list`. O resto sai com código 2 e o motivo no stderr.
 2. **As regras de ferramenta** (`--disallowedTools`) negam o git de escrita pelo prefixo do comando. O disfarce escapa delas, e é o hook que o pega.
 3. **O ambiente da sessão** aponta `core.hooksPath` para hooks `reference-transaction` e `pre-push` que abortam toda atualização de ref e todo push.
 4. **A restauração do clone.** Antes de cada sessão o orquestrador guarda as refs e a configuração do clone, e depois a devolve como era. O commit que escapou volta à árvore com `reset --soft`, a ref criada some e a apagada volta.
