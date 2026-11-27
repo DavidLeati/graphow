@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-25 módulos · 3799 linhas · 26 classes
+25 módulos · 3771 linhas · 26 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -35,7 +35,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
 | [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
-| [`kernel/schema_gate.py`](#kernelschemagate) | 392 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
+| [`kernel/schema_gate.py`](#kernelschemagate) | 364 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
 | [`kernel/telemetria.py`](#kerneltelemetria) | 79 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
 | [`kernel/write_kernel.py`](#kernelwritekernel) | 253 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
 
@@ -308,7 +308,7 @@ O que só o humano escreve num Projeto e num Aprendizado.
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO` | `frozenset[str]` | `frozenset({'alcance'})` |
-| `PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO` | `frozenset[str]` | `frozenset({'nivel_autonomia', PROPRIEDADE_GOVERNANCA_DO_PROJETO, PROPRI…` |
+| `PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO` | `frozenset[str]` | `frozenset({'nivel_autonomia', PROPRIEDADE_GOVERNANCA_ANTIGA, PROPRIEDAD…` |
 
 ## `kernel/observadores.py`
 

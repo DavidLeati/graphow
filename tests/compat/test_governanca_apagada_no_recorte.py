@@ -1,8 +1,9 @@
 """T4j3.3 sobre o recorte do banco real (T4b): o banco guarda a governança que o código já não lê.
 
-O recorte traz o nó `governanca-global` e Projetos com `nivel_autonomia`. A
+O recorte traz o nó `Governanca` global e Projetos com `nivel_autonomia`. A
 política que os lia saiu na T4j3: o replay segue lendo os dois, a vista de um
-Goal antigo não tem mais a seção `Governanca`, e o replay segue lendo o nó antigo.
+Goal antigo não tem mais a seção `Governanca`, e o humano edita o nó antigo
+sem que a forma da configuração seja conferida.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import pytest
 
 from graphow.core.types import PapelAutor, TipoNo
 from graphow.kernel.composicao import abrir_kernel_sqlite
+from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.mcp.submissao import ContextoFerramentaMCP
 from graphow.mcp.ferramentas_leitura import FerramentasLeitura
@@ -22,6 +24,7 @@ from graphow.storage.sqlite_store import SQLiteEventStore
 from tests.compat.test_banco_real import _contar_eventos_sql, _evento_de, _ler_manifesto, _ler_registros
 
 TITULO_DA_SECAO: re.Pattern[str] = re.compile(r"^#+ Governanca\b", re.MULTILINE)
+PRESET_QUE_A_FORMA_RECUSAVA: str = "preset-que-nao-existe"
 
 
 @pytest.fixture(scope="module")
@@ -68,3 +71,25 @@ def test_a_vista_de_um_goal_antigo_nao_traz_a_secao_de_governanca_nominal(banco_
 
     assert conteudo.strip()
     assert TITULO_DA_SECAO.search(conteudo) is None
+
+
+def test_o_humano_edita_o_no_antigo_sem_recusa_de_forma_nominal(banco_do_recorte: Path, tmp_path: Path) -> None:
+    """T4j3.3: uma propriedade do nó `Governanca` que a validação antiga recusava passa, e fica gravada."""
+    copia = tmp_path / "copia.db"
+    copia.write_bytes(banco_do_recorte.read_bytes())
+    store, kernel = abrir_kernel_sqlite(copia)
+    try:
+        id_do_no = kernel.obter_view("main").listar_nos_por_tipo(TipoNo.GOVERNANCA)[0].id
+        edicao = ItemPatch(
+            op=OperacaoPatch.REPLACE,
+            path=f"/nos/{id_do_no}/propriedades/preset",
+            value=PRESET_QUE_A_FORMA_RECUSAVA,
+        )
+        dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=[edicao], justificativa="compat")
+        recibo = kernel.submeter_patch(PropostaPatch.criar(dados))
+        gravado = kernel.obter_estado("main").nos[id_do_no].propriedades["preset"]
+    finally:
+        store.fechar()
+
+    assert recibo.sucesso, recibo.mensagem
+    assert gravado == PRESET_QUE_A_FORMA_RECUSAVA

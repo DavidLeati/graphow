@@ -5,12 +5,6 @@ from typing import Any
 
 from graphow.core.exceptions import ErroPatchInvalido, ErroSegurancaPatch
 from graphow.core.falhas import ModoFalhaMAST
-from graphow.core.governanca import (
-    ID_GOVERNANCA_GLOBAL,
-    PROPRIEDADE_GOVERNANCA_DO_PROJETO,
-    validar_configuracao_do_projeto,
-    validar_configuracao_global,
-)
 from graphow.core.modo_do_projeto import PROPRIEDADE_MODO_DO_PROJETO, validar_modo_do_projeto
 from graphow.core.models import GrafoEstado
 from graphow.core.types import TipoAresta, TipoNo
@@ -185,63 +179,41 @@ class SchemaGate:
             return self._validar_criacao_no(ctx, criados)
         id_no = ctx.segmentos[1]
         if ctx.estado.contem_no(id_no) or id_no in criados.nos:
-            return self._validar_propriedade_de_governanca(ctx, criados)
+            return self._validar_propriedade_do_projeto(ctx, criados)
         return ResultadoValidacao.falha(
             f"Nó '{id_no}' não existe no grafo",
             "SchemaGate",
             modo=ModoFalhaMAST.REFERENCIA_INEXISTENTE,
         )
 
-    def _validar_propriedade_de_governanca(
+    def _validar_propriedade_do_projeto(
         self,
         ctx: ContextoValidacaoNo,
         criados: CriadosNoLote,
     ) -> ResultadoValidacao:
-        """Confere a escrita de uma propriedade do Governanca ou da `governanca` de um Projeto."""
+        """Confere a escrita da propriedade `modo` de um Projeto; qualquer outra propriedade é comum."""
         if len(ctx.segmentos) != SEGMENTOS_ATE_A_CHAVE or ctx.item.op == OperacaoPatch.REMOVE:
             return ResultadoValidacao.sucesso()
         id_no, chave = ctx.segmentos[1], ctx.segmentos[3]
         tipo = criados.nos.get(id_no) or ctx.estado.nos[id_no].tipo
-        if tipo == TipoNo.GOVERNANCA:
-            return self._recusar_governanca_malformada(validar_configuracao_global({chave: ctx.item.value}))
-        if tipo == TipoNo.PROJETO and chave == PROPRIEDADE_GOVERNANCA_DO_PROJETO:
-            return self._recusar_governanca_malformada(validar_configuracao_do_projeto(ctx.item.value))
         if tipo == TipoNo.PROJETO and chave == PROPRIEDADE_MODO_DO_PROJETO:
-            return self._recusar_governanca_malformada(validar_modo_do_projeto(ctx.item.value), "Modo do Projeto inválido")
+            return self._recusar_modo_malformado(validar_modo_do_projeto(ctx.item.value))
         return ResultadoValidacao.sucesso()
 
-    def _validar_governanca_declarada(self, tipo: TipoNo, valor: dict[str, Any]) -> ResultadoValidacao:
-        """Confere a política declarada na criação de um Governanca ou de um Projeto."""
+    def _validar_modo_declarado(self, tipo: TipoNo, valor: dict[str, Any]) -> ResultadoValidacao:
+        """Confere o `modo` declarado na criação de um Projeto."""
         propriedades = valor.get("propriedades", {})
-        if tipo == TipoNo.GOVERNANCA:
-            if valor["id"] != ID_GOVERNANCA_GLOBAL:
-                return self._recusar_governanca_fantasma(str(valor["id"]))
-            return self._recusar_governanca_malformada(validar_configuracao_global(propriedades))
-        if tipo == TipoNo.PROJETO and PROPRIEDADE_GOVERNANCA_DO_PROJETO in propriedades:
-            problemas = validar_configuracao_do_projeto(propriedades[PROPRIEDADE_GOVERNANCA_DO_PROJETO])
-            return self._recusar_governanca_malformada(problemas)
         if tipo == TipoNo.PROJETO and PROPRIEDADE_MODO_DO_PROJETO in propriedades:
-            problemas = validar_modo_do_projeto(propriedades[PROPRIEDADE_MODO_DO_PROJETO])
-            return self._recusar_governanca_malformada(problemas, "Modo do Projeto inválido")
+            return self._recusar_modo_malformado(validar_modo_do_projeto(propriedades[PROPRIEDADE_MODO_DO_PROJETO]))
         return ResultadoValidacao.sucesso()
 
-    def _recusar_governanca_fantasma(self, id_no: str) -> ResultadoValidacao:
-        """Só o singleton `governanca-global` é lido pela resolução: um segundo nó seria configuração fantasma."""
-        return ResultadoValidacao.falha(
-            f"O nó 'Governanca' '{id_no}' é recusado: a política de governança global vive só no "
-            f"nó '{ID_GOVERNANCA_GLOBAL}', e um segundo nó seria configuração que nenhum portão lê",
-            "SchemaGate",
-            {"id_esperado": ID_GOVERNANCA_GLOBAL},
-            modo=ModoFalhaMAST.ESTRUTURA_INCOMPLETA,
-        )
-
-    def _recusar_governanca_malformada(self, problemas: list[str], assunto: str = "Configuração de governança inválida") -> ResultadoValidacao:
-        """Recusa a configuração (de governança, ou o modo do Projeto) que a validação do domínio apontou como inválida."""
+    def _recusar_modo_malformado(self, problemas: list[str]) -> ResultadoValidacao:
+        """Recusa o `modo` do Projeto que a validação do domínio apontou como inválido."""
         if not problemas:
             return ResultadoValidacao.sucesso()
         detalhe = "; ".join(problemas)
         return ResultadoValidacao.falha(
-            f"{assunto}: {detalhe}",
+            f"Modo do Projeto inválido: {detalhe}",
             "SchemaGate",
             {"problemas": detalhe},
             modo=ModoFalhaMAST.ESTRUTURA_INCOMPLETA,
@@ -265,7 +237,7 @@ class SchemaGate:
                 modo=ModoFalhaMAST.TIPO_DESCONHECIDO,
             )
         criados.nos[str(valor["id"])] = tipo
-        return self._validar_governanca_declarada(tipo, valor)
+        return self._validar_modo_declarado(tipo, valor)
 
     def _validar_estrutura_do_no(self, valor: Any) -> ResultadoValidacao:
         """Um objeto com 'id' e 'tipo', e 'propriedades', quando vier, também objeto.

@@ -300,7 +300,7 @@ def test_cada_goal_do_mesmo_setor_segue_no_proprio_lote_nominal() -> None:
 
 
 def test_governanca_fica_fora_do_contrato_edge_case() -> None:
-    """Caso de borda: o contrato recusa criar a Governanca, que o SchemaGate já recusaria pela forma."""
+    """Caso de borda: o contrato recusa criar a Governanca, que só o humano escreve."""
     proposta = PropostaPatch.criar(
         DadosPropostaPatch(autor="graphow-orquestrar", papel=ORQUESTRADOR, operacoes=(_no("gov", TipoNo.GOVERNANCA),), goal_conduzido="goal")
     )
