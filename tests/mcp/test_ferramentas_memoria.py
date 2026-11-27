@@ -18,13 +18,15 @@ from graphow.mcp.server import GraphowMCPServer
 
 from tests.mcp.apoio_memoria_da_sessao import EVIDENCIA_DE_ARQUIVO, banco_vazio, nos_do_tipo, total_de_nos
 
-# A sessao dos cenarios antigos ja existe (sob um Setor): o repositorio so vale quando a Sessao nasce.
+# A sessao dos cenarios ja existe (sob o Projeto): o repositorio so vale quando a Sessao nasce.
 SESSAO_ANTIGA: dict[str, str] = {"id_sessao": "sess", "repositorio": ".", "como_aplicar": "aplique"}
 
 
 def _no(id_no: str, tipo: TipoNo, rotulo: str) -> ItemPatch:
     """Operação de criação de nó; o Artifact leva o commit, que é a âncora dele."""
     propriedades = {"commit": "c0ffee0000000000000000000000000000000000"} if tipo == TipoNo.ARTIFACT else {}
+    if tipo == TipoNo.EVIDENCE:
+        propriedades = {"fonte": "chamado 1", "trecho": "o campo aceita lixo"}
     return ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value={"id": id_no, "tipo": tipo.value, "rotulo": rotulo, "propriedades": propriedades})
 
 
@@ -39,7 +41,7 @@ def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
 
 
 def _montar_kernel() -> WriteKernel:
-    """Hierarquia com uma sessão que já produziu uma decisão e um artefato."""
+    """Projeto com uma sessão que já produziu uma decisão e uma evidência, e um Goal com um artefato."""
     kernel = montar_kernel_em_memoria()
     recibo = kernel.submeter_patch(
         PropostaPatch.criar(
@@ -48,14 +50,16 @@ def _montar_kernel() -> WriteKernel:
                 papel=PapelAutor.HUMANO,
                 operacoes=[
                     _no("proj", TipoNo.PROJETO, "Projeto"),
-                    _no("setor", TipoNo.SETOR, "Setor"),
-                    _aresta("proj", "setor", TipoAresta.CONTEM),
                     _no("sess", TipoNo.SESSAO, "Sessao"),
-                    _aresta("setor", "sess", TipoAresta.CONTEM),
+                    _aresta("proj", "sess", TipoAresta.CONTEM),
                     _no("dec-1", TipoNo.DECISION, "Decisao"),
                     _aresta("sess", "dec-1", TipoAresta.PRODUZ),
+                    _no("ev-1", TipoNo.EVIDENCE, "Evidencia"),
+                    _aresta("sess", "ev-1", TipoAresta.PRODUZ),
+                    _no("goal", TipoNo.GOAL, "Goal"),
+                    _aresta("proj", "goal", TipoAresta.CONTEM),
                     _no("art-1", TipoNo.ARTIFACT, "Artefato"),
-                    _aresta("sess", "art-1", TipoAresta.PRODUZ),
+                    _aresta("goal", "art-1", TipoAresta.CONTEM),
                 ],
                 justificativa="cenario",
             )
@@ -268,7 +272,7 @@ def _encerrar(kernel: WriteKernel) -> None:
 
 def _condensar(servidor: GraphowMCPServer, **mudancas: object) -> dict[str, Any]:
     """Chama `condensar_sessao` na sessao `sess` do cenario, com o corpo e a origem de sempre."""
-    pedido = {"id_sessao": "sess", "corpo": "Decidimos o recorte.\nO artefato sustenta.", "origens": ["dec-1", "art-1"], **mudancas}
+    pedido = {"id_sessao": "sess", "corpo": "Decidimos o recorte.\nO artefato sustenta.", "origens": ["dec-1", "ev-1"], **mudancas}
     return servidor.executar_ferramenta("condensar_sessao", pedido)
 
 
@@ -299,7 +303,7 @@ def test_condensar_guarda_as_origens_e_quem_condensou_nominal() -> None:
     _condensar(servidor)
 
     sessao = kernel.obter_view().obter_no("sess")
-    assert sessao.obter_propriedade("condensacao_origens") == ["dec-1", "art-1"]
+    assert sessao.obter_propriedade("condensacao_origens") == ["dec-1", "ev-1"]
     assert (sessao.obter_propriedade("condensada_por"), sessao.obter_propriedade("condensada_por_papel")) == ("autor", "humano")
 
 

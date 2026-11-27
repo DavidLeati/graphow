@@ -6,30 +6,32 @@ from graphow.core.types import TipoAresta
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 from graphow.mcp.server import GraphowMCPServer
+from tests.apoio_do_livro import gravar_legado
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no
 
 TELA: str = "tela de Memoria"
 
 
 def _kernel(*, modo: str | None = "autonomo", sessao_sob_o_setor: bool = False) -> WriteKernel:
-    """Projeto com o modo dado, duas Sessoes (a e b) com uma Decision na a, e um Goal."""
+    """Projeto com o modo dado, duas Sessoes (a e b) com uma Decision na a, e um Goal.
+
+    A Sessao a pende do Projeto; com `sessao_sob_o_setor` ela entra como o banco antigo a guarda, sob um Setor.
+    """
     propriedades = {"modo": modo} if modo else {}
-    pai_de_a = "setor" if sessao_sob_o_setor else "proj"
-    return kernel_com(
+    sessao_a = (no("sess-a", "Sessao"), no("dec-a", "Decision"), aresta("sess-a", "dec-a", "produz"))
+    kernel = kernel_com(
         (
             no("proj", "Projeto", **propriedades),
-            no("setor", "Setor"),
-            aresta("proj", "setor", "contem"),
-            no("sess-a", "Sessao"),
-            aresta(pai_de_a, "sess-a", "contem"),
-            no("dec-a", "Decision"),
-            aresta("sess-a", "dec-a", "produz"),
             no("sess-b", "Sessao"),
             aresta("proj", "sess-b", "contem"),
             no("goal", "Goal", descricao="Validar o e-mail"),
             aresta("proj", "goal", "contem"),
+            *(() if sessao_sob_o_setor else (*sessao_a, aresta("proj", "sess-a", "contem"))),
         )
     )
+    if sessao_sob_o_setor:
+        gravar_legado(kernel, (no("setor", "Setor"), aresta("proj", "setor", "contem"), *sessao_a, aresta("setor", "sess-a", "contem")))
+    return kernel
 
 
 def _servidor(kernel: WriteKernel) -> GraphowMCPServer:

@@ -28,30 +28,30 @@ def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
 
 
 def _montar_operacoes() -> tuple[ItemPatch, ...]:
-    """Dois setores: um com oito tarefas abertas, outro com trabalho já encerrado."""
+    """Dois Goals: um com oito tarefas abertas, outro com trabalho já encerrado; as sessões pendem do Projeto."""
     operacoes = [
         _no("proj-1", TipoNo.PROJETO, "Projeto de cache"),
-        _no("setor-1", TipoNo.SETOR, "Setor de infraestrutura"),
+        _no("goal-1", TipoNo.GOAL, "Goal de infraestrutura"),
         _no("sess-1", TipoNo.SESSAO, "Sessao corrente"),
-        _no("setor-2", TipoNo.SETOR, "Setor arquivado"),
+        _no("goal-2", TipoNo.GOAL, "Goal arquivado"),
         _no("sess-2", TipoNo.SESSAO, "Sessao encerrada"),
         _no("t-velha", TipoNo.TASK, "Cache antigo desativado", status=StatusTask.CONCLUIDO.value),
-        _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
-        _aresta("setor-1", "sess-1", TipoAresta.CONTEM),
-        _aresta("proj-1", "setor-2", TipoAresta.CONTEM),
-        _aresta("setor-2", "sess-2", TipoAresta.CONTEM),
-        _aresta("sess-2", "t-velha", TipoAresta.PRODUZ),
+        _aresta("proj-1", "goal-1", TipoAresta.CONTEM),
+        _aresta("proj-1", "sess-1", TipoAresta.CONTEM),
+        _aresta("proj-1", "goal-2", TipoAresta.CONTEM),
+        _aresta("proj-1", "sess-2", TipoAresta.CONTEM),
+        _aresta("goal-2", "t-velha", TipoAresta.CONTEM),
     ]
     for indice in range(8):
         operacoes.append(
             _no(f"t{indice}", TipoNo.TASK, f"Tarefa de cache {indice}", status=StatusTask.PENDENTE.value)
         )
-        operacoes.append(_aresta("sess-1", f"t{indice}", TipoAresta.PRODUZ))
+        operacoes.append(_aresta("goal-1", f"t{indice}", TipoAresta.CONTEM))
     return tuple(operacoes)
 
 
 def _montar_kernel() -> WriteKernel:
-    """Escreve o cenário como humano, que é quem pode criar a camada de navegação."""
+    """Escreve o cenário como humano, que é quem pode criar o Goal."""
     kernel = montar_kernel_em_memoria()
     recibo = kernel.submeter_patch(
         PropostaPatch.criar(
@@ -123,8 +123,8 @@ def test_filtro_de_tipo_valido_segue_funcionando() -> None:
 
 
 def test_vista_de_conteiner_traz_o_panorama_agregado() -> None:
-    """A vista do setor precisa dizer o progresso sem listar as oito tarefas."""
-    resposta = _servidor().executar_ferramenta("ler_vista", {"id_alvo": "setor-1"})
+    """A vista do Projeto precisa dizer o progresso do Goal sem listar as oito tarefas."""
+    resposta = _servidor().executar_ferramenta("ler_vista", {"id_alvo": "proj-1"})
 
     assert resposta["sucesso"] is True
     assert "Panorama dos Filhos" in resposta["conteudo"]
@@ -132,12 +132,12 @@ def test_vista_de_conteiner_traz_o_panorama_agregado() -> None:
     assert "trabalho aberto" in resposta["conteudo"]
 
 
-def test_vista_do_projeto_aponta_o_setor_com_trabalho_aberto() -> None:
+def test_vista_do_projeto_aponta_o_goal_com_trabalho_aberto() -> None:
     """É o que troca a varredura da hierarquia por uma descida orientada."""
     resposta = _servidor().executar_ferramenta("ler_vista", {"id_alvo": "proj-1"})
 
-    linhas = [linha for linha in resposta["conteudo"].splitlines() if "setor-" in linha]
-    assert "setor-1" in linhas[0]
+    linhas = [linha for linha in resposta["conteudo"].splitlines() if "goal-" in linha]
+    assert "goal-1" in linhas[0]
     assert "trabalho aberto" in linhas[0]
 
 
