@@ -1,28 +1,12 @@
 """O orquestrador grava a raiz do repositório no Projeto do hook (papel `sistema`) que ainda não a diz, uma vez, e em mais nenhum."""
 
 from collections.abc import Sequence
-from typing import Any
 
-from graphow.core.types import PapelAutor, TipoAresta, TipoNo
+from graphow.core.types import PapelAutor
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
-
-SESSAO: str = sessao_do_goal("goal")
-
-
-def _no(id_no: str, tipo: TipoNo, propriedades: dict[str, Any] | None = None) -> ItemPatch:
-    """Cria um nó com as propriedades dadas."""
-    valor = {"id": id_no, "tipo": tipo.value, "rotulo": id_no, "propriedades": propriedades or {}}
-    return ItemPatch(OperacaoPatch.ADD, f"/nos/{id_no}", valor)
-
-
-def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
-    """Cria a aresta tipada entre os dois nós."""
-    id_aresta = f"{tipo.value}-{origem}-{destino}"
-    valor = {"id": id_aresta, "origem_id": origem, "destino_id": destino, "tipo": tipo.value}
-    return ItemPatch(OperacaoPatch.ADD, f"/arestas/{id_aresta}", valor)
+from tests.apoio_do_livro import CONDUCAO, lote_do_goal, lote_do_projeto, submeter as submeter_lote
 
 
 def _repositorio(id_projeto: str, texto: str) -> ItemPatch:
@@ -32,26 +16,19 @@ def _repositorio(id_projeto: str, texto: str) -> ItemPatch:
 
 def _submeter(kernel: WriteKernel, operacoes: Sequence[ItemPatch], papel: PapelAutor = PapelAutor.ORQUESTRADOR) -> ResultadoSubmissao:
     """Um lote sob o papel dado; o do orquestrador diz o Goal que conduz."""
-    conduzido = "goal" if papel == PapelAutor.ORQUESTRADOR else None
-    dados = DadosPropostaPatch(autor="quem", papel=papel, operacoes=tuple(operacoes), justificativa="teste", goal_conduzido=conduzido)
-    return kernel.submeter_patch(PropostaPatch.criar(dados))
+    return submeter_lote(kernel, operacoes, papel)
 
 
 def _kernel_com_ambiente_do_hook(*projetos: str) -> WriteKernel:
     """Os Projetos dados, criados pelo hook (papel `sistema`), cada um sem `repositorio`."""
     kernel = montar_kernel_em_memoria()
-    assert _submeter(kernel, [_no(id_projeto, TipoNo.PROJETO) for id_projeto in projetos], PapelAutor.SISTEMA).sucesso
+    assert _submeter(kernel, [item for id_projeto in projetos for item in lote_do_projeto(id_projeto)], PapelAutor.SISTEMA).sucesso
     return kernel
 
 
 def _goal_no_projeto(id_projeto: str, *extras: ItemPatch) -> list[ItemPatch]:
-    """O Goal conduzido, a Sessao dele e o Setor, pendurados no Projeto, mais o que o lote acrescenta."""
-    return [
-        _no("setor", TipoNo.SETOR), _aresta(id_projeto, "setor", TipoAresta.CONTEM),
-        _no(SESSAO, TipoNo.SESSAO, {"status": "ativa"}), _aresta("setor", SESSAO, TipoAresta.CONTEM),
-        _no("goal", TipoNo.GOAL, {"orquestracao": {"modo": "autonomo"}}), _aresta(SESSAO, "goal", TipoAresta.PRODUZ),
-        *extras,
-    ]
+    """O Goal conduzido, pendurado no Projeto por `contem`, mais o que o lote acrescenta."""
+    return [*lote_do_goal(projeto=id_projeto, **CONDUCAO), *extras]
 
 
 def test_orquestrador_grava_o_repositorio_no_projeto_do_hook_que_contem_o_goal_nominal() -> None:
@@ -86,7 +63,7 @@ def test_orquestrador_nao_grava_o_repositorio_de_projeto_fora_do_goal_edge_case(
 def test_orquestrador_nao_grava_o_repositorio_no_projeto_do_humano_edge_case() -> None:
     """Caso de borda: o Projeto do humano, mesmo sem `repositorio` e com o Goal dentro, não ganha a raiz; só o do hook (`sistema`) a ganha."""
     kernel = montar_kernel_em_memoria()
-    assert _submeter(kernel, [_no("proj-app", TipoNo.PROJETO)], PapelAutor.HUMANO).sucesso
+    assert _submeter(kernel, list(lote_do_projeto("proj-app")), PapelAutor.HUMANO).sucesso
 
     recibo = _submeter(kernel, _goal_no_projeto("proj-app", _repositorio("proj-app", "C:/dev/app")))
 
