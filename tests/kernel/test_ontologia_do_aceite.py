@@ -141,16 +141,3 @@ def test_fere_so_vai_do_achado_ao_criterio_ou_a_decisao_edge_case() -> None:
     errada = _submeter(kernel, [*_produzido("ev", TipoNo.EVIDENCE, "goal"), _aresta("ev", "crit-1", TipoAresta.FERE)])
 
     assert not errada.sucesso and "fere" in errada.mensagem
-
-
-@pytest.mark.parametrize("papel", [PapelAutor.PLANEJADOR, PapelAutor.EXECUTOR, PapelAutor.REVISOR, PapelAutor.ARBITRO])
-@pytest.mark.parametrize("tipo", [TipoNo.CRITERIO, TipoNo.ACHADO])
-def test_agente_nao_cria_criterio_nem_achado_nem_sob_estrutura_ilimitada_edge_case(papel: PapelAutor, tipo: TipoNo) -> None:
-    """Caso de borda: o critério é do humano e o achado é do orquestrador, mesmo com a estrutura aberta aos agentes."""
-    politica = {"preset": "personalizada", "personalizada": {"estrutura": "ilimitado"}}
-    kernel = _kernel_com_goal_do_gerente(**{PROPRIEDADE_GOVERNANCA_DO_PROJETO: politica})
-
-    recibo = _submeter(kernel, _produzido("novo", tipo, "goal"), papel)
-
-    assert not recibo.sucesso
-    assert tipo.value in recibo.mensagem

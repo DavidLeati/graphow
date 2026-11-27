@@ -10,10 +10,11 @@ import urllib.error
 import urllib.request
 
 from graphow.core.types import PapelAutor
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.server import EnderecoServidor, GraphowWebServer
+from tests.apoio_do_livro import gravar_legado
 from tests.web.cliente_http import cabecalhos_de_escrita
 
 Resposta = tuple[int, dict[str, Any]]
@@ -66,19 +67,17 @@ def _montar_hierarquia(base_url: str) -> None:
 
 
 def _arbitro_escreve(kernel: WriteKernel) -> None:
-    """O árbitro registra uma Decision pendurada na sessão: eventos de papel `arbitro` no log."""
+    """O árbitro registra uma Decision pendurada na sessão: eventos de papel `arbitro` no log, que o replay lê.
+
+    O árbitro já não escreve pelo kernel: o evento entra como o banco do dono o guarda.
+    """
     no = {"id": "dec-arb", "tipo": "Decision", "rotulo": "Decisao do arbitro", "propriedades": {}}
     aresta = {"id": "prod-dec-arb", "origem_id": "sess-http", "destino_id": "dec-arb", "tipo": "produz"}
-    dados = DadosPropostaPatch(
-        autor="arbitro-1",
-        papel=PapelAutor.ARBITRO,
-        operacoes=(
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/dec-arb", value=no),
-            ItemPatch(op=OperacaoPatch.ADD, path="/arestas/prod-dec-arb", value=aresta),
-        ),
-        justificativa="Decisao de teste",
+    operacoes = (
+        ItemPatch(op=OperacaoPatch.ADD, path="/nos/dec-arb", value=no),
+        ItemPatch(op=OperacaoPatch.ADD, path="/arestas/prod-dec-arb", value=aresta),
     )
-    assert kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso is True
+    gravar_legado(kernel, operacoes, PapelAutor.ARBITRO, autor="arbitro-1")
 
 
 def test_ler_a_governanca_global_pelo_servidor_nominal() -> None:

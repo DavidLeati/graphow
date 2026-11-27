@@ -40,10 +40,8 @@ SEGMENTOS_ATE_A_CHAVE: int = 4
 class SchemaGate:
     """Portão de validação estrutural contra as regras formais da ontologia.
 
-    Esta tabela responde "que pares de tipos essa aresta admite". Quem responde
-    "que papel pode criá-la ou removê-la" é `kernel/matriz_papeis.py`, aplicada
-    pelo RoleGate. As duas vivem lado a lado de propósito: uma aresta nova exige
-    entrada nas duas, e o teste de estrutura recusa qualquer tipo sem dono.
+    Esta tabela responde "que pares de tipos essa aresta admite". Quem pode
+    escrever no grafo é o RoleGate: humano, orquestrador e o hook.
     """
 
     # Os pares do aceite no centro (Criterio, Achado e `fere`) vêm de kernel/pares_do_aceite.py,

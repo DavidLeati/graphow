@@ -61,20 +61,6 @@ def test_o_orquestrador_nao_cria_projeto_com_modo_edge_case() -> None:
     assert recibo.modo_de_falha == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL.value
 
 
-@pytest.mark.parametrize("papel", [PapelAutor.EXECUTOR, PapelAutor.ARBITRO])
-def test_agente_nao_escreve_o_modo_do_projeto_edge_case(papel: PapelAutor) -> None:
-    """Caso de borda: nenhum papel de agente, nem o árbitro, troca o modo; a mensagem diz que é do humano."""
-    kernel = montar_kernel_em_memoria()
-    assert _como(PapelAutor.HUMANO, kernel, [_no("proj", TipoNo.PROJETO)]).sucesso
-
-    troca = _como(papel, kernel, [_propriedade("proj", "modo", "autonomo")])
-    criacao = _como(papel, kernel, [_no("proj-2", TipoNo.PROJETO, {"modo": "autonomo"})])
-
-    assert not troca.sucesso and not criacao.sucesso
-    assert "'modo'" in troca.mensagem and "humano" in troca.mensagem
-    assert _modo_gravado(kernel) is None and _modo_gravado(kernel, "proj-2") is None
-
-
 def test_modo_turbo_escrito_pelo_humano_e_recusado_na_troca_edge_case() -> None:
     """T4j1.5: o SchemaGate recusa o valor fora dos dois, mesmo vindo do humano, e o modo gravado fica como estava."""
     kernel = montar_kernel_em_memoria()

@@ -4,8 +4,8 @@ A composição em si é pura e mora em `core/governanca.py`; aqui só se acha o 
 global e o Projeto do alvo. A política vive no grafo para o replay ser
 determinístico: o veredito do kernel depende só do log.
 
-O RoleGate (`gestos_de_no.py`, `permissao_de_aresta.py`), a autorização do MCP, as
-vistas e o motor reativo leem a política por aqui.
+A autorização do MCP, as vistas e o motor reativo leem a política por aqui. O
+RoleGate já não a consulta: nenhum agente escreve.
 """
 
 from graphow.core.composicao_governanca import compor_mais_restritiva

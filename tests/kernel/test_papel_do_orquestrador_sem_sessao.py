@@ -11,6 +11,7 @@ from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.papel_do_orquestrador import sessao_do_goal, validar_escrita_do_orquestrador
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch, ResultadoValidacao
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
+from tests.apoio_do_livro import gravar_legado
 
 ORQUESTRADOR: PapelAutor = PapelAutor.ORQUESTRADOR
 COMMIT: str = "abc1230000000000000000000000000000000000"
@@ -269,9 +270,15 @@ def test_a_recusa_chega_ao_recibo_do_kernel_pelo_portao_de_papel_edge_case(opera
 
 
 def _kernel_com_projeto(papel: PapelAutor) -> WriteKernel:
-    """O Projeto sem `repositorio`, criado pelo papel dado (o hook é `sistema`)."""
+    """O Projeto sem `repositorio`, criado pelo papel dado (o hook é `sistema`).
+
+    O hook já não cria nó: o Projeto dele entra como evento, do jeito que o banco do dono o guarda.
+    """
     kernel = montar_kernel_em_memoria()
-    assert _submeter(kernel, [_no("proj", TipoNo.PROJETO)], papel).sucesso
+    if papel == PapelAutor.SISTEMA:
+        gravar_legado(kernel, [_no("proj", TipoNo.PROJETO)], papel)
+    else:
+        assert _submeter(kernel, [_no("proj", TipoNo.PROJETO)], papel).sucesso
     return kernel
 
 

@@ -6,11 +6,11 @@
 
 **Pacote:** `graphow.kernel`
 
-Os quatro portões de governança, a conversão de JSON Patch em eventos e o commit transacional. Único caminho de mutação do estado compartilhado. O RoleGate decide cada gesto pela política de governança do Projeto do alvo (humano ou árbitro, a mais restritiva quando o nó tem mais de um Projeto), mantém sempre humanos a promoção global e a configuração da governança, e o InvariantGate só deixa o Goal do aceite no centro (conduzido pelo orquestrador ou com Criterio) fechar com a verificação final limpa no commit atual, todo critério atendido e nenhum achado bloqueante aberto, para qualquer papel. O papel orquestrador, que nenhum servidor MCP alcança, tem contrato próprio: grava o Goal que conduz e nunca toca as reservas do humano.
+Os quatro portões de governança, a conversão de JSON Patch em eventos e o commit transacional. Único caminho de mutação do estado compartilhado. O RoleGate deixa passar o humano, aplica ao orquestrador o contrato próprio, deixa ao hook (papel `sistema`) só o status da Sessao que já existe e recusa os papéis de agente, que saíram na fase 1, e o InvariantGate só deixa o Goal do aceite no centro (conduzido pelo orquestrador ou com Criterio) fechar com a verificação final limpa no commit atual, todo critério atendido e nenhum achado bloqueante aberto, para qualquer papel. O papel orquestrador, que nenhum servidor MCP alcança, tem contrato próprio: grava o Goal que conduz e nunca toca as reservas do humano.
 
 ## Inventário
 
-29 módulos · 5212 linhas · 32 classes
+26 módulos · 4080 linhas · 27 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -22,25 +22,22 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/estrutura_apos_lote.py`](#kernelestruturaaposlote) | 135 | Hierarquia e origem conferidas no estado depois do lote, e não na lista de criações. |
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
-| [`kernel/gestos_de_no.py`](#kernelgestosdeno) | 242 | Gestos de governança que o RoleGate aplica aos nós: quem os faz é decidido pela política do projeto. |
 | [`kernel/invariant_gate.py`](#kernelinvariantgate) | 230 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
 | [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 394 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
 | [`kernel/localizacao.py`](#kernellocalizacao) | 195 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
-| [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 251 | Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo. |
+| [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 21 | O que só o humano escreve num Projeto e num Aprendizado. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
 | [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 362 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
-| [`kernel/permissao_de_aresta.py`](#kernelpermissaodearesta) | 292 | Permissão por papel na camada de arestas: quem cria e remove cada aresta, conforme o que ela liga. |
 | [`kernel/planejamento_governanca.py`](#kernelplanejamentogovernanca) | 257 | Planeja a escrita da política de governança, comum à ferramenta MCP e à interface web. |
 | [`kernel/politica_governanca.py`](#kernelpoliticagovernanca) | 66 | Resolve a política de governança efetiva lendo o estado do grafo. |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
-| [`kernel/role_gate.py`](#kernelrolegate) | 391 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
-| [`kernel/schema_gate.py`](#kernelschemagate) | 394 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
+| [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
+| [`kernel/schema_gate.py`](#kernelschemagate) | 392 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
 | [`kernel/telemetria.py`](#kerneltelemetria) | 79 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
-| [`kernel/veredito_reservado.py`](#kernelvereditoreservado) | 56 | A propriedade `veredito` de uma Evidence é de quem julga: revisor, humano ou árbitro. |
 | [`kernel/write_kernel.py`](#kernelwritekernel) | 276 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
 
 ## `kernel/alcance_do_goal.py`
@@ -221,37 +218,6 @@ Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes 
 - `validar_caminho(item: ItemPatch, segmentos: tuple[str, ...]) -> ResultadoValidacao` — O caminho nomeia um nó ou uma aresta, numa forma que o log grava como ela é.
 - `validar_identidade(ctx: ContextoValidacaoNo, criados: CriadosNoLote) -> ResultadoValidacao` — O valor cria o elemento que o caminho nomeia, e esse id ainda não existe.
 
-## `kernel/gestos_de_no.py`
-
-Gestos de governança que o RoleGate aplica aos nós: quem os faz é decidido pela política do projeto.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `CAMINHO_DO_STATUS` | `str` | `'/propriedades/status'` |
-| `CAMINHO_DA_ENTREGA` | `str` | `f'/propriedades/{CAMPO_ENTREGA}'` |
-| `STATUS_DE_QUEM_EXECUTA` | `frozenset[str]` | `frozenset({StatusTask.EM_ANDAMENTO.value, StatusTask.PRONTO_PARA_REVISA…` |
-
-### `ContextoPermissaoEdicao`
-
-*DTO imutável* — DTO imutável para parâmetros de validação de permissão de edição.
-
-**Campos:** `segmentos: Sequence[str]`, `item: ItemPatch`, `contexto: ContextoPapel`
-
-### `GestosDeNo`
-
-*serviço* — Aplica os gestos da política de governança às operações sobre nós.
-
-- `politica_do_no(id_no: str, contexto: ContextoPapel) -> PoliticaGovernanca` — Política efetiva do projeto do nó, lida só do estado do grafo.
-- `exigir(gesto: Gesto, id_no: str, contexto: ContextoPapel) -> ResultadoValidacao` — Aprova se a política do projeto do nó entrega o gesto ao papel; senão diz qual falta.
-- `validar_status_na_criacao(tipo_no: TipoNo, item: ItemPatch, contexto: ContextoPapel) -> ResultadoValidacao` — Goal nascido concluído e Sessão nascida encerrada passam pelo gesto que os fecharia.
-- `validar_tipo_exclusivo(no: NoGrafo, ctx: ContextoPermissaoEdicao) -> ResultadoValidacao` — Constraint e Governanca são do humano; o gesto `constraint` abre o primeiro ao árbitro.
-- `validar_exclusao(no: NoGrafo, ctx: ContextoPermissaoEdicao) -> ResultadoValidacao` — A exclusão que o gesto `excluir` entrega ao árbitro, menos a da Question que ele abriu.
-- `recusar_remocao(no: NoGrafo, ctx: ContextoPermissaoEdicao, motivo: str) -> ResultadoValidacao` — Diz que o papel não remove aquele tipo de nó, e por quê.
-- `validar_encerramento_de_questao(no: NoGrafo, ctx: ContextoPermissaoEdicao) -> ResultadoValidacao` — Encerrar a Question é o gesto `responder_questao`: do humano, ou do árbitro se a política o entrega.
-- `recusar_encerramento_de_questao(id_questao: str, papel: PapelAutor, politica: PoliticaGovernanca | None) -> ResultadoValidacao` — Explica que só a resposta do humano, ou do árbitro que a política autoriza, encerra a dúvida.
-- `validar_status_que_exige_gesto(no: NoGrafo, ctx: ContextoPermissaoEdicao) -> ResultadoValidacao` — Fechar um Goal e encerrar uma Sessão, por escrita de status, são gestos da política.
-- `validar_acao_externa(no: NoGrafo, ctx: ContextoPermissaoEdicao) -> ResultadoValidacao` — A Task de ação externa é do humano, salvo quando a política a entrega ao executor.
-
 ## `kernel/invariant_gate.py`
 
 Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate).
@@ -338,50 +304,12 @@ Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal
 
 ## `kernel/matriz_papeis.py`
 
-Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo.
+O que só o humano escreve num Projeto e num Aprendizado.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `TIPOS_EXCLUSIVOS_DO_HUMANO` | `frozenset[TipoNo]` | `frozenset({TipoNo.CONSTRAINT, TipoNo.GOVERNANCA, TipoNo.CRITERIO, TipoN…` |
-| `TIPOS_EDITAVEIS_PELO_SISTEMA` | `frozenset[TipoNo]` | `frozenset({TipoNo.RUN, TipoNo.SESSAO})` |
-| `TIPOS_CUJA_REMOCAO_EXIGE_HUMANO` | `frozenset[TipoNo]` | `frozenset({TipoNo.CONSTRAINT, TipoNo.QUESTION, TipoNo.APRENDIZADO})` |
 | `PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO` | `frozenset[str]` | `frozenset({'alcance'})` |
-| `STATUS_DE_QUESTION_ESCRITOS_POR_AGENTES` | `frozenset[str]` | `frozenset({StatusQuestion.ABERTA.value})` |
 | `PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO` | `frozenset[str]` | `frozenset({'nivel_autonomia', PROPRIEDADE_GOVERNANCA_DO_PROJETO, PROPRI…` |
-| `STATUS_DE_QUESTION_ESCRITOS_PELO_ARBITRO` | `frozenset[str]` | `frozenset({StatusQuestion.RESPONDIDA.value, StatusQuestion.DESCARTADA.v…` |
-| `STATUS_QUE_FECHA_GOAL` | `str` | `StatusTask.CONCLUIDO.value` |
-| `STATUS_QUE_ENCERRA_SESSAO` | `str` | `StatusSessao.CONCLUIDA.value` |
-| `TIPOS_LIBERADOS_POR_GESTO` | `Mapping[TipoNo, Gesto]` | `{TipoNo.CONSTRAINT: Gesto.CONSTRAINT}` |
-| `PAPEIS_QUE_JULGAM` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.REVISOR, PapelAutor.HUMANO, PapelAutor.ARBITRO})` |
-| `SEPARADOR_DO_SUFIXO_DE_CONEXAO` | `str` | `'#'` |
-| `SO_HUMANO` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO})` |
-| `HUMANO_E_PLANEJADOR` | `frozenset[PapelAutor]` | `SO_HUMANO | {PapelAutor.PLANEJADOR}` |
-| `HUMANO_E_TRABALHO` | `frozenset[PapelAutor]` | `SO_HUMANO | {PapelAutor.EXECUTOR, PapelAutor.REVISOR}` |
-| `QUEM_JUSTIFICA` | `frozenset[PapelAutor]` | `HUMANO_E_TRABALHO | {PapelAutor.PLANEJADOR, PapelAutor.ARBITRO}` |
-| `TODOS_OS_PAPEIS_DE_AGENTE` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.PLANEJADOR, PapelAutor.EXECUTOR, PapelAutor.REVIS…` |
-| `HUMANO_E_AGENTES` | `frozenset[PapelAutor]` | `SO_HUMANO | TODOS_OS_PAPEIS_DE_AGENTE` |
-| `DONOS_POR_TIPO_DE_ARESTA` | `Mapping[TipoAresta, DonosDeAresta]` | `{TipoAresta.CONTEM: DonosDeAresta(adicao=SO_HUMANO | {PapelAutor.SISTEM…` |
-| `PARES_DO_GESTO_PROMOVER_APRENDIZADO` | `frozenset[tuple[TipoNo, TipoNo]]` | `frozenset({(TipoNo.APRENDIZADO, TipoNo.SETOR), (TipoNo.APRENDIZADO, Tip…` |
-| `DONOS_POR_PAR_DE_ARESTA` | `Mapping[tuple[TipoAresta, TipoNo, TipoNo], DonosDeAresta]` | `{(TipoAresta.SUBSTITUI, TipoNo.APRENDIZADO, TipoNo.APRENDIZADO): DonosD…` |
-| `ARESTAS_NEGADAS_SOB_AUTONOMIA_ILIMITADA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.ESCOPA, TipoAresta.VALE_PARA, TipoAresta.FERE})` |
-
-### `DonosDeAresta`
-
-*DTO imutável* — Papéis autorizados a criar e a remover um tipo de aresta.
-
-**Campos:** `adicao: frozenset[PapelAutor]`, `remocao: frozenset[PapelAutor]`
-
-- `autoriza(papel: PapelAutor, eh_remocao: bool) -> bool` — Consulta pura: informa se o papel pode executar a operação pedida.
-
-### Funções do módulo
-
-- `papel_julga(papel: str) -> bool` — O papel gravado na proveniência de um nó é de quem julga, e seu veredito conta.
-- `autor_sem_sufixo_de_conexao(autor: str) -> str` — O autor sem o sufixo `#xxxx` que a conexão acrescenta para ter posse própria.
-- `eh_autoria_propria(autor_da_proposta: str, aberta_por: object) -> bool` — Diz se quem propõe é quem abriu a dúvida, comparando sem o sufixo da conexão.
-- `gesto_da_aresta(tipo: TipoAresta, par: tuple[TipoNo, TipoNo] | None, eh_remocao: bool) -> Gesto | None` — O gesto de governança que decide a operação sobre a aresta, ou None se a tabela decide sozinha.
-- `obter_donos_sob_autonomia_ilimitada(tipo: TipoAresta, par: tuple[TipoNo, TipoNo] | None) -> DonosDeAresta` — Donos ampliados de um tipo de aresta dentro de um projeto autônomo.
-- `obter_donos_de_aresta(tipo: TipoAresta, par: tuple[TipoNo, TipoNo] | None) -> DonosDeAresta` — Consulta os donos de um tipo de aresta, negando o que não foi declarado.
-- `descrever_donos_de_aresta(tipo: TipoAresta) -> tuple[str, ...]` — Lista, em ordem estável, os papéis que podem criar o tipo de aresta.
 
 ## `kernel/observadores.py`
 
@@ -504,32 +432,6 @@ Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902).
 
 - `sanitizar_item(item: ItemPatch) -> None` — Verifica se o caminho ou valores contêm propriedades proibidas.
 
-## `kernel/permissao_de_aresta.py`
-
-Permissão por papel na camada de arestas: quem cria e remove cada aresta, conforme o que ela liga.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `SEGMENTOS_DE_ELEMENTO_INTEIRO` | `int` | `2` |
-
-### `ContextoPapel`
-
-*DTO imutável* — Estado compartilhado por todas as verificações de uma mesma proposta.
-
-**Campos:** `proposta: PropostaPatch`, `estado: GrafoEstado`, `estado_com_lote: GrafoEstado`
-
-### `PermissaoDeAresta`
-
-*serviço* — Aplica a matriz de donos de aresta à operação de um lote, sob o papel do autor.
-
-- `validar(segmentos: Sequence[str], item: ItemPatch, contexto: ContextoPapel) -> ResultadoValidacao` — Consulta a matriz de donos de aresta para a operação e o papel correntes.
-- `validar_remocao(aresta: ArestaGrafo, contexto: ContextoPapel) -> ResultadoValidacao` — Julga a remoção pela aresta como ela está no grafo, nunca pelo valor enviado.
-- `validar_remocao_em_cascata(id_no: str, contexto: ContextoPapel) -> ResultadoValidacao` — Remover um nó leva junto as arestas dele, e cada uma exige o poder de removê-la.
-
-### Funções do módulo
-
-- `descrever_reserva_do_gesto(gesto: Gesto, politica: PoliticaGovernanca) -> str` — Diz de quem é o gesto na política do projeto, para a recusa nomear o que falta.
-
 ## `kernel/planejamento_governanca.py`
 
 Planeja a escrita da política de governança, comum à ferramenta MCP e à interface web.
@@ -609,19 +511,16 @@ Portão 2: Validação de Contratos de Permissão por Papel (Role Gate).
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `SEGMENTOS_DE_UMA_PROPRIEDADE` | `int` | `4` |
+| `PORTAO` | `str` | `'RoleGate'` |
+| `SEGMENTOS_DA_PROPRIEDADE` | `int` | `4` |
+| `PROPRIEDADES_QUE_O_HOOK_ESCREVE` | `frozenset[str]` | `frozenset({'status', 'resumo'})` |
+| `PAPEIS_QUE_ESCREVEM` | `str` | `'humano, orquestrador e sistema (o hook)'` |
 
 ### `RoleGate`
 
-*serviço* — Portão que impõe as regras de permissão de escrita conforme o papel do autor.
+*serviço* — Portão que impõe quem escreve no grafo: humano, orquestrador e o hook, nesta ordem de alcance.
 
-**Campos:** `NOS_CRIACAO_PERMITIDOS: dict[PapelAutor, frozenset[TipoNo]]`, `NOS_CRIACAO_SOB_AUTONOMIA_ILIMITADA: frozenset[TipoNo]`
-
-- `validar(proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao` — Avalia se todas as operações da proposta estão autorizadas para o papel.
-
-### Funções do módulo
-
-- `descrever_tipos_permitidos(papel: PapelAutor) -> tuple[str, ...]` — Consulta auxiliar que lista, em ordem estável, os tipos criáveis por um papel.
+- `validar(proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao` — Aprova o lote do humano, aplica o contrato ao orquestrador e ao hook, e recusa o resto.
 
 ## `kernel/schema_gate.py`
 
@@ -666,18 +565,6 @@ Descrição dos spans que o kernel emite a cada escrita aceita ou recusada.
 ### Funções do módulo
 
 - `montar_span_de_patch(proposta: PropostaPatch, fato: FatoDeEscrita) -> DadosSpanDTO` — Descreve o span de uma submissão ao PatchBoard, aceita ou recusada.
-
-## `kernel/veredito_reservado.py`
-
-A propriedade `veredito` de uma Evidence é de quem julga: revisor, humano ou árbitro.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `SEGMENTOS_DA_PROPRIEDADE` | `int` | `4` |
-
-### Funções do módulo
-
-- `validar_escrita_de_veredito(segmentos: Sequence[str], item: ItemPatch, contexto: ContextoPapel) -> ResultadoValidacao` — Recusa o papel que não julga quando a operação escreve ou remove o veredito de uma Evidence.
 
 ## `kernel/write_kernel.py`
 

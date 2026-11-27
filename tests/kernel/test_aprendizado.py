@@ -14,8 +14,6 @@ from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 from tests.apoio_do_livro import kernel_com, lote_da_memoria, lote_da_sessao, lote_do_projeto
 
 PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (PapelAutor.PLANEJADOR, PapelAutor.EXECUTOR, PapelAutor.REVISOR)
-# Registra quem detém `deriva_de`: a origem obrigatória é aresta de proveniência.
-PAPEIS_QUE_REGISTRAM: tuple[PapelAutor, ...] = (PapelAutor.EXECUTOR, PapelAutor.REVISOR)  # só o teste da regra do agente (T4i1)
 
 
 def _no(id_no: str, tipo: TipoNo, **propriedades: str) -> ItemPatch:
@@ -115,18 +113,6 @@ def test_deriva_de_de_outro_no_no_lote_nao_conta_como_origem_edge_case() -> None
     )
 
     assert recibo.modo_de_falha == ModoFalhaMAST.APRENDIZADO_SEM_ORIGEM.value
-
-
-@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
-def test_agente_nao_declara_alcance_ao_registrar_edge_case(papel: PapelAutor) -> None:
-    """Caso de borda: escrever `alcance` na criação seria promover o próprio aprendizado."""
-    kernel = _kernel_com_sessao()
-
-    recibo = _registrar(kernel, papel, alcance="global")
-
-    assert recibo.sucesso is False
-    assert recibo.modo_de_falha == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL.value
-    assert "promover_aprendizado" in recibo.mensagem
 
 
 @pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
@@ -241,32 +227,6 @@ def test_humano_consolida_por_substitui_entre_aprendizados_nominal() -> None:
     assert recibo.sucesso, recibo.mensagem
 
 
-def test_a_abertura_de_substitui_vale_so_entre_aprendizados_e_so_para_criar_edge_case() -> None:
-    """Caso de borda: Decision -> Decision segue com planejador e humano, e remover a substituição também."""
-    kernel = _kernel_com_sessao()
-    assert _registrar(kernel).sucesso
-    assert _submeter(kernel, _consolidado("apr-2", "apr"), PapelAutor.REVISOR).sucesso
-
-    remocao = _submeter(
-        kernel, [ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/substitui-apr-2-apr")], PapelAutor.REVISOR
-    )
-    decisao = _submeter(
-        kernel,
-        [
-            _no("dec-2", TipoNo.DECISION),
-            _aresta("sess", "dec-2", TipoAresta.PRODUZ),
-            _aresta("dec-2", "dec-1", TipoAresta.SUBSTITUI),
-        ],
-        PapelAutor.EXECUTOR,
-    )
-
-    assert remocao.sucesso is False
-    assert remocao.modo_de_falha == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL.value
-    assert decisao.sucesso is False
-    assert decisao.modo_de_falha == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL.value
-    assert "pode criar aresta 'substitui'" in str(decisao.mensagem)
-
-
 def test_origem_criada_e_removida_no_mesmo_lote_nao_conta_edge_case() -> None:
     """Caso de borda: a regra olhava só os `add` do lote, e o Aprendizado nascia sem origem."""
     kernel = _kernel_com_sessao()
@@ -280,18 +240,6 @@ def test_origem_criada_e_removida_no_mesmo_lote_nao_conta_edge_case() -> None:
             ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/deriva_de-apr-dec-1"),
         ],
     )
-
-    assert recibo.sucesso is False
-    assert recibo.modo_de_falha == ModoFalhaMAST.APRENDIZADO_SEM_ORIGEM.value
-
-
-@pytest.mark.parametrize("papel", [PapelAutor.EXECUTOR, PapelAutor.REVISOR])
-def test_agente_nao_tira_a_ultima_origem_de_um_aprendizado_edge_case(papel: PapelAutor) -> None:
-    """Caso de borda: num lote posterior, o agente removia a `deriva_de` e a memória perdia a origem."""
-    kernel = _kernel_com_sessao()
-    assert _registrar(kernel).sucesso
-
-    recibo = _submeter(kernel, [ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/deriva_de-apr-dec-1")], papel)
 
     assert recibo.sucesso is False
     assert recibo.modo_de_falha == ModoFalhaMAST.APRENDIZADO_SEM_ORIGEM.value

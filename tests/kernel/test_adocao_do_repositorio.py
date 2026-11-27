@@ -6,7 +6,7 @@ from graphow.core.types import PapelAutor
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
-from tests.apoio_do_livro import CONDUCAO, lote_do_goal, lote_do_projeto, submeter as submeter_lote
+from tests.apoio_do_livro import CONDUCAO, gravar_legado, lote_do_goal, lote_do_projeto, submeter as submeter_lote
 
 
 def _repositorio(id_projeto: str, texto: str) -> ItemPatch:
@@ -20,9 +20,12 @@ def _submeter(kernel: WriteKernel, operacoes: Sequence[ItemPatch], papel: PapelA
 
 
 def _kernel_com_ambiente_do_hook(*projetos: str) -> WriteKernel:
-    """Os Projetos dados, criados pelo hook (papel `sistema`), cada um sem `repositorio`."""
+    """Os Projetos dados, criados pelo hook (papel `sistema`), cada um sem `repositorio`.
+
+    O hook já não cria nó: o Projeto dele entra como evento, do jeito que o banco do dono o guarda.
+    """
     kernel = montar_kernel_em_memoria()
-    assert _submeter(kernel, [item for id_projeto in projetos for item in lote_do_projeto(id_projeto)], PapelAutor.SISTEMA).sucesso
+    gravar_legado(kernel, [item for id_projeto in projetos for item in lote_do_projeto(id_projeto)], PapelAutor.SISTEMA)
     return kernel
 
 

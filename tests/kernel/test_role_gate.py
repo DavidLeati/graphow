@@ -1,246 +1,164 @@
-"""Testes unitários para o RoleGate (Portão 2)."""
+"""Testes do RoleGate (Portão 2): quem escreve no grafo e o que cada papel pode escrever.
 
+Escrevem o humano, o orquestrador (com contrato próprio) e o hook, que tem o
+papel `sistema` e uma escrita só: o status da Sessao que já existe. Os quatro
+papéis de agente (planejador, executor, revisor e árbitro) saíram na fase 1 e
+toda proposta deles é recusada.
+"""
+
+import pytest
+
+from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import ArestaGrafo, GrafoEstado, NoGrafo
-from graphow.core.types import PapelAutor, StatusTask, TipoAresta, TipoNo
-from graphow.kernel.patch_models import (
-    DadosPropostaPatch,
-    ItemPatch,
-    OperacaoPatch,
-    PropostaPatch,
-)
+from graphow.core.types import PapelAutor, TipoAresta, TipoNo
+from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch, ResultadoValidacao
 from graphow.kernel.role_gate import RoleGate
 
-
-def test_role_gate_humano_permissao_irrestrita_nominal() -> None:
-    """Testa que autor humano possui autorização ampla."""
-    gate = RoleGate()
-    dados = DadosPropostaPatch(
-        autor="david",
-        papel=PapelAutor.HUMANO,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/c1", value={"id": "c1", "tipo": TipoNo.CONSTRAINT.value}),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), GrafoEstado())
-    assert res.aprovado is True
+PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (
+    PapelAutor.PLANEJADOR,
+    PapelAutor.EXECUTOR,
+    PapelAutor.REVISOR,
+    PapelAutor.ARBITRO,
+)
 
 
-def test_role_gate_rejeita_executor_editando_constraint_edge_case() -> None:
-    """Caso de borda: executor tentando editar Constraint é rejeitado com mensagem descritiva."""
-    gate = RoleGate()
-    estado = GrafoEstado(nos={"c1": NoGrafo(id="c1", tipo=TipoNo.CONSTRAINT, rotulo="Restrição")})
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/c1/rotulo", value="Restrição burlada"),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is False
-    assert "Constraint" in str(res.mensagem_erro)
-
-
-def test_role_gate_nao_reserva_o_fechamento_de_task_a_um_papel_edge_case() -> None:
-    """Caso de borda: o RoleGate não obriga mais um executor a fechar a Task.
-
-    A regra que recusava planejador e revisor existia para que um executor
-    fechasse a Task aprovada (o modo Fechar). Quem fecha agora é o
-    orquestrador, e o veredito de revisão para agentes segue no InvariantGate.
-    """
-    gate = RoleGate()
-    estado = GrafoEstado(nos={"t1": NoGrafo(id="t1", tipo=TipoNo.TASK, rotulo="Tarefa 1")})
-    dados = DadosPropostaPatch(
-        autor="planejador-1",
-        papel=PapelAutor.PLANEJADOR,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/t1/propriedades/status", value=StatusTask.CONCLUIDO.value),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is True
-
-
-def test_role_gate_rejeita_executor_criando_task_edge_case() -> None:
-    """Caso de borda: executor tentando criar nova Task é rejeitado."""
-    gate = RoleGate()
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/t2", value={"id": "t2", "tipo": TipoNo.TASK.value}),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), GrafoEstado())
-    assert res.aprovado is False
-    assert "não possui permissão para criar nó" in str(res.mensagem_erro)
-
-
-def _montar_estado_com_projeto(nivel_autonomia: str) -> GrafoEstado:
-    """Monta um estado com Projeto, Sessao e a aresta de producao que os liga."""
-    projeto = NoGrafo(
-        id="proj-1",
-        tipo=TipoNo.PROJETO,
-        rotulo="Projeto",
-        propriedades={"nivel_autonomia": nivel_autonomia},
-    )
-    sessao = NoGrafo(id="sess-1", tipo=TipoNo.SESSAO, rotulo="Sessao")
-    contencao = ArestaGrafo(id="cont-1", origem_id="proj-1", destino_id="sess-1", tipo=TipoAresta.CONTEM)
-    return GrafoEstado(nos={"proj-1": projeto, "sess-1": sessao}, arestas={"cont-1": contencao})
-
-
-def test_role_gate_permite_agente_em_projeto_ilimitado() -> None:
-    """Valida que agentes ganham tipos adicionais dentro de um projeto ilimitado."""
-    gate = RoleGate()
-    estado = _montar_estado_com_projeto("ilimitado")
-    aresta_producao = {
-        "id": "prod-t2",
-        "origem_id": "sess-1",
-        "destino_id": "t2",
-        "tipo": TipoAresta.PRODUZ.value,
+def _estado() -> GrafoEstado:
+    """Projeto, Goal, Sessao, Task e Constraint, ligados por `contem`."""
+    nos = {
+        "proj": NoGrafo("proj", TipoNo.PROJETO, "Projeto", {"nivel_autonomia": "estrito"}),
+        "goal": NoGrafo("goal", TipoNo.GOAL, "Goal"),
+        "sess": NoGrafo("sess", TipoNo.SESSAO, "Sessao", {"status": "ativa"}),
+        "task": NoGrafo("task", TipoNo.TASK, "Task", {"status": "pendente"}),
+        "regra": NoGrafo("regra", TipoNo.CONSTRAINT, "Regra"),
     }
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/t2",
-                value={"id": "t2", "tipo": TipoNo.TASK.value, "origem_id": "sess-1"},
-            ),
-            ItemPatch(op=OperacaoPatch.ADD, path="/arestas/prod-t2", value=aresta_producao),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is True
+    arestas = {
+        "c-goal": ArestaGrafo("c-goal", "proj", "goal", TipoAresta.CONTEM),
+        "c-sess": ArestaGrafo("c-sess", "proj", "sess", TipoAresta.CONTEM),
+        "c-task": ArestaGrafo("c-task", "goal", "task", TipoAresta.CONTEM),
+    }
+    return GrafoEstado(nos=nos, arestas=arestas)
 
 
-def test_role_gate_autonomia_ilimitada_nao_libera_constraint_edge_case() -> None:
-    """Caso de borda: nem sob autonomia ilimitada um agente cria Constraint."""
-    gate = RoleGate()
-    estado = _montar_estado_com_projeto("ilimitado")
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/c9",
-                value={"id": "c9", "tipo": TipoNo.CONSTRAINT.value, "origem_id": "sess-1"},
-            ),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is False
-    assert "Constraint" in str(res.mensagem_erro)
+def _no(id_no: str, tipo: TipoNo, **propriedades: object) -> ItemPatch:
+    """A criação de um nó de rótulo igual ao id."""
+    valor = {"id": id_no, "tipo": tipo.value, "rotulo": id_no, "propriedades": dict(propriedades)}
+    return ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value=valor)
 
 
-def test_role_gate_autonomia_de_outro_projeto_nao_vaza_edge_case() -> None:
-    """Caso de borda: um projeto ilimitado nao afrouxa operacoes fora dele."""
-    gate = RoleGate()
-    estado = _montar_estado_com_projeto("ilimitado")
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/t9", value={"id": "t9", "tipo": TipoNo.TASK.value}),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is False
+def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
+    """A criação de uma aresta."""
+    id_aresta = f"{tipo.value}-{origem}-{destino}"
+    valor = {"id": id_aresta, "origem_id": origem, "destino_id": destino, "tipo": tipo.value}
+    return ItemPatch(op=OperacaoPatch.ADD, path=f"/arestas/{id_aresta}", value=valor)
 
 
-def test_role_gate_rejeita_agente_em_projeto_estrito() -> None:
-    """Valida que em projeto estrito as barreiras do RoleGate continuam vigentes."""
-    gate = RoleGate()
-    estado = _montar_estado_com_projeto("estrito")
-
-    # Executor criando Task em projeto estrito deve ser rejeitado
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/t2", value={"id": "t2", "tipo": TipoNo.TASK.value}),
-        ],
-    )
-    res = gate.validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is False
+def _propriedade(id_no: str, chave: str, valor: object) -> ItemPatch:
+    """A troca de uma propriedade de um nó que existe."""
+    return ItemPatch(op=OperacaoPatch.REPLACE, path=f"/nos/{id_no}/propriedades/{chave}", value=valor)
 
 
-def test_role_gate_sistema_cria_o_ambiente_padrao_mas_nada_do_trabalho_nominal() -> None:
-    """O harness abre o Projeto do repositório e o Setor de memória; uma Task segue fora do alcance dele."""
-    gate = RoleGate()
-    ambiente = DadosPropostaPatch(
-        autor="harness",
-        papel=PapelAutor.SISTEMA,
-        operacoes=[
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/proj-repo", value={"id": "proj-repo", "tipo": TipoNo.PROJETO.value}),
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/setor-repo-memoria", value={"id": "setor-repo-memoria", "tipo": TipoNo.SETOR.value}),
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/arestas/contem-1",
-                value={"id": "contem-1", "origem_id": "proj-repo", "destino_id": "setor-repo-memoria", "tipo": TipoAresta.CONTEM.value},
-            ),
-        ],
-    )
-    trabalho = DadosPropostaPatch(
-        autor="harness",
-        papel=PapelAutor.SISTEMA,
-        operacoes=[ItemPatch(op=OperacaoPatch.ADD, path="/nos/t-sistema", value={"id": "t-sistema", "tipo": TipoNo.TASK.value})],
+def _validar(papel: PapelAutor, *operacoes: ItemPatch, estado: GrafoEstado | None = None) -> ResultadoValidacao:
+    """Passa o lote pelo RoleGate sob o papel dado."""
+    dados = DadosPropostaPatch(autor="autor-de-teste", papel=papel, operacoes=tuple(operacoes))
+    return RoleGate().validar(PropostaPatch.criar(dados), estado or _estado())
+
+
+LOTES_DE_AGENTE: tuple[tuple[ItemPatch, ...], ...] = (
+    (_no("t-nova", TipoNo.TASK), _aresta("goal", "t-nova", TipoAresta.CONTEM)),
+    (_no("ev-1", TipoNo.EVIDENCE), _aresta("sess", "ev-1", TipoAresta.PRODUZ)),
+    (_no("ap-1", TipoNo.APRENDIZADO), _aresta("sess", "ap-1", TipoAresta.PRODUZ)),
+    (_propriedade("task", "status", "concluido"),),
+    (ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/regra/rotulo", value="Regra burlada"),),
+    (_propriedade("proj", "nivel_autonomia", "ilimitado"),),
+    (ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/task"),),
+    (_aresta("goal", "task", TipoAresta.DECOMPOE),),
+)
+
+
+@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
+@pytest.mark.parametrize("lote", LOTES_DE_AGENTE)
+def test_nenhum_papel_de_agente_escreve_nada_edge_case(papel: PapelAutor, lote: tuple[ItemPatch, ...]) -> None:
+    """T4i1.1: planejador, executor, revisor e árbitro são recusados, e a mensagem diz que o papel não escreve mais."""
+    resultado = _validar(papel, *lote)
+
+    assert resultado.aprovado is False
+    assert resultado.modo == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL
+    assert papel.value in str(resultado.mensagem_erro)
+    assert "nao escreve" in str(resultado.mensagem_erro)
+
+
+def test_humano_escreve_o_que_quiser_nominal() -> None:
+    """O humano é o dono do grafo: o RoleGate o deixa passar, nó e propriedade reservada inclusive."""
+    resultado = _validar(
+        PapelAutor.HUMANO, _no("goal-2", TipoNo.GOAL), _propriedade("proj", "nivel_autonomia", "ilimitado")
     )
 
-    assert gate.validar(PropostaPatch.criar(ambiente), GrafoEstado()).aprovado is True
-    assert gate.validar(PropostaPatch.criar(trabalho), GrafoEstado()).aprovado is False
+    assert resultado.aprovado is True
 
 
+def test_orquestrador_segue_o_contrato_proprio_edge_case() -> None:
+    """O lote do orquestrador sem o Goal que conduz cai no contrato dele, não na recusa dos agentes."""
+    resultado = _validar(PapelAutor.ORQUESTRADOR, _propriedade("task", "status", "concluido"))
 
-def test_role_gate_agente_nao_amplia_a_propria_autonomia_edge_case() -> None:
-    """Caso de borda: `nivel_autonomia` é do humano, por `configurar_autonomia_projeto`.
-
-    O executor escrevia 'ilimitado' no Projeto e, no lote seguinte, criava Tasks.
-    """
-    estado = _montar_estado_com_projeto("estrito")
-    for op in (OperacaoPatch.REPLACE, OperacaoPatch.REMOVE):
-        dados = DadosPropostaPatch(
-            autor="executor-1",
-            papel=PapelAutor.EXECUTOR,
-            operacoes=[ItemPatch(op=op, path="/nos/proj-1/propriedades/nivel_autonomia", value="ilimitado")],
-        )
-        res = RoleGate().validar(PropostaPatch.criar(dados), estado)
-        assert res.aprovado is False, op
-        assert "nivel_autonomia" in str(res.mensagem_erro)
+    assert resultado.aprovado is False
+    assert "goal_conduzido" in str(resultado.mensagem_erro)
 
 
-def test_role_gate_projeto_criado_por_agente_nao_se_declara_ilimitado_edge_case() -> None:
-    """Caso de borda: o Projeto novo se julgava sob a autonomia que ele mesmo declarava."""
-    dados = DadosPropostaPatch(
-        autor="planejador-1",
-        papel=PapelAutor.PLANEJADOR,
-        operacoes=[
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/proj-9",
-                value={"id": "proj-9", "tipo": TipoNo.PROJETO.value, "propriedades": {"nivel_autonomia": "ilimitado"}},
-            ),
-        ],
+def test_sistema_troca_o_status_da_sessao_que_existe_nominal() -> None:
+    """T4i1.8: a escrita do hook é o status de uma Sessao que já existe, com o resumo quando há um."""
+    resultado = _validar(
+        PapelAutor.SISTEMA, _propriedade("sess", "status", "concluida"), _propriedade("sess", "resumo", "feito")
     )
-    res = RoleGate().validar(PropostaPatch.criar(dados), GrafoEstado())
-    assert res.aprovado is False
+
+    assert resultado.aprovado is True
 
 
-def test_role_gate_agente_nao_cria_question_ja_encerrada_edge_case() -> None:
-    """Caso de borda: a Question de um agente nasce aberta; fechá-la é do humano."""
-    estado = _montar_estado_com_projeto("estrito")
-    dados = DadosPropostaPatch(
-        autor="executor-1",
-        papel=PapelAutor.EXECUTOR,
-        operacoes=[
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/q9",
-                value={"id": "q9", "tipo": TipoNo.QUESTION.value, "propriedades": {"status": "respondida"}},
-            ),
-        ],
+@pytest.mark.parametrize("tipo", [TipoNo.SESSAO, TipoNo.PROJETO, TipoNo.TASK])
+def test_sistema_nao_cria_sessao_projeto_nem_trabalho_edge_case(tipo: TipoNo) -> None:
+    """T4i1.8: o hook não cria Sessao nem Projeto, e nenhum nó de trabalho; a mensagem diz o que ele escreve."""
+    resultado = _validar(PapelAutor.SISTEMA, _no("novo", tipo))
+
+    assert resultado.aprovado is False
+    assert resultado.modo == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL
+    assert "'sistema'" in str(resultado.mensagem_erro)
+
+
+@pytest.mark.parametrize("tipo", [TipoNo.SETOR, TipoNo.RUN])
+def test_sistema_nao_cria_setor_nem_telemetria_edge_case(tipo: TipoNo) -> None:
+    """T4i1.8: o Setor e o Run que o hook antigo criava seguem lidos no replay, mas já não se criam."""
+    resultado = _validar(PapelAutor.SISTEMA, _no("novo", tipo))
+
+    assert resultado.aprovado is False
+    assert resultado.modo == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL
+
+
+@pytest.mark.parametrize(
+    "operacao",
+    [
+        _propriedade("task", "status", "concluido"),
+        _propriedade("proj", "status", "ativa"),
+        _propriedade("sess", "rotulo", "outro"),
+        _propriedade("sess", "alcance", "global"),
+        _propriedade("fantasma", "status", "concluida"),
+        ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/sess/propriedades/status"),
+        ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/sess"),
+        ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/sess/rotulo", value="outro"),
+        _aresta("proj", "goal", TipoAresta.CONTEM),
+        ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/c-sess"),
+    ],
+)
+def test_sistema_so_escreve_o_status_da_sessao_edge_case(operacao: ItemPatch) -> None:
+    """O hook não toca outro tipo de nó, outra propriedade da Sessao, nem as arestas, e a Sessao precisa existir."""
+    resultado = _validar(PapelAutor.SISTEMA, operacao)
+
+    assert resultado.aprovado is False
+    assert resultado.modo == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL
+
+
+def test_um_lote_do_sistema_com_uma_operacao_fora_cai_inteiro_edge_case() -> None:
+    """Uma operação fora do que o hook escreve derruba o lote todo, não só a operação."""
+    resultado = _validar(
+        PapelAutor.SISTEMA, _propriedade("sess", "status", "concluida"), _propriedade("task", "status", "concluido")
     )
-    res = RoleGate().validar(PropostaPatch.criar(dados), estado)
-    assert res.aprovado is False
+
+    assert resultado.aprovado is False

@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-15 módulos · 1936 linhas · 20 classes
+14 módulos · 1838 linhas · 20 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,6 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/projeto_do_repositorio.py`](#projectionprojetodorepositorio) | 140 | A que Projeto um caminho pertence: o repositório que o contém, achado no grafo sem gravar nada. |
 | [`projection/ranking_busca.py`](#projectionrankingbusca) | 191 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
-| [`projection/revisao.py`](#projectionrevisao) | 98 | A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles. |
 | [`projection/rollup.py`](#projectionrollup) | 221 | Resumo agregado de cada subárvore de contenção, calculado uma vez por commit. |
 | [`projection/working_set.py`](#projectionworkingset) | 174 | Escopo ativo: o que está perto do trabalho que ainda não terminou. |
 
@@ -289,18 +288,6 @@ Redutor determinístico de eventos append-only para estado de grafo em memória.
 - `reconstruir(eventos: Sequence[EventoLog]) -> GrafoEstado` — Reconstrói o estado integral do grafo a partir de uma sequência de eventos.
 - `aplicar_eventos(estado_base: GrafoEstado, eventos: Sequence[EventoLog]) -> GrafoEstado` — Dobra a sequência sobre o estado base em uma passada, sem cópias intermediárias.
 - `reduzir(estado: GrafoEstado, evento: EventoLog) -> GrafoEstado` — Aplica um único evento de forma pura sobre o estado atual.
-
-## `projection/revisao.py`
-
-A revisão de uma tarefa lida do grafo: os vereditos que ela recebeu e o que vigora entre eles.
-
-### Funções do módulo
-
-- `artefatos_da_tarefa(view: GrafoView, id_task: str) -> frozenset[str]` — Os Artifacts que derivam da Task: o que o executor entregou para revisão.
-- `vereditos_sobre(view: GrafoView, alvos: Iterable[str]) -> tuple[NoGrafo, ...]` — As Evidence com veredito que derivam de algum dos alvos, em ordem de identificador.
-- `veredito_vigente(view: GrafoView, id_task: str) -> str` — O veredito mais recente sobre a Task ou os Artifacts dela; vazio quando ninguém revisou.
-- `evidencia_do_veredito_vigente(view: GrafoView, id_task: str) -> NoGrafo | None` — A Evidence do julgamento mais recente sobre a Task ou os Artifacts dela; None quando ninguém revisou.
-- `veredito_efetivo(view: GrafoView, id_task: str) -> str` — O veredito vigente, a menos que uma correção aprovada o tenha superado.
 
 ## `projection/rollup.py`
 

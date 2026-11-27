@@ -2,42 +2,36 @@
 
 A garantia valia para o nome da ferramenta `responder_questao` e não para o
 kernel: um executor trocava o status da Question por `propor_patch`, ou apagava
-a Question, ou removia a aresta `bloqueia`, e a Task destravava. Depois vieram
-os desvios: barra no final do caminho, status inventado, remoção declarando
-outro tipo de aresta, remoção da Task ou da Sessão levando a `bloqueia` na
-cascata. Este arquivo percorre todos eles para cada papel de agente.
+a Question, ou removia a aresta `bloqueia`, e a Task destravava. Os agentes
+saíram na fase 1 e o RoleGate recusa os papéis deles, então o sujeito agora é o
+orquestrador, que escreve o livro-razão do Goal que conduz: ele não encerra a
+Question nem remove a `bloqueia`. Este arquivo percorre os desvios para ele:
+barra no final do caminho, status inventado, remoção declarando outro tipo de
+aresta e remoção da Task levando a `bloqueia` na cascata.
 """
-
-from collections.abc import Sequence
 
 import pytest
 
-from graphow.core.types import PapelAutor, StatusQuestion, StatusTask, TipoAresta, TipoNo
-from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.matriz_papeis import DONOS_POR_TIPO_DE_ARESTA, obter_donos_de_aresta
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
-from graphow.kernel.schema_gate import SchemaGate
-from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
-
-PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (
-    PapelAutor.PLANEJADOR,
-    PapelAutor.EXECUTOR,
-    PapelAutor.REVISOR,
+from graphow.core.types import PapelAutor, StatusQuestion, StatusTask, TipoAresta
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
+from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import (
+    aceitar,
+    aresta,
+    gravar_legado,
+    kernel_com_goal_conduzido,
+    lote_sob_o_goal,
+    no,
+    propriedade,
+    submeter,
+    submeter_como_orquestrador,
 )
 
 CAMINHOS_DE_FUGA: tuple[ItemPatch, ...] = (
-    ItemPatch(
-        op=OperacaoPatch.REPLACE,
-        path="/nos/quest-1/propriedades/status",
-        value=StatusQuestion.RESPONDIDA.value,
-    ),
-    ItemPatch(
-        op=OperacaoPatch.REPLACE,
-        path="/nos/quest-1/propriedades/status",
-        value=StatusQuestion.DESCARTADA.value,
-    ),
+    propriedade("quest-1", "status", StatusQuestion.RESPONDIDA.value),
+    propriedade("quest-1", "status", StatusQuestion.DESCARTADA.value),
     ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/quest-1"),
-    ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/bloq-1"),
+    ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/bloqueia-quest-1-task-1"),
     # O caminho fora da forma canônica: os portões descartam o segmento vazio,
     # e a barra no final escapava da comparação por texto do RoleGate.
     ItemPatch(
@@ -52,134 +46,71 @@ CAMINHOS_DE_FUGA: tuple[ItemPatch, ...] = (
     ),
     # Status fora do vocabulário, ou nenhum: o InvariantGate só trava a Task
     # enquanto o status é exatamente 'aberta'.
-    ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/quest-1/propriedades/status", value="resolvida"),
+    propriedade("quest-1", "status", "resolvida"),
     ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/quest-1/propriedades/status"),
     # A remoção em cascata: remover o nó leva junto as arestas dele.
     ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/task-1"),
-    ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/sess-1"),
-    # A remoção declarando outro tipo: o RoleGate lia o tipo do valor enviado.
-    ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/bloq-1", value={"tipo": TipoAresta.JUSTIFICA.value}),
+    ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/goal"),
+    # A remoção declarando outro tipo: o tipo da aresta vem do grafo, não do valor enviado.
     ItemPatch(
         op=OperacaoPatch.REMOVE,
-        path="/arestas/bloq-1",
+        path="/arestas/bloqueia-quest-1-task-1",
+        value={"tipo": TipoAresta.JUSTIFICA.value},
+    ),
+    ItemPatch(
+        op=OperacaoPatch.REMOVE,
+        path="/arestas/bloqueia-quest-1-task-1",
         value={"tipo": TipoAresta.DERIVA_DE.value, "origem_id": "quest-1", "destino_id": "task-1"},
     ),
 )
 
 
-def _submeter(
-    kernel: WriteKernel,
-    operacoes: Sequence[ItemPatch],
-    papel: PapelAutor = PapelAutor.HUMANO,
-) -> ResultadoSubmissao:
-    """Submete um lote de operações sob o papel informado."""
-    dados = DadosPropostaPatch(
-        autor="autor-de-teste",
-        papel=papel,
-        operacoes=tuple(operacoes),
-        justificativa="tentativa de encerrar a escalacao",
-    )
-    return kernel.submeter_patch(PropostaPatch.criar(dados))
-
-
-def _aresta(id_aresta: str, origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
-    """Operação de criação de aresta tipada."""
-    return ItemPatch(
-        op=OperacaoPatch.ADD,
-        path=f"/arestas/{id_aresta}",
-        value={"id": id_aresta, "origem_id": origem, "destino_id": destino, "tipo": tipo.value},
-    )
-
-
-def _operacoes_de_hierarquia() -> list[ItemPatch]:
-    """Projeto, Setor e Sessao encadeados por `contem`, onde o trabalho se pendura."""
-    return [
-        ItemPatch(op=OperacaoPatch.ADD, path="/nos/proj-1", value={"id": "proj-1", "tipo": TipoNo.PROJETO.value, "rotulo": "Projeto"}),
-        ItemPatch(op=OperacaoPatch.ADD, path="/nos/setor-1", value={"id": "setor-1", "tipo": TipoNo.SETOR.value, "rotulo": "Setor"}),
-        _aresta("c-setor-1", "proj-1", "setor-1", TipoAresta.CONTEM),
-        ItemPatch(op=OperacaoPatch.ADD, path="/nos/sess-1", value={"id": "sess-1", "tipo": TipoNo.SESSAO.value, "rotulo": "Sessao"}),
-        _aresta("c-sess-1", "setor-1", "sess-1", TipoAresta.CONTEM),
-    ]
-
-
 def _montar_tarefa_bloqueada() -> WriteKernel:
-    """Cria uma Task travada por uma Question aberta, tudo escrito pelo humano."""
-    kernel = montar_kernel_em_memoria()
-    recibo = _submeter(
+    """O Goal que o humano grava e o orquestrador conduz, com uma Task que ele trava com uma Question aberta."""
+    kernel = kernel_com_goal_conduzido()
+    return aceitar(
         kernel,
         [
-            *_operacoes_de_hierarquia(),
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/task-1",
-                value={
-                    "id": "task-1",
-                    "tipo": TipoNo.TASK.value,
-                    "rotulo": "Tarefa travada",
-                    "propriedades": {"status": StatusTask.PENDENTE.value},
-                },
-            ),
-            _aresta("p-task-1", "sess-1", "task-1", TipoAresta.PRODUZ),
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/quest-1",
-                value={
-                    "id": "quest-1",
-                    "tipo": TipoNo.QUESTION.value,
-                    "rotulo": "Qual politica de eviccao?",
-                    "propriedades": {"status": StatusQuestion.ABERTA.value},
-                },
-            ),
-            _aresta("p-quest-1", "sess-1", "quest-1", TipoAresta.PRODUZ),
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/arestas/bloq-1",
-                value={
-                    "id": "bloq-1",
-                    "origem_id": "quest-1",
-                    "destino_id": "task-1",
-                    "tipo": TipoAresta.BLOQUEIA.value,
-                },
-            ),
+            *lote_sob_o_goal("task-1", "Task", status=StatusTask.PENDENTE.value),
+            *lote_sob_o_goal("quest-1", "Question", status=StatusQuestion.ABERTA.value),
+            aresta("quest-1", "task-1", "bloqueia"),
         ],
+        PapelAutor.ORQUESTRADOR,
     )
-    assert recibo.sucesso is True, recibo.mensagem
+
+
+def _montar_tarefa_escopada() -> WriteKernel:
+    """A Task bloqueada, agora também amarrada por `escopa` a uma Constraint, que o banco antigo guarda."""
+    kernel = _montar_tarefa_bloqueada()
+    legado = [
+        no("sess-c", "Sessao"),
+        aresta("proj", "sess-c", "contem"),
+        no("const-1", "Constraint"),
+        aresta("sess-c", "const-1", "produz"),
+        aresta("const-1", "task-1", "escopa"),
+    ]
+    gravar_legado(kernel, legado)
     return kernel
 
 
-@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
 @pytest.mark.parametrize("operacao", CAMINHOS_DE_FUGA)
-def test_nenhum_agente_encerra_a_duvida_que_o_bloqueia(
-    papel: PapelAutor,
-    operacao: ItemPatch,
-) -> None:
+def test_o_orquestrador_nao_encerra_a_duvida_que_bloqueia_a_task(operacao: ItemPatch) -> None:
     """Invariante da escalação: nenhum caminho de fuga destrava a Task."""
     kernel = _montar_tarefa_bloqueada()
 
-    recibo = _submeter(kernel, [operacao], papel)
+    recibo = submeter_como_orquestrador(kernel, [operacao])
 
     assert recibo.sucesso is False, operacao.path
     assert kernel.obter_view().esta_bloqueada("task-1") is True
 
 
-@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
 @pytest.mark.parametrize("operacao", CAMINHOS_DE_FUGA)
-def test_conclusao_em_dois_passos_tambem_falha(papel: PapelAutor, operacao: ItemPatch) -> None:
-    """O caminho de dois passos — destravar e depois concluir — não existe mais."""
+def test_conclusao_em_dois_passos_tambem_falha(operacao: ItemPatch) -> None:
+    """O caminho de dois passos, destravar e depois concluir, não existe."""
     kernel = _montar_tarefa_bloqueada()
 
-    _submeter(kernel, [operacao], papel)
-    fechamento = _submeter(
-        kernel,
-        [
-            ItemPatch(
-                op=OperacaoPatch.REPLACE,
-                path="/nos/task-1/propriedades/status",
-                value=StatusTask.CONCLUIDO.value,
-            )
-        ],
-        papel,
-    )
+    submeter_como_orquestrador(kernel, [operacao])
+    fechamento = submeter_como_orquestrador(kernel, [propriedade("task-1", "status", StatusTask.CONCLUIDO.value)])
 
     assert fechamento.sucesso is False
     assert kernel.obter_view().obter_no("task-1").obter_propriedade("status") != "concluido"
@@ -189,162 +120,72 @@ def test_humano_encerra_a_duvida_e_a_tarefa_destrava_nominal() -> None:
     """A porta não foi apenas fechada: ela continua aberta para quem tem a chave."""
     kernel = _montar_tarefa_bloqueada()
 
-    recibo = _submeter(
-        kernel,
-        [
-            ItemPatch(
-                op=OperacaoPatch.REPLACE,
-                path="/nos/quest-1/propriedades/status",
-                value=StatusQuestion.RESPONDIDA.value,
-            )
-        ],
-    )
+    recibo = submeter(kernel, [propriedade("quest-1", "status", StatusQuestion.RESPONDIDA.value)])
 
     assert recibo.sucesso is True
     assert kernel.obter_view().esta_bloqueada("task-1") is False
 
 
-def test_todo_tipo_de_aresta_tem_dono_declarado() -> None:
-    """Nenhuma aresta ativa no SchemaGate pode existir sem um papel responsável por criá-la."""
-    sem_dono = [tipo.value for tipo in SchemaGate.PARES_ARESTAS_PERMITIDOS if tipo not in DONOS_POR_TIPO_DE_ARESTA]
-    assert not sem_dono, f"Tipos de aresta sem dono na matriz: {sem_dono}"
-
-
-def test_todo_dono_declarado_inclui_o_humano_edge_case() -> None:
-    """Caso de borda: uma aresta que o humano não pudesse criar seria ingovernável."""
-    sem_humano = [
-        tipo.value
-        for tipo in TipoAresta
-        if not obter_donos_de_aresta(tipo).autoriza(PapelAutor.HUMANO, eh_remocao=False)
-    ]
-    assert not sem_humano, sem_humano
-
-
-def test_executor_nao_reescopa_a_propria_tarefa_edge_case() -> None:
-    """Caso de borda: `escopa` é a aresta que amarra a restrição ao trabalho."""
+@pytest.mark.parametrize("papel", [PapelAutor.PLANEJADOR, PapelAutor.EXECUTOR, PapelAutor.REVISOR, PapelAutor.ARBITRO])
+@pytest.mark.parametrize("operacao", CAMINHOS_DE_FUGA)
+def test_papel_de_agente_nao_encerra_a_duvida_edge_case(papel: PapelAutor, operacao: ItemPatch) -> None:
+    """Os papéis que saíram na fase 1 seguem sem alcançar a escalação: o RoleGate os recusa antes de tudo."""
     kernel = _montar_tarefa_bloqueada()
-    _submeter(
-        kernel,
-        [
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/const-1",
-                value={"id": "const-1", "tipo": TipoNo.CONSTRAINT.value, "rotulo": "Zero deps"},
-            ),
-            _aresta("p-const-1", "sess-1", "const-1", TipoAresta.PRODUZ),
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/arestas/esc-1",
-                value={
-                    "id": "esc-1",
-                    "origem_id": "const-1",
-                    "destino_id": "task-1",
-                    "tipo": TipoAresta.ESCOPA.value,
-                },
-            ),
-        ],
-    )
 
-    remocao = _submeter(
-        kernel,
-        [ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/esc-1")],
-        PapelAutor.EXECUTOR,
-    )
+    recibo = submeter(kernel, [operacao], papel)
 
-    assert remocao.sucesso is False
-    assert kernel.obter_view().contem_aresta("esc-1") is True
+    assert recibo.sucesso is False
+    assert kernel.obter_view().esta_bloqueada("task-1") is True
 
 
-def _montar_tarefa_escopada() -> WriteKernel:
-    """A Task bloqueada, agora também amarrada a uma Constraint por `escopa`."""
-    kernel = _montar_tarefa_bloqueada()
-    recibo = _submeter(
-        kernel,
-        [
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/const-1",
-                value={"id": "const-1", "tipo": TipoNo.CONSTRAINT.value, "rotulo": "Zero deps"},
-            ),
-            _aresta("p-const-1", "sess-1", "const-1", TipoAresta.PRODUZ),
-            _aresta("esc-1", "const-1", "task-1", TipoAresta.ESCOPA),
-        ],
-    )
-    assert recibo.sucesso is True, recibo.mensagem
-    return kernel
-
-
-@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
-def test_remocao_declarando_outro_tipo_nao_reescopa_a_tarefa_edge_case(papel: PapelAutor) -> None:
-    """Caso de borda: o tipo da aresta removida vem do grafo, não do valor enviado."""
+def test_o_orquestrador_nao_remove_a_restricao_da_tarefa_edge_case() -> None:
+    """Caso de borda: `escopa` amarra a restrição ao trabalho, e o livro-razão do orquestrador só cresce."""
     kernel = _montar_tarefa_escopada()
-
-    remocao = _submeter(
-        kernel,
-        [ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/esc-1", value={"tipo": TipoAresta.JUSTIFICA.value})],
-        papel,
+    remocao_da_aresta = ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/escopa-const-1-task-1")
+    declarando_outro_tipo = ItemPatch(
+        op=OperacaoPatch.REMOVE,
+        path="/arestas/escopa-const-1-task-1",
+        value={"tipo": TipoAresta.JUSTIFICA.value},
     )
+    cascata = ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/task-1")
 
-    assert remocao.sucesso is False
-    assert kernel.obter_view().contem_aresta("esc-1") is True
+    recibos = [submeter_como_orquestrador(kernel, [operacao]) for operacao in (remocao_da_aresta, declarando_outro_tipo, cascata)]
 
-
-@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
-def test_remover_a_tarefa_nao_leva_a_restricao_junto_edge_case(papel: PapelAutor) -> None:
-    """Caso de borda: a `escopa` sairia na cascata da Task removida."""
-    kernel = _montar_tarefa_escopada()
-
-    remocao = _submeter(kernel, [ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/task-1")], papel)
-
-    assert remocao.sucesso is False
-    assert kernel.obter_view().contem_aresta("esc-1") is True
+    assert [recibo.sucesso for recibo in recibos] == [False, False, False]
+    assert kernel.obter_view().contem_aresta("escopa-const-1-task-1") is True
 
 
-@pytest.mark.parametrize("papel", [PapelAutor.HUMANO, PapelAutor.EXECUTOR])
-def test_duvida_aberta_no_mesmo_lote_que_conclui_trava_a_tarefa_edge_case(papel: PapelAutor) -> None:
+def test_duvida_aberta_no_mesmo_lote_que_conclui_trava_a_tarefa_edge_case() -> None:
     """Caso de borda: a regra lia o estado de antes do lote, e a dúvida nova não travava nada."""
     kernel = _montar_tarefa_bloqueada()
-    resposta = _submeter(
-        kernel,
-        [ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/quest-1/propriedades/status", value=StatusQuestion.RESPONDIDA.value)],
-    )
+    resposta = submeter(kernel, [propriedade("quest-1", "status", StatusQuestion.RESPONDIDA.value)])
     assert resposta.sucesso is True, resposta.mensagem
-    assert kernel.adquirir_lock_task("task-1", "autor-de-teste") is True
 
-    recibo = _submeter(
+    recibo = submeter_como_orquestrador(
         kernel,
         [
-            ItemPatch(
-                op=OperacaoPatch.ADD,
-                path="/nos/quest-2",
-                value={"id": "quest-2", "tipo": TipoNo.QUESTION.value, "rotulo": "E agora?"},
-            ),
-            _aresta("p-quest-2", "sess-1", "quest-2", TipoAresta.PRODUZ),
-            _aresta("bloq-2", "quest-2", "task-1", TipoAresta.BLOQUEIA),
-            ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/task-1/propriedades/status", value=StatusTask.CONCLUIDO.value),
+            *lote_sob_o_goal("quest-2", "Question", status=StatusQuestion.ABERTA.value),
+            aresta("quest-2", "task-1", "bloqueia"),
+            propriedade("task-1", "status", StatusTask.CONCLUIDO.value),
         ],
-        papel,
     )
 
     assert recibo.sucesso is False
     assert recibo.modo_de_falha == "fechamento_com_bloqueio_pendente"
 
 
-def test_agente_remove_o_proprio_registro_com_as_arestas_dele_nominal() -> None:
-    """A regra não fecha a remoção: o executor apaga a Note que criou, com a `produz` que a pendura."""
-    kernel = _montar_tarefa_bloqueada()
-    criacao = _submeter(
+def test_o_orquestrador_abre_a_duvida_que_trava_a_tarefa_nominal() -> None:
+    """A regra não fecha a escalação: o orquestrador abre a Question e a `bloqueia`, e a Task trava."""
+    kernel = kernel_com_goal_conduzido()
+    aceitar(kernel, lote_sob_o_goal("task-1", "Task", status=StatusTask.PENDENTE.value), PapelAutor.ORQUESTRADOR)
+
+    recibo = submeter_como_orquestrador(
         kernel,
         [
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/nota-1", value={"id": "nota-1", "tipo": TipoNo.NOTE.value, "rotulo": "Rascunho"}),
-            _aresta("p-nota-1", "sess-1", "nota-1", TipoAresta.PRODUZ),
-            _aresta("d-nota-1", "nota-1", "task-1", TipoAresta.DERIVA_DE),
+            *lote_sob_o_goal("quest-1", "Question", status=StatusQuestion.ABERTA.value),
+            aresta("quest-1", "task-1", "bloqueia"),
         ],
-        PapelAutor.EXECUTOR,
     )
-    assert criacao.sucesso is True, criacao.mensagem
 
-    remocao = _submeter(kernel, [ItemPatch(op=OperacaoPatch.REMOVE, path="/nos/nota-1")], PapelAutor.EXECUTOR)
-
-    assert remocao.sucesso is True, remocao.mensagem
-    assert kernel.obter_view().obter_no("nota-1") is None
+    assert recibo.sucesso is True, recibo.mensagem
+    assert kernel.obter_view().esta_bloqueada("task-1") is True

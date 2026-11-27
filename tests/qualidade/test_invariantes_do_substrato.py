@@ -25,12 +25,6 @@ OPERACOES_POR_SEMENTE: int = 40
 ID_PROJETO: str = "proj-1"
 ID_GOAL: str = "goal-1"
 
-PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (
-    PapelAutor.PLANEJADOR,
-    PapelAutor.EXECUTOR,
-    PapelAutor.REVISOR,
-)
-
 
 def _submeter(kernel: WriteKernel, operacoes: Sequence[ItemPatch], papel: PapelAutor = PapelAutor.HUMANO):
     """Submete um lote de operações sob o papel informado."""
@@ -161,9 +155,12 @@ def test_nenhuma_aresta_sobrevive_sem_suas_pontas(semente: int) -> None:
         assert aresta.destino_id in estado.nos, aresta.id
 
 
-@pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
-def test_nenhum_agente_fecha_tarefa_com_duvida_aberta(papel: PapelAutor) -> None:
-    """Invariante de governança: vale para todo papel não humano, em qualquer ordem."""
+def test_nem_o_humano_fecha_tarefa_com_duvida_aberta() -> None:
+    """Invariante do InvariantGate: vale para todo papel que escreve, o humano inclusive, em qualquer ordem.
+
+    O orquestrador, o outro papel que fecha Task, tem o caso dele em
+    `test_invariantes_de_escalacao.py`.
+    """
     kernel = montar_kernel_em_memoria()
     _submeter(kernel, _operacoes_de_trabalho(kernel, "task-1", TipoNo.TASK, {"status": StatusTask.PENDENTE.value}))
     _submeter(
@@ -183,9 +180,9 @@ def test_nenhum_agente_fecha_tarefa_com_duvida_aberta(papel: PapelAutor) -> None
                 value=StatusTask.CONCLUIDO.value,
             )
         ],
-        papel,
     )
     assert recibo.sucesso is False
+    assert recibo.modo_de_falha == "fechamento_com_bloqueio_pendente"
     assert kernel.obter_view().obter_no("task-1").obter_propriedade("status") != "concluido"
 
 
@@ -197,11 +194,11 @@ def test_lote_recusado_nao_deixa_efeito_parcial() -> None:
     recibo = _submeter(
         kernel,
         [
-            _operacao_de_no("valido-1", TipoNo.NOTE),
-            _operacao_de_no("invalido", TipoNo.CONSTRAINT),
-            _operacao_de_no("valido-2", TipoNo.NOTE),
+            *_operacoes_de_trabalho(kernel, "valido-1", TipoNo.TASK),
+            _operacao_de_aresta("ruim", "valido-1", "valido-1", TipoAresta.BLOQUEIA),
+            _operacao_de_no("valido-2", TipoNo.TASK),
+            _operacao_de_aresta("p-valido-2", ID_GOAL, "valido-2", TipoAresta.CONTEM),
         ],
-        PapelAutor.EXECUTOR,
     )
 
     assert recibo.sucesso is False

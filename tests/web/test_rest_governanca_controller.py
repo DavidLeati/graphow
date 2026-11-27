@@ -4,12 +4,13 @@ from http import HTTPStatus
 
 from graphow.core.governanca import ID_GOVERNANCA_GLOBAL
 from graphow.core.types import PapelAutor
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.dto import RequisicaoEdicaoNo, RequisicaoGovernanca, RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
 from graphow.web.rest_governanca_controller import GovernancaWebController
+from tests.apoio_do_livro import gravar_legado
 
 
 def _montar() -> tuple[WriteKernel, GovernancaWebController]:
@@ -28,19 +29,17 @@ def _montar() -> tuple[WriteKernel, GovernancaWebController]:
 
 
 def _escrever_como_arbitro(kernel: WriteKernel, id_no: str) -> None:
-    """O árbitro registra uma Decision pendurada na sessão: um evento de papel `arbitro` no log."""
+    """O árbitro registra uma Decision pendurada na sessão: um evento de papel `arbitro` no log, que o replay lê.
+
+    O árbitro já não escreve pelo kernel: o evento entra como o banco do dono o guarda.
+    """
     no = {"id": id_no, "tipo": "Decision", "rotulo": "Decisao do arbitro", "propriedades": {}}
     aresta = {"id": f"prod-{id_no}", "origem_id": "sess-01", "destino_id": id_no, "tipo": "produz"}
-    dados = DadosPropostaPatch(
-        autor="arbitro-1",
-        papel=PapelAutor.ARBITRO,
-        operacoes=(
-            ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value=no),
-            ItemPatch(op=OperacaoPatch.ADD, path=f"/arestas/prod-{id_no}", value=aresta),
-        ),
-        justificativa="Decisao de teste",
+    operacoes = (
+        ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value=no),
+        ItemPatch(op=OperacaoPatch.ADD, path=f"/arestas/prod-{id_no}", value=aresta),
     )
-    assert kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso is True
+    gravar_legado(kernel, operacoes, PapelAutor.ARBITRO, autor="arbitro-1")
 
 
 def test_ler_global_sem_nada_gravado_traz_catalogo_e_governanca_maxima_nominal() -> None:
