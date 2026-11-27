@@ -2,7 +2,7 @@ import { escapeHtml } from "./dom.js";
 import { descreverHistoricoDoNo, foiAlterado, formatarIdadeCurta } from "./idade.js";
 import { caminhoSvg, tracarCurva } from "./geometria_aresta.js";
 import { idsNaJanela, janelaComMargem, retanguloDaAresta, retanguloVisivel, retangulosSeCruzam } from "./janela_visivel.js";
-import { statusDe } from "./leitura_de_fluxo.js";
+import { selosDoCartao } from "./estado_do_cartao.js";
 
 const TAMANHO_PADRAO_DO_CARTAO = { largura: 220, altura: 150 };
 
@@ -335,9 +335,9 @@ export class CanvasRenderer {
     el.style.left = `${pos.x}px`;
     el.style.top = `${pos.y}px`;
 
-    const situacao = statusDe(node);
-    const statusBadge = situacao && (node.propriedades?.status || node.propriedades?.estado)
-      ? `<span class="badge badge-status">${escapeHtml(situacao)}</span>` : "";
+    const statusBadge = selosDoCartao(node)
+      .map((selo) => `<span class="badge badge-estado mod-${escapeHtml(selo.tom)}" title="${escapeHtml(selo.dica || "")}">${escapeHtml(selo.texto)}</span>`)
+      .join("");
     const blockBadge = node.esta_bloqueado ? `<span class="badge badge-blocked">⚠️ Bloqueado</span>` : "";
 
     // Tudo o que vem do grafo passa por escapeHtml: status, tipo e id
