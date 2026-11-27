@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 293 módulos · 41139 linhas · 480 classes**
+**16 alas · 292 módulos · 40919 linhas · 480 classes**
 
 ---
 
@@ -65,11 +65,11 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 25 | 3799 | 26 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 14 | 1838 | 20 |
-| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 22 | 2976 | 32 |
+| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 21 | 2773 | 32 |
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
-| 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 15 | 1519 | 18 |
+| 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 15 | 1516 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 515 | 12 |
-| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2191 | 22 |
+| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2177 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3344 | 57 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1732 | 38 |
@@ -88,7 +88,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 **04. Projeção Determinística** — Dobra os eventos do log no estado em memória e mantém a projeção reconciliada com o que foi persistido por outros escritores.
 
-**05. Divulgação Progressiva** — Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estrito de tokens, descartando seções por prioridade. Diz ao agente a governança vigente (seção Governanca e protocolo) a partir da política do Projeto do alvo, e a vista do árbitro traz o que ele precisa para decidir.
+**05. Divulgação Progressiva** — Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estrito de tokens, descartando seções por prioridade.
 
 **06. Linhagem e Ramificação** — Rastreio causal reverso até o Goal raiz, replay pontual com instantâneos e forks registrados como ponteiro para o ponto de corte.
 

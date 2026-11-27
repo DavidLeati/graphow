@@ -143,9 +143,7 @@ class DespachanteJsonRpc:
                     "version": "0.4.4",
                     "papelDaSessao": papel.value,
                 },
-                "instructions": "\n".join(
-                    montar_protocolo(politica=self._servidor.politica_de_abertura())
-                ),
+                "instructions": "\n".join(montar_protocolo()),
             },
         )
 

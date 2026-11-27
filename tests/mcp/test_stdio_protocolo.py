@@ -13,19 +13,13 @@ from graphow.mcp.stdio_protocolo import (
 )
 from graphow.mcp.stdio_server import executar_loop_stdio
 from graphow.storage.in_memory_store import InMemoryEventStore
-from tests.kernel.propostas_diretas import configurar_governanca
 from tests.mcp.apoio_as_doze import AS_DOZE
 
 
 def _montar_servidor(papel: str = "humano") -> GraphowMCPServer:
     """Cria um servidor MCP sobre um kernel em memória com o papel informado."""
-    return _montar_servidor_com_kernel(papel)[0]
-
-
-def _montar_servidor_com_kernel(papel: str = "humano") -> tuple[GraphowMCPServer, WriteKernel]:
-    """O servidor e o kernel que ele escreve, para o teste gravar a política como o humano."""
     kernel = WriteKernel(InMemoryEventStore())
-    return GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("agente", papel)), kernel
+    return GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("agente", papel))
 
 
 def _montar_despachante(papel: str = "humano") -> tuple[DespachanteJsonRpc, CanalJsonRpcEmMemoria]:
@@ -148,34 +142,15 @@ def test_initialize_declara_o_protocolo_da_memoria_em_instructions_nominal() -> 
     assert "`ler_vista`" in instrucoes
 
 
-def _gravar_politica_global(kernel: WriteKernel, preset: str) -> None:
-    """O humano grava o preset global, no nó que guarda a política."""
-    assert configurar_governanca(kernel, {"preset": preset})
-
-
-def test_initialize_diz_a_governanca_global_vigente_nominal() -> None:
-    """O aperto de mão lê a política global do grafo: com o árbitro, não diz que promover é do humano."""
-    servidor, kernel = _montar_servidor_com_kernel()
-    canal = CanalJsonRpcEmMemoria()
-    despachante = DespachanteJsonRpc(servidor, canal)
-    _gravar_politica_global(kernel, "arbitragem_maxima")
-
-    despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
-    instrucoes = canal.mensagens[0]["result"]["instructions"]
-
-    assert "Governanca arbitragem_maxima" in instrucoes
-    assert "Promover aprendizado e encerrar a sessao sao gestos humanos" not in instrucoes
-    assert "promocao global" in instrucoes
-
-
-def test_initialize_sem_politica_configurada_mantem_o_texto_de_sempre_edge_case() -> None:
-    """Caso de borda: sem o nó global vale a governança máxima e o texto de antes."""
+def test_initialize_nao_descreve_politica_nem_arbitro_nominal() -> None:
+    """T4j3.2: o aperto de mao nao fala de governanca: o ultimo passo e so o do banco."""
     despachante, canal = _montar_despachante("humano")
     despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
 
     instrucoes = canal.mensagens[0]["result"]["instructions"]
 
-    assert "Promover aprendizado e encerrar a sessao sao gestos humanos" in instrucoes
+    assert instrucoes.endswith("Nao edite o banco por fora: toda escrita passa pelas ferramentas.")
+    assert "arbitro" not in instrucoes and "Governanca" not in instrucoes
 
 
 def test_toda_ferramenta_citada_nas_instrucoes_do_servidor_existe_edge_case() -> None:

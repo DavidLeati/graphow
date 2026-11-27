@@ -10,7 +10,7 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 
 ## Inventário
 
-15 módulos · 1519 linhas · 18 classes
+15 módulos · 1516 linhas · 18 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -24,7 +24,7 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 | [`harness/linha_de_cota.py`](#harnesslinhadecota) | 56 | A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transcrição. |
 | [`harness/pendencias_do_projeto.py`](#harnesspendenciasdoprojeto) | 58 | O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou. |
 | [`harness/repositorio.py`](#harnessrepositorio) | 18 | Do diretório de trabalho ao nome do projeto: o repositório é a unidade natural da memória. |
-| [`harness/retomada.py`](#harnessretomada) | 261 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
+| [`harness/retomada.py`](#harnessretomada) | 258 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
 | [`harness/servico_harness.py`](#harnessservicoharness) | 120 | Serviço que liga os hooks do ambiente à telemetria e, se ela existir, à Sessao do grafo. |
 | [`harness/telemetria_do_humano.py`](#harnesstelemetriadohumano) | 104 | A sessão do humano na telemetria: uma linha por sessão do Claude Code, aberta no início e fechada no fim. |
 | [`harness/transcricao.py`](#harnesstranscricao) | 315 | O consumo de uma execução lido da transcrição que o ambiente grava: tokens, modelos e tarefas. |

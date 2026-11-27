@@ -6,11 +6,11 @@
 
 **Pacote:** `graphow.context`
 
-Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estrito de tokens, descartando seções por prioridade. Diz ao agente a governança vigente (seção Governanca e protocolo) a partir da política do Projeto do alvo, e a vista do árbitro traz o que ele precisa para decidir.
+Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estrito de tokens, descartando seções por prioridade.
 
 ## Inventário
 
-22 módulos · 2976 linhas · 32 classes
+21 módulos · 2773 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -20,14 +20,13 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
-| [`context/governanca_vigente.py`](#contextgovernancavigente) | 148 | A governança vigente dita ao agente: o protocolo e as vistas leem a mesma política. |
-| [`context/materializer.py`](#contextmaterializer) | 207 | Motor de materialização de vistas de contexto com orçamento de tokens. |
+| [`context/materializer.py`](#contextmaterializer) | 192 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
 | [`context/politicas.py`](#contextpoliticas) | 328 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
-| [`context/protocolo.py`](#contextprotocolo) | 89 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
+| [`context/protocolo.py`](#contextprotocolo) | 49 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 77 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
 | [`context/secoes.py`](#contextsecoes) | 280 | Seções que compõem uma vista de contexto e sua ordem de descarte. |
@@ -191,29 +190,6 @@ Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma.
 - `esta_encerrada(no: NoGrafo) -> bool` — Uma Sessão encerrada foi fechada pelo humano, pelo harness ou pela interface.
 - `localizar_condensacao(id_sessao: str, view: GrafoView) -> Condensacao | None` — A condensação da sessão: a da Sessao, se ela a tem, senão a Note legada mais recente.
 - `montar_secao_de_fechamento(sessao: NoGrafo, view: GrafoView) -> SecaoContexto` — Abre a vista da sessão encerrada com o que ela deixou em vigor.
-
-## `context/governanca_vigente.py`
-
-A governança vigente dita ao agente: o protocolo e as vistas leem a mesma política.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `TITULO_DA_SECAO_DE_GOVERNANCA` | `str` | `'Governanca'` |
-| `ORDEM_DE_EXIBICAO_DA_GOVERNANCA` | `int` | `1` |
-| `TIPOS_COM_SECAO_DE_GOVERNANCA` | `frozenset[TipoNo]` | `frozenset({TipoNo.SESSAO, TipoNo.TASK, TipoNo.GOAL})` |
-| `PRESET_PERSONALIZADA` | `str` | `PresetGovernanca.PERSONALIZADA.value` |
-| `MAX_CORRECOES_PADRAO` | `int` | `int(politica_padrao().valor(Gesto.MAX_CORRECOES))` |
-| `SEMPRE_HUMANOS` | `str` | `'promocao global de aprendizado e a configuracao da governanca'` |
-
-### Funções do módulo
-
-- `resolver_politica_na_vista(id_no: str, view: GrafoView) -> PoliticaGovernanca` — Política efetiva do Projeto que contém o nó; sem Projeto ancestral, a global.
-- `nome_do_preset(politica: PoliticaGovernanca) -> str` — O preset fixo cujos valores a política repete; senão, `personalizada`.
-- `gestos_com_o_arbitro(politica: PoliticaGovernanca) -> tuple[Gesto, ...]` — Os gestos por papel que a política entrega ao árbitro, na ordem do catálogo.
-- `gestos_com_o_humano(politica: PoliticaGovernanca) -> tuple[Gesto, ...]` — Os gestos por papel que seguem só do humano, na ordem do catálogo.
-- `esta_toda_com_o_humano(politica: PoliticaGovernanca) -> bool` — Governança máxima sem nenhum desvio: nada está fora do humano, nem a estrutura nem as correções.
-- `descrever_governanca(politica: PoliticaGovernanca) -> tuple[str, ...]` — As linhas da seção: o preset efetivo e o que não está com o humano; uma só na governança máxima.
-- `montar_secao_de_governanca(id_alvo: str, view: GrafoView) -> SecaoContexto` — A seção `Governanca` do alvo, lida da política do Projeto que o contém.
 
 ## `context/materializer.py`
 
@@ -395,13 +371,10 @@ O protocolo da memória dito ao agente: o mesmo texto no hook de início e no ap
 | `NOME_DO_SERVIDOR_MCP` | `str` | `'graphow'` |
 | `PASSOS_DO_PROTOCOLO` | `tuple[str, ...]` | `('Durante o trabalho, registre no grafo o que descobriu e decidiu, assi…` |
 | `PASSO_DO_BANCO` | `str` | `'Nao edite o banco por fora: toda escrita passa pelas ferramentas.'` |
-| `GESTOS_HUMANOS_NA_GOVERNANCA_MAXIMA` | `str` | `'Promover aprendizado e encerrar a sessao sao gestos humanos'` |
-| `FECHO_DO_PASSO_DE_GOVERNANCA` | `str` | `'o hook de fim encerra esta.'` |
-| `SEM_ARBITRO_EM_EXECUCAO` | `str` | `'nenhum agente roda com esse papel desde a fase 1: na pratica, ficam co…` |
 
 ### Funções do módulo
 
-- `montar_protocolo() -> tuple[str, ...]` — As linhas do protocolo, numeradas, com a sessão e a governança quando são conhecidas.
+- `montar_protocolo() -> tuple[str, ...]` — As linhas do protocolo, numeradas, com a sessão quando o hook a conhece.
 
 ## `context/renderizacao.py`
 

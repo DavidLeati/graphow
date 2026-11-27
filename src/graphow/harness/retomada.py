@@ -17,7 +17,6 @@ from dataclasses import dataclass
 
 from graphow.context.aprendizados_aplicaveis import PedidoDeMemoria, montar_secao_de_aprendizados
 from graphow.context.fechamento import localizar_condensacao
-from graphow.context.governanca_vigente import resolver_politica_na_vista
 from graphow.context.memoria import formatar_aprendizado, substituto_promovido
 from graphow.context.pendencias_de_memoria import (
     LIMITE_DE_VIGENTES_POR_ALCANCE,
@@ -85,7 +84,6 @@ def montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]:
     if projeto is None or projeto.tipo != TipoNo.PROJETO:
         return _vista_sem_projeto(pedido)
     descendencia = DescendenciaDoProjeto.de(projeto.id, pedido.view)
-    politica = resolver_politica_na_vista(projeto.id, pedido.view)
     return (
         f"## {TITULO_DA_VISTA}",
         f"Projeto {em_uma_linha(projeto.rotulo)} ({projeto.id}) | Sessao {pedido.id_sessao}",
@@ -97,19 +95,18 @@ def montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]:
         *_linhas_de_memoria_por_fazer(projeto.id, pedido.view),
         *_linhas_de_promocao_pendente(projeto.id, pedido.view),
         "",
-        *montar_protocolo(id_sessao=pedido.id_sessao, politica=politica),
+        *montar_protocolo(id_sessao=pedido.id_sessao),
     )
 
 
 def _vista_sem_projeto(pedido: PedidoDeRetomada) -> tuple[str, ...]:
     """O id da sessão, que as ferramentas de memória pedem, e o protocolo: o repositório não tem Projeto."""
-    politica = resolver_politica_na_vista(pedido.id_sessao, pedido.view)
     return (
         f"## {TITULO_DA_VISTA}",
         f"Sessao {pedido.id_sessao}",
         SEM_PROJETO,
         "",
-        *montar_protocolo(id_sessao=pedido.id_sessao, politica=politica),
+        *montar_protocolo(id_sessao=pedido.id_sessao),
     )
 
 

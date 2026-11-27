@@ -2,13 +2,8 @@
 
 import re
 
-import pytest
-
 from graphow.context.protocolo import NOME_DO_SERVIDOR_MCP, TITULO_DO_PROTOCOLO, montar_protocolo
-from graphow.core.governanca import PoliticaGovernanca, PresetGovernanca, compor_politica_global, politica_do_preset, politica_padrao
 from tests.mcp.apoio_as_doze import AS_DOZE
-
-GESTOS_HUMANOS_DE_SEMPRE: str = "Promover aprendizado e encerrar a sessao sao gestos humanos"
 
 
 def test_protocolo_nomeia_as_ferramentas_da_memoria_nominal() -> None:
@@ -27,17 +22,9 @@ def _nomes_entre_crases(linhas: tuple[str, ...]) -> set[str]:
     return set(re.findall(r"`([^`]+)`", texto)) - {NOME_DO_SERVIDOR_MCP}
 
 
-POLITICAS = (
-    politica_do_preset(PresetGovernanca.GOVERNANCA_MAXIMA),
-    politica_do_preset(PresetGovernanca.ARBITRAGEM_MAXIMA),
-    compor_politica_global({"preset": "personalizada", "personalizada": {"excluir": "arbitro"}}),
-)
-
-
-@pytest.mark.parametrize("politica", POLITICAS, ids=["governanca_maxima", "arbitragem_maxima", "personalizada"])
-def test_todo_nome_entre_crases_e_uma_das_doze_edge_case(politica: PoliticaGovernanca) -> None:
-    """T4g2.4: o protocolo nao cita ferramenta que o servidor nao tem, em nenhuma governanca."""
-    nomes = _nomes_entre_crases(montar_protocolo(id_sessao="sess-1", politica=politica))
+def test_todo_nome_entre_crases_e_uma_das_doze_edge_case() -> None:
+    """T4g2.4: o protocolo nao cita ferramenta que o servidor nao tem."""
+    nomes = _nomes_entre_crases(montar_protocolo(id_sessao="sess-1"))
 
     assert nomes and nomes <= set(AS_DOZE), nomes - set(AS_DOZE)
 
@@ -66,57 +53,10 @@ def test_protocolo_diz_como_consolidar_aprendizados_nominal() -> None:
     assert "substitui = os ids absorvidos" in texto
 
 
-def test_governanca_maxima_mantem_o_texto_de_sempre_nominal() -> None:
-    """Em governança máxima, com ou sem política explícita, o último passo é o texto de antes."""
-    padrao = montar_protocolo()
-    explicita = montar_protocolo(politica=politica_do_preset(PresetGovernanca.GOVERNANCA_MAXIMA))
+def test_o_ultimo_passo_e_so_o_do_banco_e_nao_cita_a_politica_nominal() -> None:
+    """T4j3.2: o protocolo termina em `Nao edite o banco por fora`; sem preset, gesto nem arbitro."""
+    linhas = montar_protocolo(id_sessao="sess-1")
+    texto = "\n".join(linhas)
 
-    assert explicita == padrao == montar_protocolo(politica=politica_padrao())
-    assert GESTOS_HUMANOS_DE_SEMPRE in padrao[-1]
-    assert "arbitro" not in "\n".join(padrao)
-
-
-def test_arbitragem_maxima_cita_os_gestos_do_arbitro_e_o_que_segue_humano_nominal() -> None:
-    """Com o árbitro, o protocolo não afirma que promover e encerrar são do humano."""
-    linhas = montar_protocolo(politica=politica_do_preset(PresetGovernanca.ARBITRAGEM_MAXIMA))
-    passo = linhas[-1]
-
-    assert GESTOS_HUMANOS_DE_SEMPRE not in "\n".join(linhas)
-    assert passo.startswith("6. ")
-    for gesto in ("responder_questao", "promover_aprendizado", "encerrar_sessao", "excluir", "liberar_posse_alheia"):
-        assert gesto in passo.split("Seguem humanos:")[0], gesto
-    assert "Governanca arbitragem_maxima" in passo
-    assert "Seguem humanos: promocao global de aprendizado e a configuracao da governanca, responder_desvio;" in passo
-    assert "aprovar_plano" in passo.split("Seguem humanos:")[0]
-
-
-def test_personalizada_separa_o_que_e_do_arbitro_do_que_segue_humano_nominal() -> None:
-    """Numa personalizada o gesto entregue vai para o árbitro, e o resto segue na lista dos humanos."""
-    politica = compor_politica_global({"preset": "personalizada", "personalizada": {"excluir": "arbitro"}})
-
-    passo = montar_protocolo(politica=politica)[-1]
-    do_arbitro, humanos = passo.split("Seguem humanos:")
-
-    assert "Governanca personalizada" in passo
-    assert "a politica entrega ao papel arbitro excluir (" in do_arbitro
-    assert "nenhum agente roda com esse papel desde a fase 1" in do_arbitro
-    assert "promover_aprendizado" in humanos
-    assert "encerrar_sessao" in humanos
-    assert "excluir" not in humanos
-
-
-def test_politica_sem_gesto_do_arbitro_diz_nenhum_edge_case() -> None:
-    """Caso de borda: personalizada que só mexe na estrutura não lista gesto nenhum para o árbitro."""
-    politica = compor_politica_global({"preset": "personalizada", "personalizada": {"estrutura": "ilimitado"}})
-
-    passo = montar_protocolo(politica=politica)[-1]
-
-    assert "a politica entrega ao papel arbitro nenhum gesto (" in passo
-
-
-def test_protocolo_com_governanca_e_ascii_edge_case() -> None:
-    """Caso de borda: o passo de governança também atravessa a saída padrão do hook."""
-    politica = politica_do_preset(PresetGovernanca.ARBITRAGEM_MAXIMA)
-
-    for linha in montar_protocolo(id_sessao="sess-1", politica=politica):
-        assert linha.isascii(), linha
+    assert linhas[-1] == "6. Nao edite o banco por fora: toda escrita passa pelas ferramentas."
+    assert "arbitro" not in texto and "Governanca" not in texto and "Seguem humanos" not in texto

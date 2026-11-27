@@ -274,10 +274,9 @@ def test_task_antiga_de_consolidar_nao_esconde_o_pedido_edge_case() -> None:
     assert "1 Task" not in texto
 
 
-def test_protocolo_da_retomada_le_a_governanca_do_projeto_da_sessao_nominal() -> None:
-    """O hook diz a política do Projeto da sessão: com o árbitro, não repete que promover é do humano."""
+def test_protocolo_da_retomada_ignora_a_governanca_do_projeto_edge_case() -> None:
+    """T4j3.2: a propriedade `governanca` de um Projeto antigo fica no grafo e o protocolo do hook nao a diz."""
     kernel = _ambiente()
-    assert "Promover aprendizado e encerrar a sessao sao gestos humanos" in "\n".join(_vista(kernel))
     _submeter(
         kernel,
         [
@@ -296,11 +295,12 @@ def test_protocolo_da_retomada_le_a_governanca_do_projeto_da_sessao_nominal() ->
         ],
     )
 
-    texto = "\n".join(_vista(kernel, id_sessao="sess-2", id_projeto="proj-2"))
+    antiga = "\n".join(_vista(kernel, id_sessao="sess-2", id_projeto="proj-2"))
+    padrao = "\n".join(_vista(kernel))
 
-    assert "Governanca arbitragem_maxima" in texto
-    assert "Promover aprendizado e encerrar a sessao sao gestos humanos" not in texto
-    assert "Seguem humanos: promocao global de aprendizado" in texto
+    assert "Nao edite o banco por fora" in antiga
+    assert "Governanca" not in antiga and "arbitro" not in antiga
+    assert "Governanca" not in padrao and "arbitro" not in padrao
 
 
 def test_repositorio_sem_aprendizado_nao_recebe_o_de_outro_projeto_que_cita_harness_nominal() -> None:

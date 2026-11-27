@@ -11,15 +11,11 @@ from graphow.mcp.ferramentas_do_gerente import FerramentasDoGerente
 from graphow.mcp.ferramentas_leitura import FerramentasLeitura
 from graphow.mcp.ferramentas_memoria import FerramentasMemoria
 from graphow.mcp.ferramentas_trabalho import FerramentasTrabalho
-from graphow.core.governanca import ID_GOVERNANCA_GLOBAL, PoliticaGovernanca
-from graphow.kernel.politica_governanca import resolver_politica_do_no
-from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 from graphow.mcp.submissao import ContextoFerramentaMCP
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
 from graphow.mcp.validacao_dos_argumentos import recusa_dos_argumentos
 
-RAMO_PADRAO_DA_POLITICA: str = "main"
 ManipuladorFerramenta = Callable[[Mapping[str, Any]], dict[str, Any]]
 
 # O papel do autor vem da sessão, nunca dos argumentos. Aceitar o campo em silêncio
@@ -69,14 +65,6 @@ class GraphowMCPServer:
     def identidade(self) -> IdentidadeSessaoMCP:
         """Identidade imutável sob a qual esta sessão opera."""
         return self._identidade
-
-    def politica_de_abertura(self) -> PoliticaGovernanca:
-        """A política global vigente, a única que o aperto de mão conhece: a conexão ainda não tem projeto.
-
-        Um Projeto pode ter a própria; a vista de cada Sessao, Task e Goal diz a efetiva.
-        """
-        estado = self._kernel.obter_estado(RAMO_PADRAO_DA_POLITICA)
-        return resolver_politica_do_no(ID_GOVERNANCA_GLOBAL, estado, RastreadorProjetoAncestral())
 
     def listar_ferramentas(self) -> list[dict[str, Any]]:
         """Retorna os metadados de todas as ferramentas MCP disponíveis."""

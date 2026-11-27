@@ -10,7 +10,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-25 módulos · 2191 linhas · 22 classes
+25 módulos · 2177 linhas · 22 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -31,9 +31,9 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 56 | Identidade imutável de uma sessão MCP: o papel é do humano que abre o servidor. |
 | [`mcp/promocao_da_memoria.py`](#mcppromocaodamemoria) | 150 | A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
-| [`mcp/server.py`](#mcpserver) | 144 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/server.py`](#mcpserver) | 132 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
-| [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 194 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
+| [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 192 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 96 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
 | [`mcp/tool_definitions.py`](#mcptooldefinitions) | 13 | As doze ferramentas MCP do graphow, todas com o schema completo que o servidor confere. |
@@ -348,7 +348,6 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `RAMO_PADRAO_DA_POLITICA` | `str` | `'main'` |
 | `CAMPO_PAPEL_RECUSADO` | `str` | `'papel'` |
 | `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in DEFINICOE…` |
 
@@ -357,7 +356,6 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 *serviço* — Servidor MCP que disponibiliza ferramentas para agentes IA lerem e mutarem o grafo.
 
 - `identidade() -> IdentidadeSessaoMCP` `[property]` — Identidade imutável sob a qual esta sessão opera.
-- `politica_de_abertura() -> PoliticaGovernanca` — A política global vigente, a única que o aperto de mão conhece: a conexão ainda não tem projeto.
 - `listar_ferramentas() -> list[dict[str, Any]]` — Retorna os metadados de todas as ferramentas MCP disponíveis.
 - `executar_ferramenta(nome_ferramenta: str, argumentos: Mapping[str, Any]) -> dict[str, Any]` — Executa a ferramenta MCP sob a identidade da sessão e retorna resposta estruturada.
 
