@@ -1,8 +1,8 @@
 """A decisão chega à Task em que vale, e a evidência aponta o trabalho que avalia.
 
-A Decision tomada numa sessão posterior à da Task não tinha caminho até ela: a
-vista do executor só a alcançava quando as duas nasciam na mesma sessão. E a
-Evidence do teste ou da revisão ficava presa à sessão, sem apontar o Artifact.
+A Decision tomada depois da Task não tinha caminho até ela: a vista do
+executor só a alcançava quando as duas nasciam juntas. E a Evidence do teste
+ou da revisão ficava presa ao pai, sem apontar o Artifact.
 """
 
 from graphow.context.materializer import MaterializadorContexto, RequisicaoVista
@@ -31,36 +31,30 @@ def _submeter(kernel: WriteKernel, papel: PapelAutor, *operacoes: ItemPatch) -> 
     return kernel.submeter_patch(PropostaPatch.criar(dados))
 
 
-def _montar_duas_sessoes() -> WriteKernel:
-    """A Task nasce na primeira sessão; a segunda sessão é a de quem decide depois."""
+def _montar_goal_e_task() -> WriteKernel:
+    """O Goal e a Task pendem do Projeto; as decisões tomadas depois pendem do Goal."""
     kernel = montar_kernel_em_memoria()
     recibo = _submeter(
         kernel,
         PapelAutor.HUMANO,
         _no("proj", TipoNo.PROJETO),
-        _no("setor", TipoNo.SETOR),
-        _aresta("proj", "setor", TipoAresta.CONTEM),
-        _no("sess-1", TipoNo.SESSAO),
-        _aresta("setor", "sess-1", TipoAresta.CONTEM),
-        _no("sess-2", TipoNo.SESSAO),
-        _aresta("setor", "sess-2", TipoAresta.CONTEM),
         _no("goal", TipoNo.GOAL),
-        _aresta("sess-1", "goal", TipoAresta.PRODUZ),
+        _aresta("proj", "goal", TipoAresta.CONTEM),
         _no("task", TipoNo.TASK, {"status": StatusTask.PENDENTE.value}),
-        _aresta("sess-1", "task", TipoAresta.PRODUZ),
+        _aresta("goal", "task", TipoAresta.CONTEM),
         _aresta("goal", "task", TipoAresta.DECOMPOE),
     )
     assert recibo.sucesso, recibo.mensagem
     return kernel
 
 
-def _decidir_na_segunda_sessao(kernel: WriteKernel, papel: PapelAutor, destino: str = "task") -> ResultadoSubmissao:
-    """Decision nova, pendurada na segunda sessão e orientando o destino."""
+def _decidir_depois(kernel: WriteKernel, papel: PapelAutor, destino: str = "task") -> ResultadoSubmissao:
+    """Decision nova, pendurada no Goal e orientando o destino."""
     return _submeter(
         kernel,
         papel,
         _no("dec", TipoNo.DECISION),
-        _aresta("sess-2", "dec", TipoAresta.PRODUZ),
+        _aresta("goal", "dec", TipoAresta.CONTEM),
         _aresta("dec", destino, TipoAresta.ORIENTA),
     )
 
@@ -71,11 +65,11 @@ def _vista(kernel: WriteKernel, id_alvo: str, papel: PapelAutor) -> str:
     return MaterializadorContexto().materializar(requisicao, kernel.obter_view()).conteudo_formatado
 
 
-def test_decisao_de_outra_sessao_chega_a_vista_do_executor_nominal() -> None:
-    """A decisão tomada depois, noutra sessão, aparece na vista da Task que ela orienta."""
-    kernel = _montar_duas_sessoes()
+def test_decisao_tomada_depois_chega_a_vista_do_executor_nominal() -> None:
+    """A decisão tomada depois aparece na vista da Task que ela orienta."""
+    kernel = _montar_goal_e_task()
 
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
 
     vista = _vista(kernel, "task", PapelAutor.EXECUTOR)
     assert "Decisoes Que Governam Esta Tarefa" in vista
@@ -84,30 +78,30 @@ def test_decisao_de_outra_sessao_chega_a_vista_do_executor_nominal() -> None:
 
 def test_decisao_no_goal_orienta_as_tarefas_que_o_decompoem_nominal() -> None:
     """Uma Decision de arquitetura no Goal alcança cada Task da decomposição."""
-    kernel = _montar_duas_sessoes()
+    kernel = _montar_goal_e_task()
 
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR, destino="goal").sucesso
+    assert _decidir_depois(kernel, PapelAutor.HUMANO, destino="goal").sucesso
 
     assert "[dec]" in _vista(kernel, "task", PapelAutor.EXECUTOR)
 
 
-def test_sem_orienta_a_decisao_de_outra_sessao_nao_chega_edge_case() -> None:
-    """Caso de borda: sem a aresta, a decisão fica na sessão em que nasceu, fora da vista."""
-    kernel = _montar_duas_sessoes()
-    _submeter(kernel, PapelAutor.PLANEJADOR, _no("dec", TipoNo.DECISION), _aresta("sess-2", "dec", TipoAresta.PRODUZ))
+def test_sem_orienta_a_decisao_tomada_depois_nao_chega_edge_case() -> None:
+    """Caso de borda: sem a aresta, a decisão fica no Goal, fora da vista da Task."""
+    kernel = _montar_goal_e_task()
+    _submeter(kernel, PapelAutor.HUMANO, _no("dec", TipoNo.DECISION), _aresta("goal", "dec", TipoAresta.CONTEM))
 
     assert "[dec]" not in _vista(kernel, "task", PapelAutor.EXECUTOR)
 
 
 def test_revisor_sobe_do_artefato_ate_a_decisao_que_escopa_a_tarefa_nominal() -> None:
     """Do Artifact, por deriva_de até a Task, e dali à decisão que a orienta."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
     recibo = _submeter(
         kernel,
-        PapelAutor.EXECUTOR,
+        PapelAutor.HUMANO,
         _no("art", TipoNo.ARTIFACT, {"commit": "c0ffee0000000000000000000000000000000000"}),
-        _aresta("sess-2", "art", TipoAresta.PRODUZ),
+        _aresta("goal", "art", TipoAresta.CONTEM),
         _aresta("art", "task", TipoAresta.DERIVA_DE),
     )
     assert recibo.sucesso, recibo.mensagem
@@ -119,8 +113,8 @@ def test_revisor_sobe_do_artefato_ate_a_decisao_que_escopa_a_tarefa_nominal() ->
 
 def test_revisor_nao_cria_orienta_edge_case() -> None:
     """Caso de borda: quem não decide não diz onde a decisão vale."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
 
     recibo = _submeter(kernel, PapelAutor.REVISOR, _aresta("dec", "goal", TipoAresta.ORIENTA))
 
@@ -130,8 +124,8 @@ def test_revisor_nao_cria_orienta_edge_case() -> None:
 
 def test_executor_nao_mexe_nas_decisoes_que_governam_a_propria_tarefa_edge_case() -> None:
     """Caso de borda: quem executa não tira a decisão da própria tarefa nem pendura a sua no Goal."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
     retirada = ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/orienta-dec-task")
 
     remocao = _submeter(kernel, PapelAutor.EXECUTOR, retirada)
@@ -139,7 +133,7 @@ def test_executor_nao_mexe_nas_decisoes_que_governam_a_propria_tarefa_edge_case(
         kernel,
         PapelAutor.EXECUTOR,
         _no("dec-exec", TipoNo.DECISION),
-        _aresta("sess-2", "dec-exec", TipoAresta.PRODUZ),
+        _aresta("goal", "dec-exec", TipoAresta.CONTEM),
         _aresta("dec-exec", "goal", TipoAresta.ORIENTA),
     )
 
@@ -150,8 +144,8 @@ def test_executor_nao_mexe_nas_decisoes_que_governam_a_propria_tarefa_edge_case(
 
 def test_orienta_so_parte_de_decision_edge_case() -> None:
     """Caso de borda: a Task não orienta a Decision; o par invertido é recusado."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
 
     recibo = _submeter(kernel, PapelAutor.HUMANO, _aresta("task", "dec", TipoAresta.ORIENTA))
 
@@ -161,15 +155,15 @@ def test_orienta_so_parte_de_decision_edge_case() -> None:
 
 def test_evidencia_do_executor_aponta_o_artefato_que_avalia_nominal() -> None:
     """O teste do executor deriva do Artifact e da Task, e o revisor o encontra pelo Artifact."""
-    kernel = _montar_duas_sessoes()
+    kernel = _montar_goal_e_task()
     recibo = _submeter(
         kernel,
-        PapelAutor.EXECUTOR,
+        PapelAutor.HUMANO,
         _no("art", TipoNo.ARTIFACT, {"commit": "c0ffee0000000000000000000000000000000000"}),
-        _aresta("sess-2", "art", TipoAresta.PRODUZ),
+        _aresta("goal", "art", TipoAresta.CONTEM),
         _aresta("art", "task", TipoAresta.DERIVA_DE),
         _no("evi-teste", TipoNo.EVIDENCE, {"saida": "14 passed"}),
-        _aresta("sess-2", "evi-teste", TipoAresta.PRODUZ),
+        _aresta("goal", "evi-teste", TipoAresta.CONTEM),
         _aresta("evi-teste", "art", TipoAresta.DERIVA_DE),
         _aresta("evi-teste", "task", TipoAresta.DERIVA_DE),
     )
@@ -180,21 +174,21 @@ def test_evidencia_do_executor_aponta_o_artefato_que_avalia_nominal() -> None:
 
 def test_decisao_do_goal_desce_a_qualquer_profundidade_da_decomposicao_nominal() -> None:
     """Como as restrições, a decisão do Goal vale para a subtarefa da subtarefa e para o artefato dela."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR, destino="goal").sucesso
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO, destino="goal").sucesso
     recibo = _submeter(
         kernel,
-        PapelAutor.PLANEJADOR,
+        PapelAutor.HUMANO,
         _no("sub", TipoNo.TASK, {"status": StatusTask.PENDENTE.value}),
-        _aresta("sess-2", "sub", TipoAresta.PRODUZ),
+        _aresta("goal", "sub", TipoAresta.CONTEM),
         _aresta("task", "sub", TipoAresta.DECOMPOE),
     )
     assert recibo.sucesso, recibo.mensagem
     assert _submeter(
         kernel,
-        PapelAutor.EXECUTOR,
+        PapelAutor.HUMANO,
         _no("art-sub", TipoNo.ARTIFACT, {"commit": "c0ffee0000000000000000000000000000000000"}),
-        _aresta("sess-2", "art-sub", TipoAresta.PRODUZ),
+        _aresta("goal", "art-sub", TipoAresta.CONTEM),
         _aresta("art-sub", "sub", TipoAresta.DERIVA_DE),
     ).sucesso
 
@@ -212,24 +206,24 @@ def _secao(vista: str, titulo: str) -> str:
 
 
 def _tarefa_irma_com_decisao_propria(kernel: WriteKernel) -> None:
-    """Uma segunda Task do mesmo Goal, com a decisão dela, as duas na mesma sessão da primeira Task."""
+    """Uma segunda Task do mesmo Goal, com a decisão dela, as duas sob o mesmo Goal."""
     recibo = _submeter(
         kernel,
-        PapelAutor.PLANEJADOR,
+        PapelAutor.HUMANO,
         _no("irma", TipoNo.TASK, {"status": StatusTask.PENDENTE.value}),
-        _aresta("sess-1", "irma", TipoAresta.PRODUZ),
+        _aresta("goal", "irma", TipoAresta.CONTEM),
         _aresta("goal", "irma", TipoAresta.DECOMPOE),
         _no("dec-irma", TipoNo.DECISION),
-        _aresta("sess-1", "dec-irma", TipoAresta.PRODUZ),
+        _aresta("goal", "dec-irma", TipoAresta.CONTEM),
         _aresta("dec-irma", "irma", TipoAresta.ORIENTA),
     )
     assert recibo.sucesso, recibo.mensagem
 
 
 def test_decisao_da_tarefa_irma_nao_governa_esta_edge_case() -> None:
-    """Caso de borda: nascer na mesma sessão não faz a decisão valer para a tarefa, e ela não entra como "perto"."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+    """Caso de borda: nascer sob o mesmo Goal não faz a decisão valer para a tarefa, e ela não entra como "perto"."""
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
     _tarefa_irma_com_decisao_propria(kernel)
 
     vista = _vista(kernel, "task", PapelAutor.EXECUTOR)
@@ -239,14 +233,14 @@ def test_decisao_da_tarefa_irma_nao_governa_esta_edge_case() -> None:
     assert "Perto Desta Tarefa" not in vista
 
 
-def test_muitas_decisoes_da_sessao_nao_empurram_para_fora_a_que_governa_edge_case() -> None:
-    """Caso de borda: uma sessão com muitas decisões não empurra para fora a que vale para a tarefa."""
-    kernel = _montar_duas_sessoes()
-    assert _decidir_na_segunda_sessao(kernel, PapelAutor.PLANEJADOR).sucesso
+def test_muitas_decisoes_do_goal_nao_empurram_para_fora_a_que_governa_edge_case() -> None:
+    """Caso de borda: um Goal com muitas decisões não empurra para fora a que vale para a tarefa."""
+    kernel = _montar_goal_e_task()
+    assert _decidir_depois(kernel, PapelAutor.HUMANO).sucesso
     outras = [item for indice in range(60) for item in (
-        _no(f"dec-{indice:02d}", TipoNo.DECISION), _aresta("sess-2", f"dec-{indice:02d}", TipoAresta.PRODUZ)
+        _no(f"dec-{indice:02d}", TipoNo.DECISION), _aresta("goal", f"dec-{indice:02d}", TipoAresta.CONTEM)
     )]
-    assert _submeter(kernel, PapelAutor.PLANEJADOR, *outras).sucesso
+    assert _submeter(kernel, PapelAutor.HUMANO, *outras).sucesso
 
     requisicao = RequisicaoVista(id_alvo="task", papel=PapelAutor.EXECUTOR, orcamento_tokens=700)
     vista = MaterializadorContexto().materializar(requisicao, kernel.obter_view()).conteudo_formatado

@@ -8,12 +8,10 @@ import pytest
 from graphow.core.governanca import PROPRIEDADE_GOVERNANCA_DO_PROJETO
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal
+from graphow.kernel.papel_do_orquestrador import validar_escrita_do_orquestrador
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 
-SESSAO_DO_GERENTE: str = "sess-gerente"
-SESSAO: str = sessao_do_goal("goal")
 
 
 def _submeter(kernel: WriteKernel, operacoes: Sequence[ItemPatch], papel: PapelAutor = PapelAutor.HUMANO,
@@ -43,31 +41,28 @@ def _propriedade(id_no: str, chave: str, valor: object) -> ItemPatch:
     return ItemPatch(OperacaoPatch.REPLACE, f"/nos/{id_no}/propriedades/{chave}", valor)
 
 
-def _produzido(id_no: str, tipo: TipoNo, sessao: str, propriedades: dict[str, Any] | None = None) -> list[ItemPatch]:
-    """O nó pendurado na Sessao dada."""
-    return [_no(id_no, tipo, propriedades), _aresta(sessao, id_no, TipoAresta.PRODUZ)]
+def _produzido(id_no: str, tipo: TipoNo, pai: str, propriedades: dict[str, Any] | None = None) -> list[ItemPatch]:
+    """O nó pendurado por `contem` no pai dado: o Goal pende do Projeto, o resto pende do Goal."""
+    return [_no(id_no, tipo, propriedades), _aresta(pai, id_no, TipoAresta.CONTEM)]
 
 
 def _kernel_com_goal_do_gerente(**propriedades_do_projeto: object) -> WriteKernel:
     """O Goal do gerente com um Criterio e uma Decision, já adotado pelo orquestrador, e um outro Goal ao lado."""
     kernel = montar_kernel_em_memoria()
     humano = _submeter(kernel, [
-        _no("proj", TipoNo.PROJETO, dict(propriedades_do_projeto)), _no("setor", TipoNo.SETOR),
-        _aresta("proj", "setor", TipoAresta.CONTEM),
-        _no(SESSAO_DO_GERENTE, TipoNo.SESSAO), _aresta("setor", SESSAO_DO_GERENTE, TipoAresta.CONTEM),
-        *_produzido("goal", TipoNo.GOAL, SESSAO_DO_GERENTE, {"descricao": "somar"}),
-        *_produzido("crit-1", TipoNo.CRITERIO, SESSAO_DO_GERENTE, {"codigo": "C1", "texto": "somar(2, 3) == 5", "verificacao": "teste"}),
+        _no("proj", TipoNo.PROJETO, dict(propriedades_do_projeto)),
+        *_produzido("goal", TipoNo.GOAL, "proj", {"descricao": "somar"}),
+        *_produzido("crit-1", TipoNo.CRITERIO, "goal", {"codigo": "C1", "texto": "somar(2, 3) == 5", "verificacao": "teste"}),
         _aresta("crit-1", "goal", TipoAresta.ESCOPA),
-        *_produzido("dec-1", TipoNo.DECISION, SESSAO_DO_GERENTE, {"texto": "so stdlib", "motivo": "sem dependencia"}),
+        *_produzido("dec-1", TipoNo.DECISION, "goal", {"texto": "so stdlib", "motivo": "sem dependencia"}),
         _aresta("dec-1", "goal", TipoAresta.ORIENTA),
-        *_produzido("goal-b", TipoNo.GOAL, SESSAO_DO_GERENTE), *_produzido("dec-b", TipoNo.DECISION, SESSAO_DO_GERENTE),
+        *_produzido("goal-b", TipoNo.GOAL, "proj"), *_produzido("dec-b", TipoNo.DECISION, "goal-b"),
         _aresta("dec-b", "goal-b", TipoAresta.ORIENTA),
     ])
     assert humano.sucesso, humano.mensagem
     adocao = _submeter(kernel, [
-        _no(SESSAO, TipoNo.SESSAO), _aresta("setor", SESSAO, TipoAresta.CONTEM),
         _propriedade("goal", "spec", "somar"), _propriedade("goal", "orquestracao", {"modo": "autonomo"}),
-        *_produzido("ver-1", TipoNo.EVIDENCE, SESSAO, {"acao": "verificacao_do_goal", "numero": 1, "final": False,
+        *_produzido("ver-1", TipoNo.EVIDENCE, "goal", {"acao": "verificacao_do_goal", "numero": 1, "final": False,
                                                        "veredito": "rejeitado", "commit": "c0de" * 10}),
         _aresta("ver-1", "goal", TipoAresta.DERIVA_DE),
     ], PapelAutor.ORQUESTRADOR)
@@ -77,7 +72,7 @@ def _kernel_com_goal_do_gerente(**propriedades_do_projeto: object) -> WriteKerne
 
 def _achado(id_achado: str, *destinos: str) -> list[ItemPatch]:
     """O Achado da verificação ver-1, ferindo os nós dados."""
-    return [*_produzido(id_achado, TipoNo.ACHADO, SESSAO, {"gravidade": "bloqueante", "estado": "aberto"}),
+    return [*_produzido(id_achado, TipoNo.ACHADO, "goal", {"gravidade": "bloqueante", "estado": "aberto"}),
             _aresta(id_achado, "ver-1", TipoAresta.DERIVA_DE), *(_aresta(id_achado, d, TipoAresta.FERE) for d in destinos)]
 
 
@@ -112,7 +107,7 @@ def test_orquestrador_escreve_so_o_que_as_verificacoes_dao_ao_criterio_do_gerent
     texto = _submeter(kernel, [_propriedade("crit-1", "texto", "outro")], PapelAutor.ORQUESTRADOR)
 
     assert derivado.sucesso, derivado.mensagem
-    assert not texto.sucesso and "fora do Goal" in texto.mensagem
+    assert not texto.sucesso and "e de humano" in texto.mensagem
 
 
 def test_orquestrador_nao_fere_decisao_de_outro_goal_edge_case() -> None:
@@ -128,20 +123,22 @@ def test_deriva_de_so_chega_ao_criterio_do_goal_e_nao_a_decisao_edge_case() -> N
     """Caso de borda: o commit dos testes deriva do Criterio do humano, mas nada do laço deriva da Decision dele."""
     kernel = _kernel_com_goal_do_gerente()
 
-    ao_criterio = _submeter(kernel, [*_produzido("art-aceite", TipoNo.ARTIFACT, SESSAO, {"commit": "abc0000000000000000000000000000000000000"}),
+    ao_criterio = _submeter(kernel, [*_produzido("art-aceite", TipoNo.ARTIFACT, "goal", {"commit": "abc0000000000000000000000000000000000000"}),
                                      _aresta("art-aceite", "crit-1", TipoAresta.DERIVA_DE)], PapelAutor.ORQUESTRADOR)
-    a_decisao = _submeter(kernel, [*_produzido("nota", TipoNo.NOTE, SESSAO), _aresta("nota", "dec-1", TipoAresta.DERIVA_DE)],
-                          PapelAutor.ORQUESTRADOR)
+    derivando = [*_produzido("nota", TipoNo.ARTIFACT, "goal"), _aresta("nota", "dec-1", TipoAresta.DERIVA_DE)]
+    a_decisao = validar_escrita_do_orquestrador(
+        PropostaPatch.criar(DadosPropostaPatch(autor="graphow-orquestrar", papel=PapelAutor.ORQUESTRADOR, operacoes=tuple(derivando),
+                                               goal_conduzido="goal")), kernel.obter_estado())
 
     assert ao_criterio.sucesso, ao_criterio.mensagem
-    assert not a_decisao.sucesso and "fora do Goal" in a_decisao.mensagem
+    assert not a_decisao.aprovado and "fora do Goal" in (a_decisao.mensagem_erro or "")
 
 
 def test_fere_so_vai_do_achado_ao_criterio_ou_a_decisao_edge_case() -> None:
     """Caso de borda: o SchemaGate recusa `fere` que parte de outro tipo ou chega a uma Task."""
     kernel = _kernel_com_goal_do_gerente()
 
-    errada = _submeter(kernel, [*_produzido("ev", TipoNo.EVIDENCE, SESSAO_DO_GERENTE), _aresta("ev", "crit-1", TipoAresta.FERE)])
+    errada = _submeter(kernel, [*_produzido("ev", TipoNo.EVIDENCE, "goal"), _aresta("ev", "crit-1", TipoAresta.FERE)])
 
     assert not errada.sucesso and "fere" in errada.mensagem
 
@@ -153,7 +150,7 @@ def test_agente_nao_cria_criterio_nem_achado_nem_sob_estrutura_ilimitada_edge_ca
     politica = {"preset": "personalizada", "personalizada": {"estrutura": "ilimitado"}}
     kernel = _kernel_com_goal_do_gerente(**{PROPRIEDADE_GOVERNANCA_DO_PROJETO: politica})
 
-    recibo = _submeter(kernel, _produzido("novo", tipo, SESSAO_DO_GERENTE), papel)
+    recibo = _submeter(kernel, _produzido("novo", tipo, "goal"), papel)
 
     assert not recibo.sucesso
     assert tipo.value in recibo.mensagem

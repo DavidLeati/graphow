@@ -11,13 +11,12 @@ from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal, validar_escrita_do_orquestrador
+from graphow.kernel.papel_do_orquestrador import validar_escrita_do_orquestrador
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 
 ORQUESTRADOR: PapelAutor = PapelAutor.ORQUESTRADOR
-SESSAO: str = sessao_do_goal("goal")
 CONDUCAO: dict[str, Any] = {"orquestracao": {"modo": "autonomo"}}
 
 
@@ -49,33 +48,31 @@ def _propriedade(id_no: str, chave: str, valor: object) -> ItemPatch:
     return ItemPatch(OperacaoPatch.REPLACE, f"/nos/{id_no}/propriedades/{chave}", valor)
 
 
-def _produzido(id_no: str, tipo: TipoNo, propriedades: dict[str, Any] | None = None, *, sessao: str = SESSAO) -> list[ItemPatch]:
-    """O nó de trabalho pendurado na Sessao do orquestrador para o Goal."""
-    return [_no(id_no, tipo, propriedades), _aresta(sessao, id_no, TipoAresta.PRODUZ)]
+def _produzido(id_no: str, tipo: TipoNo, propriedades: dict[str, Any] | None = None, *, goal: str = "goal") -> list[ItemPatch]:
+    """O nó de trabalho pendurado no Goal por `contem`."""
+    return [_no(id_no, tipo, propriedades), _aresta(goal, id_no, TipoAresta.CONTEM)]
 
 
-def _prova_do_fechamento(id_goal: str = "goal", sessao: str = SESSAO) -> list[ItemPatch]:
+def _prova_do_fechamento(id_goal: str = "goal") -> list[ItemPatch]:
     """A ponta da branch, um critério e a verificação final limpa nela, com ele atendido: o que o kernel exige para fechar."""
     id_ver, id_criterio = f"ver-{id_goal}", f"criterio-{id_goal}"
     propriedades = {"acao": "verificacao_do_goal", "numero": 1, "final": True, "veredito": "aprovado", "commit_do_codigo": "abc123",
                     "commit": "abc123" + "0" * 34,
                     "pareceres": [{"id": "C1", "no": id_criterio, "veredito": "atende", "prova": "aceite verde"}]}
     return [_propriedade(id_goal, "ponta_do_ramo", {"commit": "abc123", "commit_do_codigo": "abc123"}),
-            *_produzido(id_criterio, TipoNo.CRITERIO, {"codigo": "C1", "texto": "c", "verificacao": "teste"}, sessao=sessao),
+            *_produzido(id_criterio, TipoNo.CRITERIO, {"codigo": "C1", "texto": "c", "verificacao": "teste"}, goal=id_goal),
             _aresta(id_criterio, id_goal, TipoAresta.ESCOPA),
-            *_produzido(id_ver, TipoNo.EVIDENCE, propriedades, sessao=sessao), _aresta(id_ver, id_goal, TipoAresta.DERIVA_DE)]
+            *_produzido(id_ver, TipoNo.EVIDENCE, propriedades, goal=id_goal), _aresta(id_ver, id_goal, TipoAresta.DERIVA_DE)]
 
 
 def _kernel_com_goal_e_fatias() -> WriteKernel:
-    """Projeto, Setor, a Sessao do Goal, o Goal conduzido com critério e decisão, e duas fatias."""
+    """Projeto, o Goal conduzido sob ele com critério e decisão, e duas fatias."""
     kernel = montar_kernel_em_memoria()
     recibo = _submeter(
         kernel,
         [
-            _no("proj", TipoNo.PROJETO), _no("setor", TipoNo.SETOR), _aresta("proj", "setor", TipoAresta.CONTEM),
-            _no(SESSAO, TipoNo.SESSAO, {"status": "ativa"}), _aresta("setor", SESSAO, TipoAresta.CONTEM),
-            *_produzido("goal", TipoNo.GOAL, {"status": "pendente", **CONDUCAO}),
-            *_produzido("crit-1", TipoNo.CONSTRAINT, {"tipo": "criterio_aceite"}), _aresta("crit-1", "goal", TipoAresta.ESCOPA),
+            _no("proj", TipoNo.PROJETO),
+            _no("goal", TipoNo.GOAL, {"status": "pendente", **CONDUCAO}), _aresta("proj", "goal", TipoAresta.CONTEM),
             *_produzido("dec-1", TipoNo.DECISION, {"motivo": "pedido do humano"}), _aresta("dec-1", "goal", TipoAresta.ORIENTA),
             *_produzido("f1", TipoNo.TASK, {"status": "pendente"}), _aresta("goal", "f1", TipoAresta.DECOMPOE),
             *_produzido("f2", TipoNo.TASK, {"status": "pendente"}), _aresta("goal", "f2", TipoAresta.DECOMPOE),
@@ -106,7 +103,7 @@ def test_orquestrador_grava_o_goal_conclui_fatias_e_fecha_sem_posse_nem_revisor_
     assert _concluir_fatia(kernel, "f1").sucesso
     assert _concluir_fatia(kernel, "f2").sucesso
     verificacao = _submeter(kernel, _prova_do_fechamento())
-    fechamento = _submeter(kernel, [_propriedade("goal", "status", "concluido"), _propriedade(SESSAO, "status", "concluida")])
+    fechamento = _submeter(kernel, [_propriedade("goal", "status", "concluido")])
 
     assert verificacao.sucesso, verificacao.mensagem
     assert fechamento.sucesso, fechamento.mensagem
@@ -133,7 +130,6 @@ def test_duvida_aberta_pausa_a_fatia_ate_o_humano_responder_nominal() -> None:
 @pytest.mark.parametrize(
     "operacoes",
     [
-        _produzido("apr", TipoNo.APRENDIZADO),
         _produzido("q-fechada", TipoNo.QUESTION, {"status": "respondida"}),
         [_propriedade("proj", "governanca", {"preset": "arbitragem_maxima"})],
         [_propriedade("proj", "nivel_autonomia", "ilimitado")],
@@ -153,26 +149,35 @@ def test_reservas_do_humano_ficam_fora_do_contrato_edge_case(operacoes: list[Ite
     assert "orquestrador" in recibo.mensagem
 
 
+def test_orquestrador_nao_cria_aprendizado_edge_case() -> None:
+    """Caso de borda: a memória é do humano; o contrato recusa o Aprendizado antes de qualquer forma, e a Sessao não é do laço."""
+    kernel = _kernel_com_goal_e_fatias()
+    proposta = PropostaPatch.criar(DadosPropostaPatch(autor="graphow-orquestrar", papel=ORQUESTRADOR, operacoes=(_no("apr", TipoNo.APRENDIZADO),),
+                                                      goal_conduzido="goal"))
+
+    resultado = validar_escrita_do_orquestrador(proposta, kernel.obter_estado())
+
+    assert not resultado.aprovado
+    assert resultado.modo == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL
+    assert "orquestrador" in (resultado.mensagem_erro or "")
+
+
 def _kernel_com_nos_do_humano() -> WriteKernel:
-    """O Goal do gerente com uma Decision e uma Constraint do humano, ainda não adotado."""
+    """O Goal do gerente com uma Decision e um Criterio do humano sob ele, ainda não adotado."""
     kernel = montar_kernel_em_memoria()
     humano = [
-        _no("proj", TipoNo.PROJETO), _no("setor", TipoNo.SETOR), _aresta("proj", "setor", TipoAresta.CONTEM),
-        _no("sess-h", TipoNo.SESSAO), _aresta("setor", "sess-h", TipoAresta.CONTEM),
-        _no("goal", TipoNo.GOAL), _aresta("sess-h", "goal", TipoAresta.PRODUZ),
-        _no("dec-h", TipoNo.DECISION), _aresta("sess-h", "dec-h", TipoAresta.PRODUZ),
-        _no("crit-h", TipoNo.CONSTRAINT, {"tipo": "criterio_aceite"}), _aresta("sess-h", "crit-h", TipoAresta.PRODUZ),
+        _no("proj", TipoNo.PROJETO),
+        _no("goal", TipoNo.GOAL), _aresta("proj", "goal", TipoAresta.CONTEM),
+        *_produzido("dec-h", TipoNo.DECISION, {"motivo": "do humano"}),
+        *_produzido("crit-h", TipoNo.CRITERIO, {"codigo": "C9", "texto": "t", "verificacao": "teste"}),
     ]
     assert _submeter(kernel, humano, PapelAutor.HUMANO).sucesso
     return kernel
 
 
 def _adocao() -> list[ItemPatch]:
-    """Adotar o Goal do gerente: a Sessao do orquestrador no Setor, a spec e a configuração do laço."""
-    return [
-        _no(SESSAO, TipoNo.SESSAO, {"status": "ativa"}), _aresta("setor", SESSAO, TipoAresta.CONTEM),
-        _propriedade("goal", "spec", "texto"), _propriedade("goal", "orquestracao", {"modo": "autonomo"}),
-    ]
+    """Adotar o Goal do gerente: a spec e a configuração do laço."""
+    return [_propriedade("goal", "spec", "texto"), _propriedade("goal", "orquestracao", {"modo": "autonomo"})]
 
 
 @pytest.mark.parametrize(
@@ -180,8 +185,8 @@ def _adocao() -> list[ItemPatch]:
     [
         ItemPatch(OperacaoPatch.REPLACE, "/nos/dec-h/rotulo", "decisao reescrita"),
         _propriedade("dec-h", "motivo", "outro motivo"),
-        _propriedade("crit-h", "tipo", "fronteira"),
-        _propriedade("setor", "descricao", "outro"),
+        _propriedade("crit-h", "texto", "outro texto"),
+        _propriedade("proj", "descricao", "outro"),
         ItemPatch(OperacaoPatch.REPLACE, "/nos/goal/rotulo", "outro titulo"),
         _propriedade("goal", "status", "concluido"),
         _aresta("dec-h", "goal", TipoAresta.ORIENTA),
@@ -198,7 +203,7 @@ def test_orquestrador_nao_mexe_no_que_e_do_humano_edge_case(operacao: ItemPatch)
 
 
 def test_adocao_do_goal_do_gerente_abre_o_alcance_do_orquestrador_nominal() -> None:
-    """Adotar grava a Sessao, `spec` e `orquestracao`; depois disso o Goal é conduzido, e o laço o fecha."""
+    """Adotar grava `spec` e `orquestracao`; depois disso o Goal é conduzido, e o laço o fecha."""
     kernel = _kernel_com_nos_do_humano()
 
     adocao = _submeter(kernel, _adocao())
@@ -213,21 +218,19 @@ def test_adocao_do_goal_do_gerente_abre_o_alcance_do_orquestrador_nominal() -> N
 
 
 def _kernel_com_dois_goals_e_o_humano() -> WriteKernel:
-    """Dois Goals conduzidos no mesmo Setor (A e B, cada um com a Sessao e uma fatia) e um Goal do humano com Decision e Task."""
+    """Dois Goals conduzidos no mesmo Projeto (A e B, cada um com uma fatia) e um Goal do humano com Decision e Task."""
     kernel = _kernel_com_nos_do_humano()
     assert _submeter(kernel, [
-        _no("h-task", TipoNo.TASK, {"status": "pendente"}), _aresta("sess-h", "h-task", TipoAresta.PRODUZ),
-        _aresta("goal", "h-task", TipoAresta.DECOMPOE),
-        _no("h-goal2", TipoNo.GOAL, {"status": "pendente"}), _aresta("sess-h", "h-goal2", TipoAresta.PRODUZ),
+        *_produzido("h-task", TipoNo.TASK, {"status": "pendente"}), _aresta("goal", "h-task", TipoAresta.DECOMPOE),
+        _no("h-goal2", TipoNo.GOAL, {"status": "pendente"}), _aresta("proj", "h-goal2", TipoAresta.CONTEM),
     ], PapelAutor.HUMANO).sucesso
     for nome in ("a", "b"):
-        id_goal, sessao = f"goal-{nome}", sessao_do_goal(f"goal-{nome}")
+        id_goal = f"goal-{nome}"
         recibo = _submeter(kernel, [
-            _no(sessao, TipoNo.SESSAO, {"status": "ativa"}), _aresta("setor", sessao, TipoAresta.CONTEM),
-            *_produzido(id_goal, TipoNo.GOAL, {"status": "pendente", **CONDUCAO}, sessao=sessao),
-            *_produzido(f"{id_goal}-dec", TipoNo.DECISION, {"motivo": "plano"}, sessao=sessao),
-            *_produzido(f"{id_goal}-q", TipoNo.QUESTION, {"status": "aberta"}, sessao=sessao),
-            *_produzido(f"{id_goal}-f1", TipoNo.TASK, {"status": "pendente"}, sessao=sessao),
+            _no(id_goal, TipoNo.GOAL, {"status": "pendente", **CONDUCAO}), _aresta("proj", id_goal, TipoAresta.CONTEM),
+            *_produzido(f"{id_goal}-dec", TipoNo.DECISION, {"motivo": "plano"}, goal=id_goal),
+            *_produzido(f"{id_goal}-q", TipoNo.QUESTION, {"status": "aberta"}, goal=id_goal),
+            *_produzido(f"{id_goal}-f1", TipoNo.TASK, {"status": "pendente"}, goal=id_goal),
             _aresta(id_goal, f"{id_goal}-f1", TipoAresta.DECOMPOE),
         ], goal=id_goal)
         assert recibo.sucesso, recibo.mensagem
@@ -244,9 +247,9 @@ def _kernel_com_dois_goals_e_o_humano() -> WriteKernel:
         ([_aresta("goal-a-q", "goal-b-f1", TipoAresta.BLOQUEIA)], "goal-a", "'goal-b-f1' esta fora do Goal"),
         ([_propriedade("goal-b", "status", "concluido")], "goal-a", "'goal-b' esta fora do Goal"),
         ([_propriedade("goal-b-f1", "status", "concluido")], "goal-a", "'goal-b-f1' esta fora do Goal"),
-        (_produzido("intruso", TipoNo.NOTE, sessao=sessao_do_goal("goal-b")), "goal-a", "'intruso' nasce fora do Goal"),
-        ([_no("solto", TipoNo.NOTE)], "goal-a", "'solto' nasce fora do Goal"),
-        (_produzido("t-h", TipoNo.TASK, sessao=sessao_do_goal("goal-a")) + [_aresta("h-goal2", "t-h", TipoAresta.DECOMPOE)],
+        (_produzido("intruso", TipoNo.DECISION, goal="goal-b"), "goal-a", "'intruso' nasce fora do Goal"),
+        ([_no("solto", TipoNo.DECISION)], "goal-a", "'solto' nasce fora do Goal"),
+        (_produzido("t-h", TipoNo.TASK, goal="goal-a") + [_aresta("h-goal2", "t-h", TipoAresta.DECOMPOE)],
          "h-goal2", "nao e conduzido pelo orquestrador"),
     ],
 )
@@ -285,12 +288,12 @@ def test_lote_sem_o_goal_conduzido_e_recusado_edge_case() -> None:
 
 
 def test_cada_goal_do_mesmo_setor_segue_no_proprio_lote_nominal() -> None:
-    """Dois Goals conduzidos no mesmo Setor: cada lote fecha a fatia e o Goal dele."""
+    """Dois Goals conduzidos no mesmo Projeto: cada lote fecha a fatia e o Goal dele."""
     kernel = _kernel_com_dois_goals_e_o_humano()
 
     for nome in ("a", "b"):
         id_goal = f"goal-{nome}"
-        operacoes = [_propriedade(f"{id_goal}-f1", "status", "concluido"), *_prova_do_fechamento(id_goal, sessao_do_goal(id_goal))]
+        operacoes = [_propriedade(f"{id_goal}-f1", "status", "concluido"), *_prova_do_fechamento(id_goal)]
         assert _submeter(kernel, operacoes, goal=id_goal).sucesso
         recibo = _submeter(kernel, [_propriedade(id_goal, "status", "concluido")], goal=id_goal)
         assert recibo.sucesso, recibo.mensagem

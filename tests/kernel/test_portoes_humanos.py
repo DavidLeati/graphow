@@ -32,7 +32,7 @@ def _goal_autonomo_com_o_humano() -> WriteKernel:
     """O Goal do gerente, com a Decision e o Criterio que o humano gravou, adotado e conduzido no modo autônomo."""
     kernel = _kernel_com_nos_do_humano()
     criterio = {"codigo": "C1", "texto": "somar", "verificacao": "teste", "estado": "pendente"}
-    humano = [_no("crit-c", TipoNo.CRITERIO, criterio), _aresta("sess-h", "crit-c", TipoAresta.PRODUZ), _aresta("crit-c", "goal", TipoAresta.ESCOPA)]
+    humano = [_no("crit-c", TipoNo.CRITERIO, criterio), _aresta("goal", "crit-c", TipoAresta.CONTEM), _aresta("crit-c", "goal", TipoAresta.ESCOPA)]
     assert _submeter(kernel, humano, HUMANO).sucesso
     adocao = _submeter(kernel, _adocao())
     assert adocao.sucesso, adocao.mensagem
