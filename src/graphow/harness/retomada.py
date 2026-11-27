@@ -4,7 +4,8 @@ O ambiente injeta no contexto do agente o que o hook de SessionStart escreve na
 saída padrão. A vista é curta e sempre igual na forma: o Projeto do repositório
 e o id da sessão, os Goals abertos e as dúvidas abertas dele, os aprendizados que
 valem para o Projeto, o que a sessão anterior com trabalho deixou, o que a memória
-pede (sessões por condensar, alcances por consolidar) e o protocolo.
+pede (sessões por condensar, alcances por consolidar), os aprendizados que
+esperam promoção com a regra do modo do Projeto, e o protocolo.
 É o que faz a memória chegar sem depender de skill instalada nem de CLAUDE.md
 que fale dela. O Projeto é o alvo da memória: o Setor é legado, e o que foi
 promovido a um Setor vale para o Projeto que o contém. Num repositório sem
@@ -23,14 +24,17 @@ from graphow.context.pendencias_de_memoria import (
     alcances_por_consolidar,
     eh_tarefa_aberta_pelo_grafo,
     produzidos_pela_sessao,
+    aprendizados_por_promover,
     sessoes_por_condensar,
     tem_trabalho_a_condensar,
 )
 from graphow.context.protocolo import montar_protocolo
 from graphow.context.secoes import em_uma_linha
 from graphow.core.models import NoGrafo
+from graphow.core.modo_do_projeto import MODO_AUTONOMO
 from graphow.core.types import StatusSessao, TipoNo
 from graphow.harness.pendencias_do_projeto import DescendenciaDoProjeto, duvida_esta_aberta, goal_esta_aberto
+from graphow.orquestrador.modo_do_laco import modo_do_goal
 from graphow.projection.fechamento import FechamentoDeSubarvore
 from graphow.projection.graph_view import GrafoView
 
@@ -41,6 +45,14 @@ TITULO_DOS_APRENDIZADOS: str = "### Aprendizados aplicaveis"
 TITULO_DA_SESSAO_ANTERIOR: str = "### Sessao anterior"
 TITULO_DA_SESSAO_RETOMADA: str = "### Esta sessao (retomada)"
 TITULO_DA_MEMORIA_POR_FAZER: str = "### Memoria por fazer"
+TITULO_DOS_APRENDIZADOS_POR_PROMOVER: str = "### Aprendizados por promover"
+REGRA_DA_PROMOCAO_AUTONOMA: str = (
+    "Regra: modo autonomo: outra sessao promove ao Projeto com `promover_aprendizado` "
+    "(id_aprendizado, id_sessao, alvo projeto); quem registrou nao promove o proprio, e o global e na tela de Memoria."
+)
+REGRA_DA_PROMOCAO_SUPERVISIONADA: str = (
+    "Regra: modo supervisionado: o dono promove na tela de Memoria, e `promover_aprendizado` recusa; o global tambem e na tela."
+)
 LIMITE_DE_APRENDIZADOS: int = 12
 LIMITE_DE_PENDENCIAS: int = 8
 LIMITE_DE_CARACTERES_DA_CONDENSACAO: int = 600
@@ -83,6 +95,7 @@ def montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]:
         *_linhas_da_sessao_anterior(descendencia, pedido),
         *_linhas_da_sessao_retomada(pedido),
         *_linhas_de_memoria_por_fazer(projeto.id, pedido.view),
+        *_linhas_de_promocao_pendente(projeto.id, pedido.view),
         "",
         *montar_protocolo(id_sessao=pedido.id_sessao, politica=politica),
     )
@@ -167,6 +180,16 @@ def _linhas_de_memoria_por_fazer(id_projeto: str, view: GrafoView) -> tuple[str,
     if not condensar and not consolidar:
         return ()
     return _com_excedente(TITULO_DA_MEMORIA_POR_FAZER, [*consolidar, *condensar], "")
+
+
+def _linhas_de_promocao_pendente(id_projeto: str, view: GrafoView) -> tuple[str, ...]:
+    """O que espera promoção no Projeto, com a regra do modo dele numa linha; nada quando nada espera."""
+    esperam = aprendizados_por_promover(id_projeto, view)
+    if not esperam:
+        return ()
+    regra = REGRA_DA_PROMOCAO_AUTONOMA if modo_do_goal(view, id_projeto, None).modo == MODO_AUTONOMO else REGRA_DA_PROMOCAO_SUPERVISIONADA
+    linhas = [f"- aguarda promocao [{no.id}] {_recortar(no.rotulo, LIMITE_DE_CARACTERES_DA_PERGUNTA)}" for no in esperam]
+    return (TITULO_DOS_APRENDIZADOS_POR_PROMOVER, regra, *_ate_o_limite(linhas))
 
 
 def _aprendizados_locais(

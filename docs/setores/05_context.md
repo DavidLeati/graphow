@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-22 módulos · 2973 linhas · 32 classes
+22 módulos · 2996 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
-| [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 119 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
+| [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 142 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
 | [`context/politicas.py`](#contextpoliticas) | 328 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
 | [`context/protocolo.py`](#contextprotocolo) | 135 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
@@ -269,6 +269,7 @@ O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que 
 
 - `aprendizados_promovidos(view: GrafoView, instante: str) -> tuple[NoGrafo, ...]` — Aprendizados com alcance declarado e ainda válidos, em ordem estável.
 - `aprendizados_vigentes(view: GrafoView, instante: str) -> tuple[NoGrafo, ...]` — Os promovidos que nenhum promovido substituiu: o que a vista carrega.
+- `expirou(no: NoGrafo, instante: str) -> bool` — `valido_ate` passa a ser lido: um aprendizado vencido não volta à vista.
 - `alcances_de(no: NoGrafo, view: GrafoView) -> tuple[str, ...]` — Onde o aprendizado vale: a marca global e os destinos de `vale_para`.
 - `ja_vale_para(id_aprendizado: str, id_alvo: str, view: GrafoView) -> bool` — Diz se o aprendizado já tem `vale_para` chegando no alvo.
 - `origens_de(no: NoGrafo, view: GrafoView) -> tuple[str, ...]` — De onde o aprendizado saiu: os destinos das arestas `deriva_de`.
@@ -334,6 +335,7 @@ O pedido de memória como projeção: o que falta condensar e o que falta consol
 
 - `sessoes_por_condensar(id_projeto: str, view: GrafoView) -> tuple[NoGrafo, ...]` — As sessões do Projeto por condensar, as mais recentes primeiro.
 - `esta_por_condensar(sessao: NoGrafo, view: GrafoView) -> bool` — Sessao `concluida`, com trabalho registrado e sem a Note de condensação.
+- `aprendizados_por_promover(id_projeto: str, view: GrafoView) -> tuple[NoGrafo, ...]` — Os aprendizados nascidos nas sessões do Projeto que ainda esperam promoção, os mais novos primeiro.
 - `alcances_por_consolidar(id_projeto: str, view: GrafoView) -> tuple[AlcanceLotado, ...]` — O Projeto e o global, nesta ordem, que passaram do limite e não têm consolidado esperando promoção.
 - `vigentes_no_alcance(alcance: str, view: GrafoView) -> tuple[str, ...]` — Ids dos aprendizados vigentes que valem para o alcance, na ordem do log.
 - `tem_substituto_aguardando_promocao(vigentes: tuple[str, ...], view: GrafoView) -> bool` — Algum vigente já tem um consolidado escrito que ninguém promoveu ainda.

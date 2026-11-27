@@ -1,9 +1,10 @@
-"""O pedido de memória é projeção: as sessões por condensar e os alcances por consolidar (T4f6.1, T4f6.2)."""
+"""O pedido de memória é projeção: as sessões por condensar, os alcances por consolidar e o que espera promoção (T4f6.1, T4f6.2, T4o3)."""
 
 from graphow.context.fechamento import ACAO_DE_CONDENSACAO
 from graphow.context.pendencias_de_memoria import (
     LIMITE_DE_VIGENTES_POR_ALCANCE,
     alcances_por_consolidar,
+    aprendizados_por_promover,
     sessoes_por_condensar,
     tem_trabalho_a_condensar,
 )
@@ -180,3 +181,70 @@ def test_task_antiga_de_consolidar_nao_conta_como_pedido_pendente_edge_case() ->
     assert submeter(kernel, _task_antiga("task-consolidar-1", "s-velha", ACAO_DE_CONSOLIDAR, "pendente")).sucesso
 
     assert _consolidar(kernel) == [("proj", 13)]
+
+
+def _aprendizado(id_aprendizado: str, sessao: str = "s-1", *, alcance: str = "", **propriedades: str) -> tuple[ItemPatch, ...]:
+    """Aprendizado produzido pela sessão, derivado da Decision dela e, se pedido, com alcance."""
+    operacoes = (
+        no(id_aprendizado, "Aprendizado", como_aplicar="aplique", **propriedades),
+        aresta(sessao, id_aprendizado, "produz"),
+        aresta(id_aprendizado, f"dec-{sessao}", "deriva_de"),
+    )
+    return (*operacoes, aresta(id_aprendizado, alcance, "vale_para")) if alcance else operacoes
+
+
+def _por_promover(kernel: WriteKernel, id_projeto: str = "proj") -> list[str]:
+    """Ids dos aprendizados do Projeto que esperam promoção, na ordem devolvida."""
+    return [no_.id for no_ in aprendizados_por_promover(id_projeto, kernel.obter_view())]
+
+
+def test_aprendizado_registrado_e_nao_promovido_espera_promocao_nominal() -> None:
+    """O registrado sem alcance espera; o promovido ao Projeto ou a um Setor dele não, e o mais novo vem primeiro."""
+    kernel = _kernel(_sessao("s-1"))
+    assert submeter(kernel, _aprendizado("apr-velho")).sucesso
+    assert submeter(kernel, _aprendizado("apr-novo")).sucesso
+    assert submeter(kernel, _aprendizado("apr-no-projeto", alcance="proj")).sucesso
+    assert submeter(kernel, (no("setor", "Setor"), aresta("proj", "setor", "contem"), *_aprendizado("apr-no-setor", alcance="setor"))).sucesso
+
+    assert _por_promover(kernel) == ["apr-novo", "apr-velho"]
+
+
+def test_so_os_aprendizados_do_projeto_esperam_aqui_edge_case() -> None:
+    """Caso de borda: o aprendizado de outro Projeto não entra na lista deste."""
+    kernel = kernel_com(
+        (
+            no("proj", "Projeto"),
+            no("outro", "Projeto"),
+            *_sessao("s-1"),
+            no("s-o", "Sessao", status="concluida"),
+            aresta("outro", "s-o", "contem"),
+            no("dec-s-o", "Decision"),
+            aresta("s-o", "dec-s-o", "produz"),
+        )
+    )
+    assert submeter(kernel, _aprendizado("apr-daqui")).sucesso
+    assert submeter(kernel, _aprendizado("apr-de-la", sessao="s-o")).sucesso
+
+    assert _por_promover(kernel, "proj") == ["apr-daqui"]
+    assert _por_promover(kernel, "outro") == ["apr-de-la"]
+
+
+def test_o_substituido_por_um_promovido_e_o_vencido_nao_esperam_edge_case() -> None:
+    """Caso de borda: vigente é o que nenhum promovido substituiu e que não passou da validade."""
+    kernel = _kernel(_sessao("s-1"))
+    assert submeter(kernel, _aprendizado("apr-velho")).sucesso
+    assert submeter(kernel, _aprendizado("apr-vencido", valido_ate="2000-01-01T00:00:00+00:00")).sucesso
+    assert submeter(kernel, _aprendizado("apr-novo", alcance="proj")).sucesso
+    assert submeter(kernel, (aresta("apr-novo", "apr-velho", "substitui"),)).sucesso
+
+    assert _por_promover(kernel) == []
+
+
+def test_o_substituto_ainda_nao_promovido_nao_tira_o_antigo_da_espera_edge_case() -> None:
+    """Caso de borda: substituir é propor; os dois esperam a promoção."""
+    kernel = _kernel(_sessao("s-1"))
+    assert submeter(kernel, _aprendizado("apr-velho")).sucesso
+    assert submeter(kernel, _aprendizado("apr-novo")).sucesso
+    assert submeter(kernel, (aresta("apr-novo", "apr-velho", "substitui"),)).sucesso
+
+    assert _por_promover(kernel) == ["apr-novo", "apr-velho"]

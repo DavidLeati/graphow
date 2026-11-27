@@ -32,7 +32,7 @@ MARCA_DE_SUBSTITUTO_PENDENTE: str = "SUBSTITUTO PENDENTE"
 def aprendizados_promovidos(view: GrafoView, instante: str) -> tuple[NoGrafo, ...]:
     """Aprendizados com alcance declarado e ainda válidos, em ordem estável."""
     candidatos = view.listar_nos_por_tipo(TipoNo.APRENDIZADO)
-    promovidos = [no for no in candidatos if _tem_alcance(no, view) and not _expirou(no, instante)]
+    promovidos = [no for no in candidatos if _tem_alcance(no, view) and not expirou(no, instante)]
     return tuple(sorted(promovidos, key=lambda no: (no.ordem.seq_criacao, no.id)))
 
 
@@ -48,7 +48,7 @@ def _tem_alcance(no: NoGrafo, view: GrafoView) -> bool:
     return bool(view.obter_arestas_saida(no.id, TipoAresta.VALE_PARA))
 
 
-def _expirou(no: NoGrafo, instante: str) -> bool:
+def expirou(no: NoGrafo, instante: str) -> bool:
     """`valido_ate` passa a ser lido: um aprendizado vencido não volta à vista."""
     limite = no.obter_propriedade(CAMPO_VALIDO_ATE)
     return isinstance(limite, str) and bool(limite) and limite < instante

@@ -14,6 +14,10 @@ consolidar: o Projeto, ou o global, com mais de 12 aprendizados vigentes e
 nenhum substituto escrito à espera de promoção. O alcance é o da forma C, o
 Projeto e o global, e o `vale_para` gravado para um Setor conta como o Projeto
 que o contém.
+
+Uma terceira, que a promoção usa: os aprendizados vigentes do Projeto que ainda
+esperam promoção (`aprendizados_por_promover`). O SessionStart os lista, e a
+tela de Memória os reusa nas pendências.
 """
 
 from dataclasses import dataclass
@@ -21,7 +25,7 @@ from datetime import datetime, timezone
 
 from graphow.context.alcance_do_aprendizado import alcances_efetivos
 from graphow.context.fechamento import esta_encerrada, localizar_condensacao
-from graphow.context.memoria import ALCANCE_GLOBAL, aprendizados_vigentes, substitutos_de
+from graphow.context.memoria import ALCANCE_GLOBAL, alcances_de, aprendizados_vigentes, expirou, substituto_promovido, substitutos_de
 from graphow.core.models import NoGrafo
 from graphow.core.orquestracao import ACOES_ABERTAS_PELO_GRAFO, CAMPO_ACAO
 from graphow.core.types import TipoAresta, TipoNo
@@ -67,6 +71,25 @@ def esta_por_condensar(sessao: NoGrafo, view: GrafoView) -> bool:
         and tem_trabalho_a_condensar(sessao.id, view)
         and localizar_condensacao(sessao.id, view) is None
     )
+
+
+def aprendizados_por_promover(id_projeto: str, view: GrafoView) -> tuple[NoGrafo, ...]:
+    """Os aprendizados nascidos nas sessões do Projeto que ainda esperam promoção, os mais novos primeiro.
+
+    Espera promoção o aprendizado sem alcance (nem o `vale_para`, nem a marca
+    global) que nenhum promovido substituiu e cuja validade não passou:
+    registrar não dá alcance, e até a promoção ele vale só onde nasceu. Quem
+    substitui outro e ainda não foi promovido espera também, e o substituído
+    segue esperando junto: substituir é propor. A leitura não grava nada.
+    """
+    agora = datetime.now(timezone.utc).isoformat()
+    nascidos = DescendenciaDoProjeto.de(id_projeto, view).do_tipo(TipoNo.APRENDIZADO, lambda no: _espera_promocao(no, view, agora))
+    return tuple(sorted(nascidos, key=lambda no: (-no.ordem.seq_criacao, no.id)))
+
+
+def _espera_promocao(no: NoGrafo, view: GrafoView, instante: str) -> bool:
+    """Sem alcance, sem promovido que o substitua e dentro da validade."""
+    return not alcances_de(no, view) and substituto_promovido(no.id, view) is None and not expirou(no, instante)
 
 
 def alcances_por_consolidar(id_projeto: str, view: GrafoView) -> tuple[AlcanceLotado, ...]:

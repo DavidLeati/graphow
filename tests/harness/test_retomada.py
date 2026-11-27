@@ -7,11 +7,13 @@ from graphow.core.orquestracao import ACAO_DE_CONDENSAR, ACAO_DE_CONSOLIDAR
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.harness.retomada import (
     LIMITE_DE_APRENDIZADOS,
+    LIMITE_DE_PENDENCIAS,
     SEM_APRENDIZADOS,
     SEM_SESSAO_ANTERIOR,
     TITULO_DA_MEMORIA_POR_FAZER,
     TITULO_DA_SESSAO_RETOMADA,
     TITULO_DA_VISTA,
+    TITULO_DOS_APRENDIZADOS_POR_PROMOVER,
     PedidoDeRetomada,
     montar_vista_de_retomada,
 )
@@ -372,3 +374,62 @@ def test_retomada_compara_so_o_rotulo_sem_a_descricao_fixa_do_setor_nominal() ->
 
     assert SEM_APRENDIZADOS in vista
     assert "apr-desc" not in "\n".join(vista)
+
+
+def _modo(kernel: WriteKernel, modo: str) -> None:
+    """Grava o modo do Projeto, como o humano o escreve."""
+    _submeter(kernel, [ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/proj-1/propriedades/modo", value=modo)])
+
+
+def test_o_que_espera_promocao_e_listado_com_a_regra_do_modo_autonomo_nominal() -> None:
+    """T4o3.4 do cartão: no autônomo, cada aprendizado por promover vem com o id, e a regra diz que outra sessão promove."""
+    kernel = _ambiente()
+    _modo(kernel, "autonomo")
+    _submeter(kernel, _aprendizado("apr-1", "sess-antes", "dec-1"))
+    _submeter(kernel, _aprendizado("apr-2", "sess-antes", "dec-1"))
+    _submeter(kernel, _aprendizado("apr-ja", "sess-antes", "dec-1", alcance="proj-1"))
+
+    vista = _vista(kernel)
+
+    indice = vista.index(TITULO_DOS_APRENDIZADOS_POR_PROMOVER)
+    regra = vista[indice + 1]
+    assert regra.startswith("Regra: modo autonomo") and "outra sessao promove" in regra and "`promover_aprendizado`" in regra
+    assert [linha for linha in vista[indice + 2 :] if linha.startswith("- aguarda promocao")][:2] == [
+        "- aguarda promocao [apr-2] Licao apr-2",
+        "- aguarda promocao [apr-1] Licao apr-1",
+    ]
+    assert not any("aguarda promocao [apr-ja]" in linha for linha in vista)
+
+
+def test_no_supervisionado_a_regra_manda_para_a_tela_de_memoria_nominal() -> None:
+    """T4o3.5 do cartão: o Projeto sem modo é supervisionado, e a regra diz que o dono promove na tela."""
+    kernel = _ambiente()
+    _submeter(kernel, _aprendizado("apr-1", "sess-antes", "dec-1"))
+
+    vista = _vista(kernel)
+
+    regra = vista[vista.index(TITULO_DOS_APRENDIZADOS_POR_PROMOVER) + 1]
+    assert regra.startswith("Regra: modo supervisionado") and "tela de Memoria" in regra
+    assert "- aguarda promocao [apr-1] Licao apr-1" in vista
+
+
+def test_sem_aprendizado_por_promover_a_secao_nao_aparece_edge_case() -> None:
+    """Caso de borda: o promovido não espera, e sem nenhum a vista não abre a seção."""
+    kernel = _ambiente()
+    _submeter(kernel, _aprendizado("apr-ja", "sess-antes", "dec-1", alcance="proj-1"))
+
+    assert TITULO_DOS_APRENDIZADOS_POR_PROMOVER not in _vista(kernel)
+
+
+def test_o_excedente_da_promocao_e_contado_edge_case() -> None:
+    """Caso de borda: a lista tem teto, e o que não coube vira a linha que diz quantos faltam."""
+    kernel = _ambiente()
+    for numero in range(LIMITE_DE_PENDENCIAS + 3):
+        _submeter(kernel, _aprendizado(f"apr-{numero:02d}", "sess-antes", "dec-1"))
+
+    vista = _vista(kernel)
+
+    indice = vista.index(TITULO_DOS_APRENDIZADOS_POR_PROMOVER)
+    trecho = vista[indice : indice + LIMITE_DE_PENDENCIAS + 4]
+    assert sum(1 for linha in trecho if linha.startswith("- aguarda promocao")) == LIMITE_DE_PENDENCIAS
+    assert any("e mais 3" in linha for linha in trecho)
