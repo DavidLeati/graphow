@@ -24,7 +24,7 @@ def test_schema_gate_criacao_no_e_aresta_nominal() -> None:
         papel=PapelAutor.HUMANO,
         operacoes=[
             ItemPatch(op=OperacaoPatch.ADD, path="/nos/p1", value={"id": "p1", "tipo": TipoNo.PROJETO.value, "rotulo": "Proj"}),
-            ItemPatch(op=OperacaoPatch.ADD, path="/nos/s1", value={"id": "s1", "tipo": TipoNo.SETOR.value, "rotulo": "Setor"}),
+            ItemPatch(op=OperacaoPatch.ADD, path="/nos/s1", value={"id": "s1", "tipo": TipoNo.SESSAO.value, "rotulo": "Sessao"}),
             ItemPatch(op=OperacaoPatch.ADD, path="/arestas/e1", value={
                 "id": "e1", "origem_id": "p1", "destino_id": "s1", "tipo": TipoAresta.CONTEM.value
             }),
@@ -108,12 +108,12 @@ def _validar_lote(operacao: ItemPatch, estado: GrafoEstado) -> ResultadoValidaca
     return SchemaGate().validar(PropostaPatch.criar(dados), estado)
 
 
-def _estado_com_projeto_e_setor() -> GrafoEstado:
-    """Grafo com um Projeto e um Setor, pontas válidas para uma aresta 'contem'."""
+def _estado_com_projeto_e_goal() -> GrafoEstado:
+    """Grafo com um Projeto e um Goal, pontas válidas para uma aresta 'contem'."""
     return GrafoEstado(
         nos={
             "p1": NoGrafo(id="p1", tipo=TipoNo.PROJETO, rotulo="Proj"),
-            "s1": NoGrafo(id="s1", tipo=TipoNo.SETOR, rotulo="Setor"),
+            "s1": NoGrafo(id="s1", tipo=TipoNo.GOAL, rotulo="Goal"),
         }
     )
 
@@ -140,14 +140,14 @@ def test_aresta_com_id_do_valor_diferente_do_caminho_e_recusada_edge_case() -> N
     """Caso de borda: a mesma divergência do lado das arestas.
 
     A antevisão do RoleGate registrava a aresta pelo id do caminho, e o
-    acumulador a gravava pelo id do valor. O par Projeto -> Setor é válido:
+    acumulador a gravava pelo id do valor. O par Projeto -> Goal é válido:
     só o id está errado.
     """
     operacao = ItemPatch(op=OperacaoPatch.ADD, path="/arestas/e1", value={
         "id": "e2", "origem_id": "p1", "destino_id": "s1", "tipo": TipoAresta.CONTEM.value
     })
 
-    resultado = _validar_lote(operacao, _estado_com_projeto_e_setor())
+    resultado = _validar_lote(operacao, _estado_com_projeto_e_goal())
 
     assert resultado.aprovado is False
     assert resultado.modo == ModoFalhaMAST.CAMINHO_INVALIDO
@@ -170,7 +170,7 @@ def test_valor_sem_id_segue_recusado_por_estrutura_incompleta_edge_case(caminho:
     """
     operacao = ItemPatch(op=OperacaoPatch.ADD, path=caminho, value=valor)
 
-    resultado = _validar_lote(operacao, _estado_com_projeto_e_setor())
+    resultado = _validar_lote(operacao, _estado_com_projeto_e_goal())
 
     assert resultado.aprovado is False
     assert resultado.modo == ModoFalhaMAST.ESTRUTURA_INCOMPLETA
@@ -245,7 +245,7 @@ def test_aresta_criada_duas_vezes_no_lote_e_recusada_edge_case() -> None:
     })
     dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=[primeira, primeira])
 
-    resultado = SchemaGate().validar(PropostaPatch.criar(dados), _estado_com_projeto_e_setor())
+    resultado = SchemaGate().validar(PropostaPatch.criar(dados), _estado_com_projeto_e_goal())
 
     assert resultado.aprovado is False
     assert resultado.modo == ModoFalhaMAST.ELEMENTO_JA_EXISTENTE

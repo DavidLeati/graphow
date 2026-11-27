@@ -30,6 +30,7 @@ class ModoFalhaMAST(str, Enum):
     FECHAMENTO_COM_BLOQUEIO_PENDENTE = "fechamento_com_bloqueio_pendente"
     ESTOURO_ORCAMENTO_TOKENS = "estouro_orcamento_tokens"
     TIPO_DESCONHECIDO = "tipo_desconhecido"
+    TIPO_LEGADO = "tipo_legado"
     CAMINHO_INVALIDO = "caminho_invalido"
     ESTRUTURA_INCOMPLETA = "estrutura_incompleta"
     REFERENCIA_INEXISTENTE = "referencia_inexistente"
@@ -52,6 +53,8 @@ CATEGORIA_POR_MODO: Mapping[ModoFalhaMAST, CategoriaFalhaMAST] = {
     ModoFalhaMAST.FECHAMENTO_COM_BLOQUEIO_PENDENTE: CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA,
     ModoFalhaMAST.ESTOURO_ORCAMENTO_TOKENS: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.TIPO_DESCONHECIDO: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
+    # O tipo que saiu de uso segue no enum (o replay o lê), mas a escrita não o cria.
+    ModoFalhaMAST.TIPO_LEGADO: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.CAMINHO_INVALIDO: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.ESTRUTURA_INCOMPLETA: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.REFERENCIA_INEXISTENTE: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,

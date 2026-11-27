@@ -7,6 +7,7 @@ from graphow.core.exceptions import ErroPatchInvalido, ErroSegurancaPatch
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.modo_do_projeto import PROPRIEDADE_MODO_DO_PROJETO, validar_modo_do_projeto
 from graphow.core.models import GrafoEstado
+from graphow.core.ontologia import TIPOS_LEGADOS, USO_NO_LUGAR_DO_LEGADO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.forma_e_identidade import (
     COLECAO_DE_NOS,
@@ -39,22 +40,15 @@ class SchemaGate:
     """
 
     # Os pares do aceite no centro (Criterio, Achado e `fere`) vêm de kernel/pares_do_aceite.py,
-    # e os da contenção pelo Goal e pelo Projeto, de kernel/pares_da_contencao.py.
+    # e os da contenção pelo Goal e pelo Projeto, de kernel/pares_da_contencao.py. Aqui ficam os
+    # da ontologia 2.0.0: o livro-razão, e a memória (a Sessao produz Aprendizado, Evidence e
+    # Decision, e o Aprendizado vale para o Projeto). Setor, Run, Note e Constraint não têm par.
     PARES_ARESTAS_PERMITIDOS: Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]] = juntar_pares(juntar_pares({
-        TipoAresta.CONTEM: frozenset({(TipoNo.PROJETO, TipoNo.SETOR), (TipoNo.SETOR, TipoNo.SESSAO)}),
         TipoAresta.PRODUZ: frozenset({
-            (TipoNo.SESSAO, TipoNo.GOAL),
-            (TipoNo.SESSAO, TipoNo.TASK),
             (TipoNo.SESSAO, TipoNo.DECISION),
-            (TipoNo.SESSAO, TipoNo.QUESTION),
-            (TipoNo.SESSAO, TipoNo.CONSTRAINT),
-            (TipoNo.SESSAO, TipoNo.ARTIFACT),
             (TipoNo.SESSAO, TipoNo.EVIDENCE),
-            (TipoNo.SESSAO, TipoNo.RUN),
-            (TipoNo.SESSAO, TipoNo.NOTE),
             (TipoNo.SESSAO, TipoNo.APRENDIZADO),
         }),
-        TipoAresta.OCORREU_EM: frozenset({(TipoNo.RUN, TipoNo.SESSAO)}),
         TipoAresta.DECOMPOE: frozenset({(TipoNo.GOAL, TipoNo.TASK), (TipoNo.TASK, TipoNo.TASK)}),
         TipoAresta.DEPENDE_DE: frozenset({(TipoNo.TASK, TipoNo.TASK)}),
         TipoAresta.BLOQUEIA: frozenset({(TipoNo.QUESTION, TipoNo.TASK)}),
@@ -71,25 +65,15 @@ class SchemaGate:
             (TipoNo.TASK, TipoNo.TASK),
             (TipoNo.APRENDIZADO, TipoNo.APRENDIZADO),
         }),
-        # Alcance de um aprendizado: onde ele passa a valer. O humano promove.
-        TipoAresta.VALE_PARA: frozenset({
-            (TipoNo.APRENDIZADO, TipoNo.PROJETO),
-            (TipoNo.APRENDIZADO, TipoNo.SETOR),
-        }),
-        TipoAresta.ESCOPA: frozenset({
-            (TipoNo.CONSTRAINT, TipoNo.GOAL),
-            (TipoNo.CONSTRAINT, TipoNo.TASK),
-        }),
+        # Alcance de um aprendizado: onde ele passa a valer. Só o Projeto; o
+        # Setor saiu da escrita, e o `vale_para` antigo a ele segue lido.
+        TipoAresta.VALE_PARA: frozenset({(TipoNo.APRENDIZADO, TipoNo.PROJETO)}),
         # A decisão aponta o trabalho em que vale. No Goal, alcança as Tasks
         # que o decompõem; na Task, chega à vista de quem a executa e revisa.
         TipoAresta.ORIENTA: frozenset({
             (TipoNo.DECISION, TipoNo.TASK),
             (TipoNo.DECISION, TipoNo.GOAL),
         }),
-        # Note -> Task/Decision existe para que a nota reativa aponte para algo:
-        # sem esse par ela nascia órfã e nenhum agente a encontrava. Note ->
-        # Evidence/Artifact existe para a condensação de uma sessão apontar para
-        # o achado e para a entrega que ela resume.
         # Aprendizado -> origem: a aresta que o InvariantGate exige no mesmo lote.
         # Evidence -> Artifact/Task: o teste do executor e o veredito do revisor
         # apontam para o trabalho que avaliam, em vez de ficarem presos à sessão.
@@ -100,13 +84,8 @@ class SchemaGate:
             (TipoNo.EVIDENCE, TipoNo.ARTIFACT),
             (TipoNo.EVIDENCE, TipoNo.TASK),
             (TipoNo.EVIDENCE, TipoNo.GOAL),
-            (TipoNo.NOTE, TipoNo.TASK),
-            (TipoNo.NOTE, TipoNo.DECISION),
-            (TipoNo.NOTE, TipoNo.EVIDENCE),
-            (TipoNo.NOTE, TipoNo.ARTIFACT),
             (TipoNo.APRENDIZADO, TipoNo.EVIDENCE),
             (TipoNo.APRENDIZADO, TipoNo.DECISION),
-            (TipoNo.APRENDIZADO, TipoNo.NOTE),
             (TipoNo.APRENDIZADO, TipoNo.ARTIFACT),
             (TipoNo.APRENDIZADO, TipoNo.TASK),
         }),
@@ -236,8 +215,19 @@ class SchemaGate:
                 "SchemaGate",
                 modo=ModoFalhaMAST.TIPO_DESCONHECIDO,
             )
+        if tipo in TIPOS_LEGADOS:
+            return self._recusar_tipo_legado(tipo)
         criados.nos[str(valor["id"])] = tipo
         return self._validar_modo_declarado(tipo, valor)
+
+    def _recusar_tipo_legado(self, tipo: TipoNo) -> ResultadoValidacao:
+        """O tipo que saiu de uso não é criado por papel nenhum; a mensagem diz o que usar no lugar."""
+        return ResultadoValidacao.falha(
+            f"Nó do tipo legado '{tipo.value}': a escrita não o cria mais; use {USO_NO_LUGAR_DO_LEGADO[tipo]}",
+            "SchemaGate",
+            {"tipo": tipo.value},
+            modo=ModoFalhaMAST.TIPO_LEGADO,
+        )
 
     def _validar_estrutura_do_no(self, valor: Any) -> ResultadoValidacao:
         """Um objeto com 'id' e 'tipo', e 'propriedades', quando vier, também objeto.
@@ -324,18 +314,7 @@ class SchemaGate:
                 "SchemaGate",
                 modo=ModoFalhaMAST.REFERENCIA_INEXISTENTE,
             )
-        if TipoNo.GOVERNANCA in (tipo_origem, tipo_destino):
-            return self._recusar_aresta_em_governanca(tipo_aresta)
         return self._validar_par_declarado(tipo_aresta, (tipo_origem, tipo_destino))
-
-    def _recusar_aresta_em_governanca(self, tipo_aresta: TipoAresta) -> ResultadoValidacao:
-        """O Governanca é raiz isolada: nenhuma aresta o toca, como origem ou destino."""
-        return ResultadoValidacao.falha(
-            f"Aresta '{tipo_aresta.value}' não pode tocar um nó 'Governanca', "
-            "nem como origem nem como destino: ele é raiz isolada da política de governança",
-            "SchemaGate",
-            modo=ModoFalhaMAST.PAR_DE_ARESTA_INVALIDO,
-        )
 
     def _validar_par_declarado(
         self,

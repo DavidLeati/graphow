@@ -7,6 +7,7 @@ no evento; a assinatura existe para que ela não possa mentir.
 """
 
 import hashlib
+from collections.abc import Mapping
 
 from graphow.core.types import (
     NivelAutonomiaProjeto,
@@ -47,7 +48,38 @@ from graphow.core.types import (
 # ele toca. `deriva_de` passa a admitir o achado que deriva da verificação, a
 # fatia de correção que deriva do achado e o commit dos testes de aceite que
 # deriva do critério. A Constraint `criterio_aceite` dos Goals antigos segue legível.
-VERSAO_ONTOLOGIA: str = "1.7.0"
+# 2.0.0: a ontologia da escrita é o livro-razão (Projeto, Goal, Criterio,
+# Decision, Task, Artifact, Evidence, Achado e Question) e a memória (Sessao e
+# Aprendizado). Constraint, Note, Setor, Run e Governanca viram legado: o
+# SchemaGate recusa criá-los, e ler, editar e remover o que já existe segue. A
+# Sessao pende do Projeto por `contem` e só produz Aprendizado, Evidence e
+# Decision; `vale_para` só chega ao Projeto; saem da tabela de pares o
+# `contem` por Setor, o `ocorreu_em`, o `produz` para o resto, as quatro
+# arestas do escopo e as ligações da Note. Nenhum termo saiu dos enums, e por
+# isso a assinatura declarada não muda.
+VERSAO_ONTOLOGIA: str = "2.0.0"
+
+# Os tipos que a escrita aceita criar: os nove do livro-razão e os dois da
+# memória (`Sessao` e `Aprendizado`). Os cinco que saíram de uso seguem no enum
+# `TipoNo`, porque o replay converte o texto gravado no enum, e saem só daqui:
+# o SchemaGate recusa criá-los, e ler, editar e remover o que já existe segue.
+TIPOS_DA_ESCRITA: frozenset[TipoNo] = frozenset(
+    {
+        TipoNo.PROJETO, TipoNo.GOAL, TipoNo.CRITERIO, TipoNo.DECISION, TipoNo.TASK,
+        TipoNo.ARTIFACT, TipoNo.EVIDENCE, TipoNo.ACHADO, TipoNo.QUESTION,
+        TipoNo.SESSAO, TipoNo.APRENDIZADO,
+    }
+)
+TIPOS_LEGADOS: frozenset[TipoNo] = frozenset(TipoNo) - TIPOS_DA_ESCRITA
+
+# O que usar no lugar de cada tipo legado, dito na recusa.
+USO_NO_LUGAR_DO_LEGADO: Mapping[TipoNo, str] = {
+    TipoNo.SETOR: "o Projeto do repositorio, e a Sessao pende dele por 'contem'",
+    TipoNo.NOTE: "Evidence para o fato, Decision para a escolha e condensar_sessao para o resumo da sessao",
+    TipoNo.CONSTRAINT: "um Criterio sob o Goal, para o que o aceite confere, ou uma Decision, para a regra de negocio",
+    TipoNo.RUN: "a telemetria da sessao, que nao e no do grafo; o que a execucao entregou vai num Artifact e numa Evidence",
+    TipoNo.GOVERNANCA: "a propriedade 'modo' do Projeto",
+}
 
 # As arestas pelas quais um nó contém outro. Existem três recortes divergentes
 # de "hierarquia" espalhados pelo código — `politicas` usa {decompoe, produz},

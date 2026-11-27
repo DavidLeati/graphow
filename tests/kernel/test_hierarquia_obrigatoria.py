@@ -103,12 +103,12 @@ def test_id_do_valor_diferente_do_caminho_nao_cria_orfao_edge_case() -> None:
     assert kernel.obter_estado().versao_log == versao
 
 
-def test_setor_sem_projeto_indica_a_aresta_esperada_edge_case() -> None:
-    """Caso de borda: a recusa diz qual aresta falta para cada contêiner."""
-    kernel = montar_kernel_em_memoria()
-    recibo = _submeter(kernel, _no("setor", TipoNo.SETOR))
-    assert recibo.modo_de_falha == ModoFalhaMAST.NO_FORA_DA_HIERARQUIA.value
-    assert "'contem' vinda de um Projeto" in recibo.mensagem
+def test_goal_e_sessao_sem_projeto_indicam_a_aresta_esperada_edge_case() -> None:
+    """Caso de borda: a recusa diz qual aresta falta para cada contêiner da forma nova."""
+    for tipo in (TipoNo.GOAL, TipoNo.SESSAO):
+        recibo = _submeter(montar_kernel_em_memoria(), _no("solto", tipo))
+        assert recibo.modo_de_falha == ModoFalhaMAST.NO_FORA_DA_HIERARQUIA.value
+        assert "'contem' vinda de um Projeto" in recibo.mensagem
 
 
 def test_edicao_de_no_existente_nao_e_afetada_nominal() -> None:

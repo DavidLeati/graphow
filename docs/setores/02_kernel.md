@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-24 módulos · 3705 linhas · 26 classes
+24 módulos · 3686 linhas · 26 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -22,19 +22,19 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/estrutura_apos_lote.py`](#kernelestruturaaposlote) | 135 | Hierarquia e origem conferidas no estado depois do lote, e não na lista de criações. |
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
-| [`kernel/invariant_gate.py`](#kernelinvariantgate) | 230 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
+| [`kernel/invariant_gate.py`](#kernelinvariantgate) | 232 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
 | [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 394 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
 | [`kernel/localizacao.py`](#kernellocalizacao) | 195 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 21 | O que só o humano escreve num Projeto e num Aprendizado. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
 | [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 362 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
-| [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
-| [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 32 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
+| [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 30 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
+| [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 31 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
 | [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
-| [`kernel/schema_gate.py`](#kernelschemagate) | 364 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
+| [`kernel/schema_gate.py`](#kernelschemagate) | 343 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
 | [`kernel/telemetria.py`](#kerneltelemetria) | 79 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
 | [`kernel/write_kernel.py`](#kernelwritekernel) | 253 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
 
@@ -222,9 +222,9 @@ Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invari
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `VINCULO_DE_TRABALHO` | `str` | `"'produz' vinda de uma Sessao"` |
-| `VINCULO_DO_LIVRO_RAZAO` | `str` | `f"{VINCULO_DE_TRABALHO} ou 'contem' vinda de um Goal"` |
-| `VINCULO_ESPERADO` | `Mapping[TipoNo, str]` | `{TipoNo.SETOR: "'contem' vinda de um Projeto", TipoNo.SESSAO: "'contem'…` |
+| `VINCULO_DA_MEMORIA` | `str` | `"'produz' vinda de uma Sessao"` |
+| `VINCULO_DO_LIVRO_RAZAO` | `str` | `"'contem' vinda de um Goal"` |
+| `VINCULO_ESPERADO` | `Mapping[TipoNo, str]` | `{TipoNo.SESSAO: "'contem' vinda de um Projeto", TipoNo.GOAL: "'contem' …` |
 
 ### `InvariantGate`
 
@@ -379,7 +379,7 @@ Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `PARES_DO_ACEITE` | `Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]]` | `{TipoAresta.PRODUZ: frozenset({(TipoNo.SESSAO, TipoNo.CRITERIO), (TipoN…` |
+| `PARES_DO_ACEITE` | `Mapping[TipoAresta, Set[tuple[TipoNo, TipoNo]]]` | `{TipoAresta.ESCOPA: frozenset({(TipoNo.CRITERIO, TipoNo.GOAL)}), TipoAr…` |
 
 ### Funções do módulo
 

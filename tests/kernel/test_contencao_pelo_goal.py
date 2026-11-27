@@ -46,7 +46,8 @@ def test_achado_tambem_e_par_de_contem_do_goal_nominal() -> None:
     pares = SchemaGate.PARES_ARESTAS_PERMITIDOS[TipoAresta.CONTEM]
 
     assert (TipoNo.GOAL, TipoNo.ACHADO) in pares
-    assert {(TipoNo.PROJETO, TipoNo.SETOR), (TipoNo.SETOR, TipoNo.SESSAO)} <= pares
+    assert {(TipoNo.PROJETO, TipoNo.GOAL), (TipoNo.PROJETO, TipoNo.SESSAO)} <= pares
+    assert not any(TipoNo.SETOR in par for par in pares)
 
 
 def test_goal_sob_o_projeto_sem_o_contem_ainda_cai_na_hierarquia_edge_case() -> None:
@@ -56,7 +57,8 @@ def test_goal_sob_o_projeto_sem_o_contem_ainda_cai_na_hierarquia_edge_case() -> 
     recibo = submeter(kernel, (no("proj", "Projeto"), no("goal", "Goal")))
 
     assert recibo.modo_de_falha == ModoFalhaMAST.NO_FORA_DA_HIERARQUIA.value
-    assert "'contem' vinda de um Projeto" in recibo.mensagem and "'produz' vinda de uma Sessao" in recibo.mensagem
+    assert "'contem' vinda de um Projeto" in recibo.mensagem
+    assert "'produz'" not in recibo.mensagem
 
 
 def test_task_solta_indica_o_contem_do_goal_edge_case() -> None:
@@ -67,26 +69,6 @@ def test_task_solta_indica_o_contem_do_goal_edge_case() -> None:
 
     assert recibo.modo_de_falha == ModoFalhaMAST.NO_FORA_DA_HIERARQUIA.value
     assert "'contem' vinda de um Goal" in recibo.mensagem
-
-
-def test_a_forma_antiga_segue_aceita_edge_case() -> None:
-    """T4f1.4, caso de borda: Projeto, Setor, Sessao e `produz` entram como antes."""
-    kernel = montar_kernel_em_memoria()
-    antigo = (
-        no("proj", "Projeto"),
-        no("setor", "Setor"),
-        aresta("proj", "setor", "contem"),
-        no("sess", "Sessao"),
-        aresta("setor", "sess", "contem"),
-        no("goal", "Goal"),
-        aresta("sess", "goal", "produz"),
-        no("task", "Task"),
-        aresta("goal", "task", "decompoe"),
-    )
-
-    recibo = submeter(kernel, antigo)
-
-    assert recibo.sucesso, recibo.mensagem
 
 
 def test_sessao_pende_do_projeto_e_produz_evidence_e_aprendizado_nominal() -> None:

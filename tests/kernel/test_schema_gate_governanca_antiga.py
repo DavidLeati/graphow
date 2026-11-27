@@ -62,9 +62,13 @@ def test_a_propriedade_governanca_do_projeto_e_comum_edge_case(valor: Any) -> No
     assert _validar(_estado(), _escrever("proj", "governanca", valor)).aprovado
 
 
-def test_criar_um_no_governanca_nao_confere_o_id_nem_a_forma_edge_case() -> None:
-    """T4j3.3: a validação da configuração saiu; criar o tipo é decisão da T4i2, que o torna legado."""
-    assert _validar(GrafoEstado(), _criar("gov-qualquer", TipoNo.GOVERNANCA, {"preset": "inexistente"})).aprovado
+def test_criar_um_no_governanca_e_recusado_pelo_tipo_e_nao_pela_forma_edge_case() -> None:
+    """T4i2: o tipo é legado; a recusa é a do tipo, com o modo `tipo_legado`, e não a de uma configuração malformada."""
+    resultado = _validar(GrafoEstado(), _criar("gov-qualquer", TipoNo.GOVERNANCA, {"preset": "inexistente"}))
+
+    assert not resultado.aprovado
+    assert resultado.modo == ModoFalhaMAST.TIPO_LEGADO
+    assert "preset" not in str(resultado.mensagem_erro)
 
 
 @pytest.mark.parametrize("modo", ["autonomo", "supervisionado"])

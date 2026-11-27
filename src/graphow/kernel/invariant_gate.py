@@ -22,14 +22,16 @@ from graphow.kernel.patch_models import (
 
 # A aresta que pendura cada tipo, dita na recusa. Os pares valem o que o
 # SchemaGate aceita; aqui só se escolhe o que sugerir.
-VINCULO_DE_TRABALHO: str = "'produz' vinda de uma Sessao"
-VINCULO_DO_LIVRO_RAZAO: str = f"{VINCULO_DE_TRABALHO} ou 'contem' vinda de um Goal"
+VINCULO_DA_MEMORIA: str = "'produz' vinda de uma Sessao"
+VINCULO_DO_LIVRO_RAZAO: str = "'contem' vinda de um Goal"
 VINCULO_ESPERADO: Mapping[TipoNo, str] = {
-    TipoNo.SETOR: "'contem' vinda de um Projeto",
-    TipoNo.SESSAO: "'contem' vinda de um Setor ou de um Projeto",
-    TipoNo.GOAL: "'contem' vinda de um Projeto ou 'produz' vinda de uma Sessao",
+    TipoNo.SESSAO: "'contem' vinda de um Projeto",
+    TipoNo.GOAL: "'contem' vinda de um Projeto",
+    TipoNo.APRENDIZADO: VINCULO_DA_MEMORIA,
     TipoNo.TASK: f"{VINCULO_DO_LIVRO_RAZAO}, ou 'decompoe' vinda de um Goal ou Task",
     **{tipo: VINCULO_DO_LIVRO_RAZAO for tipo in TIPOS_QUE_PENDEM_DO_GOAL if tipo != TipoNo.TASK},
+    TipoNo.DECISION: f"{VINCULO_DO_LIVRO_RAZAO} ou {VINCULO_DA_MEMORIA}",
+    TipoNo.EVIDENCE: f"{VINCULO_DO_LIVRO_RAZAO} ou {VINCULO_DA_MEMORIA}",
 }
 
 
@@ -75,7 +77,7 @@ class InvariantGate:
         """Diz qual aresta falta, para o autor refazer o lote sem adivinhar."""
         return ResultadoValidacao.falha(
             f"No '{id_no}' ({tipo.value}) ficaria fora da hierarquia. "
-            f"Mantenha ao fim do lote a aresta que o pendura: {VINCULO_ESPERADO.get(tipo, VINCULO_DE_TRABALHO)}",
+            f"Mantenha ao fim do lote a aresta que o pendura: {VINCULO_ESPERADO.get(tipo, VINCULO_DO_LIVRO_RAZAO)}",
             "InvariantGate",
             {"id_no": id_no, "tipo": tipo.value},
             modo=ModoFalhaMAST.NO_FORA_DA_HIERARQUIA,
@@ -98,7 +100,7 @@ class InvariantGate:
         """Diz o que falta: ao menos uma aresta de origem no mesmo lote."""
         return ResultadoValidacao.falha(
             f"Aprendizado '{id_no}' ficaria sem origem. Mantenha ao fim do lote ao menos uma aresta "
-            "'deriva_de' partindo dele para a Evidence, Decision, Note, Artifact ou Task de onde saiu",
+            "'deriva_de' partindo dele para a Evidence, Decision, Artifact ou Task de onde saiu",
             "InvariantGate",
             {"id_no": id_no},
             modo=ModoFalhaMAST.APRENDIZADO_SEM_ORIGEM,

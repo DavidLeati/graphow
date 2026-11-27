@@ -2,8 +2,9 @@
 
 O Goal pende do Projeto, e o livro-razão pende do Goal: o Criterio, a Decision,
 a Task, o Artifact, a Evidence, o Achado e a Question. A Sessao do humano, que
-guarda a memória, também pende direto do Projeto. A forma antiga (Projeto, Setor,
-Sessao e `produz`) segue aceita: aqui só se somam pares, e nenhum é retirado.
+guarda a memória, também pende direto do Projeto. É a única forma da escrita
+desde a ontologia 2.0.0: o `contem` por Setor e o `produz` para o que a Sessao
+não grava deixaram a tabela, e o que já está gravado segue lido.
 """
 
 from collections.abc import Mapping, Set

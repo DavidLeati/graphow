@@ -27,7 +27,7 @@ DEFINICOES_DE_SETOR: tuple[DefinicaoSetor, ...] = (
         1,
         "core",
         "Núcleo Ontológico",
-        "Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Criterio e Achado e a aresta fere, sobre o papel orquestrador da 1.6.0, que grava o livro-razão do Goal no lugar dos agentes, o escopo governado da 1.5.0, o tipo Governanca, o papel arbitro e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST e a hierarquia de exceções de domínio. Não depende de nenhum outro setor.",
+        "Vocabulário da ontologia (versão 2.0.0: a escrita aceita o livro-razão e a memória, e Setor, Note, Constraint, Run e Governanca são legado que o replay segue lendo; o vocabulário guarda ainda o aceite no centro da 1.7.0, com os tipos Criterio e Achado e a aresta fere, o papel orquestrador da 1.6.0, o escopo governado da 1.5.0 e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST e a hierarquia de exceções de domínio. Não depende de nenhum outro setor.",
     ),
     DefinicaoSetor(
         2,

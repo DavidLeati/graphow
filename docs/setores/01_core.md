@@ -6,11 +6,11 @@
 
 **Pacote:** `graphow.core`
 
-Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Criterio e Achado e a aresta fere, sobre o papel orquestrador da 1.6.0, que grava o livro-razão do Goal no lugar dos agentes, o escopo governado da 1.5.0, o tipo Governanca, o papel arbitro e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST e a hierarquia de exceções de domínio. Não depende de nenhum outro setor.
+Vocabulário da ontologia (versão 2.0.0: a escrita aceita o livro-razão e a memória, e Setor, Note, Constraint, Run e Governanca são legado que o replay segue lendo; o vocabulário guarda ainda o aceite no centro da 1.7.0, com os tipos Criterio e Achado e a aresta fere, o papel orquestrador da 1.6.0, o escopo governado da 1.5.0 e a Evidence localizada por fonte genérica), modelos imutáveis do grafo, eventos do log, os modos de falha da taxonomia MAST e a hierarquia de exceções de domínio. Não depende de nenhum outro setor.
 
 ## Inventário
 
-12 módulos · 1123 linhas · 34 classes
+12 módulos · 1158 linhas · 34 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -18,10 +18,10 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 | [`core/escopo.py`](#coreescopo) | 11 | Convenções do escopo governado que ainda têm leitor: o tipo do Constraint. |
 | [`core/events.py`](#coreevents) | 93 | Definições de eventos de log transacionais append-only do Graphow. |
 | [`core/exceptions.py`](#coreexceptions) | 65 | Hierarquia de exceções de domínio cirúrgicas do Graphow. |
-| [`core/falhas.py`](#corefalhas) | 81 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
+| [`core/falhas.py`](#corefalhas) | 84 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |
 | [`core/modo_do_projeto.py`](#coremododoprojeto) | 88 | O modo de um Projeto e a conversão da governança antiga para ele. |
-| [`core/ontologia.py`](#coreontologia) | 87 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
+| [`core/ontologia.py`](#coreontologia) | 119 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
 | [`core/orquestracao.py`](#coreorquestracao) | 80 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
 | [`core/repositorio.py`](#corerepositorio) | 92 | Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta. |
 | [`core/types.py`](#coretypes) | 142 | Definições de enumerações e tipos de valor base para a ontologia do Graphow. |
@@ -316,7 +316,10 @@ Versão declarada do vocabulário da ontologia e a impressão digital que a chec
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `VERSAO_ONTOLOGIA` | `str` | `'1.7.0'` |
+| `VERSAO_ONTOLOGIA` | `str` | `'2.0.0'` |
+| `TIPOS_DA_ESCRITA` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO, TipoNo.GOAL, TipoNo.CRITERIO, TipoNo.DECISIO…` |
+| `TIPOS_LEGADOS` | `frozenset[TipoNo]` | `frozenset(TipoNo) - TIPOS_DA_ESCRITA` |
+| `USO_NO_LUGAR_DO_LEGADO` | `Mapping[TipoNo, str]` | `{TipoNo.SETOR: "o Projeto do repositorio, e a Sessao pende dele por 'co…` |
 | `ARESTAS_DE_CONTENCAO` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.CONTEM, TipoAresta.PRODUZ, TipoAresta.DECOMPOE})` |
 | `VERSAO_ONTOLOGIA_DESCONHECIDA` | `str` | `'0'` |
 | `TAMANHO_DA_ASSINATURA` | `int` | `12` |

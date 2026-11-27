@@ -45,7 +45,7 @@ DEFINICOES_DA_MEMORIA: list[Definicao] = [
             **ONDE_A_SESSAO_GRAVA,
             "afirmacao": texto_cheio("A licao em uma linha: e o rotulo do no."),
             "como_aplicar": texto_cheio("O que fazer com isto na proxima vez."),
-            "origens": lista(texto_cheio("ID de um no que ja existe."), "IDs das Evidence, Decision, Note, Artifact ou Task de onde a licao saiu."),
+            "origens": lista(texto_cheio("ID de um no que ja existe."), "IDs das Evidence, Decision, Artifact ou Task de onde a licao saiu."),
             "evidencias": lista(EVIDENCIA_EMBUTIDA, "Evidence novas de onde a licao saiu, criadas no mesmo lote. Ao menos uma origem, aqui ou em origens."),
             "substitui": lista(texto_cheio("ID de um Aprendizado."), "IDs dos Aprendizados que este consolida; o absorvido sai da vista quando este for promovido."),
         },
