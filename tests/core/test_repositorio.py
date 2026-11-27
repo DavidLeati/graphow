@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-from graphow.harness.repositorio import (
-    NOME_DE_PROJETO_RESERVA,
-    localizar_raiz_do_repositorio,
-    nome_do_projeto,
-)
+from graphow.core.repositorio import NOME_DE_PROJETO_RESERVA, localizar_raiz_do_repositorio, nome_da_raiz
+
+
+def nome_do_projeto(caminho: Path) -> str:
+    """O nome do projeto de uma pasta: o da raiz do repositório que a contém."""
+    return nome_da_raiz(localizar_raiz_do_repositorio(caminho))
 
 
 def _criar_repositorio(raiz: Path) -> Path:

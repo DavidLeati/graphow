@@ -10,14 +10,13 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-14 módulos · 1795 linhas · 19 classes
+13 módulos · 1768 linhas · 19 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`projection/acumulador.py`](#projectionacumulador) | 215 | Acumulador mutável usado para dobrar muitos eventos em uma passada só. |
 | [`projection/ambito.py`](#projectionambito) | 22 | O Projeto que o hook criou: o papel que o grava. |
 | [`projection/caminho_critico.py`](#projectioncaminhocritico) | 178 | Caminho crítico: quem trava quem, e quanto cada gargalo destrava. |
-| [`projection/decomposicao.py`](#projectiondecomposicao) | 27 | As tarefas de um Goal: todas as Tasks abaixo dele pela decomposição, em qualquer profundidade. |
 | [`projection/fechamento.py`](#projectionfechamento) | 119 | Fechamento determinístico de uma subárvore: o que vigora, o que segue aberto, o último artefato. |
 | [`projection/graph_view.py`](#projectiongraphview) | 198 | Camada de consulta e visualização imutável do grafo projetado (CQRS). |
 | [`projection/instantaneo.py`](#projectioninstantaneo) | 156 | Reconstrução de um ramo a partir do último instantâneo guardado, conferido contra o log. |
@@ -87,14 +86,6 @@ Caminho crítico: quem trava quem, e quanto cada gargalo destrava.
 **Campos:** `id: str`, `rotulo: str`, `tipo: str`, `status: str`, `desbloqueia_diretamente: int`, `desbloqueia_no_total: int`
 
 - `em_dicionario() -> dict[str, object]` — Forma serializável para a resposta REST e para a ferramenta MCP.
-
-## `projection/decomposicao.py`
-
-As tarefas de um Goal: todas as Tasks abaixo dele pela decomposição, em qualquer profundidade.
-
-### Funções do módulo
-
-- `tarefas_da_decomposicao(view: GrafoView, id_raiz: str) -> tuple[NoGrafo, ...]` — Todas as Tasks abaixo do nó por `decompoe`, correções incluídas, em ordem de identificador.
 
 ## `projection/fechamento.py`
 
