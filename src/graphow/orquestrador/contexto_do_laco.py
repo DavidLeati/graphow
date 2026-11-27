@@ -88,6 +88,10 @@ class OpcoesDoLaco:
             raise ValueError(f"ciclos_de_correcao nao pode ser negativo: {self.ciclos_de_correcao}")
 
 
+def _nao_escrever(_linha: str) -> None:
+    """O padrão de quem não mostra a linha do modo: a bancada e os testes."""
+
+
 @dataclass(frozen=True)
 class DependenciasDoLaco:
     """O que o laço usa e não decide: o grafo, as sessões, a telemetria e onde guardar o estado de cada Goal."""
@@ -100,6 +104,7 @@ class DependenciasDoLaco:
     modo_de_permissao: str = MODO_DE_PERMISSAO_PADRAO
     tempo_limite_da_sessao_s: float = TEMPO_LIMITE_PADRAO_S
     esperar: Callable[[float], None] = time.sleep
+    escrever_linha: Callable[[str], None] = _nao_escrever
 
 
 @dataclass(frozen=True)

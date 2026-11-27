@@ -54,6 +54,7 @@ from graphow.orquestrador.pedidos_do_humano import (
     PedidoDoHumano,
     gravar_pedido,
 )
+from graphow.orquestrador.modo_do_laco import linha_do_modo, modo_do_goal
 from graphow.orquestrador.nos_do_goal import e_de_antes_da_ontologia, mensagem_do_goal_de_antes
 from graphow.orquestrador.planejamento import planejar
 from graphow.orquestrador.refazer_aceite import refazer_aceite
@@ -162,8 +163,9 @@ class Orquestrador:
         if alvo.existe:
             return alvo.id_goal
         projeto = projeto_do_caminho(raiz, self._view())
+        modo = modo_do_goal(self._view(), projeto.id, opcoes.modo)
         configuracao = configuracao_nova(
-            PedidoDeConfiguracao(alvo.id_goal, alvo.slug, raiz, opcoes, self._dependencias.pasta_de_estado)
+            PedidoDeConfiguracao(alvo.id_goal, alvo.slug, raiz, opcoes, self._dependencias.pasta_de_estado, modo)
         )
         novo = GoalNovo(id_goal=alvo.id_goal, rotulo=alvo.slug, spec=texto, configuracao=configuracao, nome_do_repositorio=raiz.name, projeto=projeto)
         LivroRazaoDoGoal(self._dependencias.kernel, alvo.id_goal).criar_goal(novo)
@@ -218,6 +220,7 @@ class Orquestrador:
             livro, estado, pedido_de_adocao(estado, opcoes, repositorio=repositorio, pasta_de_estado=pasta_de_estado)
         )
         configuracao = atualizar_configuracao(livro, configuracao, opcoes)
+        self._dependencias.escrever_linha(linha_do_modo(configuracao))
         recuperar_sessoes_em_andamento(self._dependencias.telemetria, estado.id_goal)
         pasta = pasta_de_estado / estado.id_goal
         registro = RegistroDasSessoes(livro, Path(configuracao.area), Path(configuracao.repositorio))

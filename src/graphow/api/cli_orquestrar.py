@@ -84,7 +84,7 @@ def registrar_comando_de_orquestrar(
     acao.add_argument("--aprovar-plano", action="store_true", help="Aprova o plano do Goal (portao do humano) e segue")
     _registrar_pedidos_do_humano(acao, parser)
     _registrar_opcoes_do_git(parser)
-    parser.add_argument("--modo", choices=MODOS, default=None, help="supervisionado (padrao) ou autonomo; fica gravado no Goal")
+    parser.add_argument("--modo", choices=MODOS, default=None, help="supervisionado ou autonomo; fica gravado no Goal (sem ele, vale o modo do Projeto, a conversao da governanca antiga ou supervisionado)")
     parser.add_argument("--orcamento-usd", type=float, default=None, help="Teto de custo do Goal em dolares (padrao: 30)")
     parser.add_argument("--ciclos-de-correcao", type=_inteiro_de_no_minimo(0), default=None,
                         help="Ciclos de correcao por marco (padrao: 2); fica gravado no Goal")
@@ -174,6 +174,7 @@ def _dependencias(argumentos: argparse.Namespace, ambiente: AmbienteDoOrquestrar
         modelos={papel: getattr(argumentos, f"modelo_{papel}") for papel in PAPEIS},
         modo_de_permissao=argumentos.permissao,
         tempo_limite_da_sessao_s=argumentos.tempo_limite * SEGUNDOS_POR_MINUTO,
+        escrever_linha=ambiente.console.escrever_linha,
     )
 
 

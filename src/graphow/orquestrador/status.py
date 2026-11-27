@@ -20,6 +20,7 @@ from graphow.orquestrador.conferencia_na_leitura import (
 )
 from graphow.orquestrador.esquemas import PAPEIS
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, FatiaRegistrada
+from graphow.orquestrador.modo_do_laco import linha_do_modo
 from graphow.orquestrador.retirada_de_criterio import retirados as retiradas_do_goal
 from graphow.storage.telemetria_de_sessoes import SessaoRegistrada, TotaisDeTelemetria, totalizar
 
@@ -32,7 +33,7 @@ def formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada])
     configuracao = estado.configuracao
     linhas = [f"Goal {estado.id_goal}: {estado.rotulo} [{'fechado' if estado.fechado else 'aberto'}]"]
     if configuracao is not None:
-        linhas.append(f"Modo {configuracao.modo} | base {configuracao.base} | branch {configuracao.ramo}")
+        linhas.append(f"{linha_do_modo(configuracao)} | base {configuracao.base} | branch {configuracao.ramo}")
         linhas.append(f"Area: {configuracao.area}")
     linhas.append(_linha_do_plano(estado))
     linhas.extend(_linhas_do_aceite(estado))

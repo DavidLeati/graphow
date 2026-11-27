@@ -146,6 +146,7 @@ class ConfiguracaoDoGoal:
     slug: str
     orcamento_usd: float
     ciclos_de_correcao: int = MAXIMO_DE_CICLOS_DE_CORRECAO
+    origem_do_modo: str = ""
 
     def em_json(self) -> dict[str, Any]:
         """A configuração como propriedade do Goal."""
@@ -159,6 +160,7 @@ class ConfiguracaoDoGoal:
             ramo=str(dados["ramo"]), base=str(dados["base"]), slug=str(dados["slug"]),
             orcamento_usd=float(dados["orcamento_usd"]),
             ciclos_de_correcao=int(dados.get("ciclos_de_correcao", MAXIMO_DE_CICLOS_DE_CORRECAO)),
+            origem_do_modo=str(dados.get("origem_do_modo", "")),
         )
 
 

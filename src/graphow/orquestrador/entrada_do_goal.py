@@ -9,16 +9,19 @@ humano (ou dentro dele) e a branch que já existe com commits que não são do
 Goal, a menos que a chamada diga `--adotar-ramo`.
 """
 
+import dataclasses
 from dataclasses import dataclass
 from pathlib import Path
 
 from graphow.core.exceptions import GraphowError
+from graphow.core.modo_do_projeto import ORIGEM_DO_PEDIDO, ModoEscolhido, escolher_modo
 from graphow.core.types import TipoAresta
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.contexto_do_laco import ORCAMENTO_PADRAO_USD, OpcoesDoLaco
 from graphow.orquestrador.git_do_goal import TRAILER_DO_GOAL, GitDoGoal, commits_entre, raiz_do_repositorio
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal, propriedade
+from graphow.orquestrador.modo_do_laco import modo_do_goal
 from graphow.orquestrador.spec_do_goal import montar_spec_do_goal
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.projeto_do_repositorio import ProjetoDoRepositorio, projeto_do_caminho
@@ -70,6 +73,7 @@ class PedidoDeConfiguracao:
     raiz: Path
     opcoes: OpcoesDoLaco
     pasta_de_estado: Path
+    modo: ModoEscolhido | None = None
 
 
 def configuracao_nova(pedido: PedidoDeConfiguracao) -> m.ConfiguracaoDoGoal:
@@ -85,8 +89,9 @@ def configuracao_nova(pedido: PedidoDeConfiguracao) -> m.ConfiguracaoDoGoal:
     _conferir_area(area, pedido.raiz)
     if not opcoes.adotar_ramo:
         _conferir_ramo_existente(pedido.raiz, ramo, base, id_goal=pedido.id_goal)
+    modo = pedido.modo or escolher_modo(opcoes.modo, None, None)
     return m.ConfiguracaoDoGoal(
-        modo=opcoes.modo or m.MODO_SUPERVISIONADO, repositorio=str(pedido.raiz), area=str(area),
+        modo=modo.modo, origem_do_modo=modo.origem, repositorio=str(pedido.raiz), area=str(area),
         ramo=ramo, base=base, slug=pedido.slug,
         orcamento_usd=opcoes.orcamento_usd if opcoes.orcamento_usd is not None else ORCAMENTO_PADRAO_USD,
         ciclos_de_correcao=opcoes.ciclos_de_correcao if opcoes.ciclos_de_correcao is not None else m.MAXIMO_DE_CICLOS_DE_CORRECAO,
@@ -118,8 +123,10 @@ def _conferir_ramo_existente(raiz: Path, ramo: str, base: str, *, id_goal: str) 
 
 def adotar_goal(livro: LivroRazaoDoGoal, estado: EstadoDoGoal, pedido: PedidoDeConfiguracao) -> m.ConfiguracaoDoGoal:
     """O Goal do gerente passa a ser conduzido: a spec montada dos nós e a configuração da chamada."""
-    configuracao = configuracao_nova(pedido)
-    projeto = _projeto_a_adotar(livro.view(), estado.id_goal, pedido.raiz)
+    view = livro.view()
+    modo = modo_do_goal(view, projeto_do_caminho(pedido.raiz, view).id, pedido.opcoes.modo)
+    configuracao = configuracao_nova(dataclasses.replace(pedido, modo=modo))
+    projeto = _projeto_a_adotar(view, estado.id_goal, pedido.raiz)
     livro.adotar_goal(montar_spec_do_goal(livro.view(), estado.id_goal).texto, configuracao, projeto=projeto)
     return configuracao
 
@@ -145,11 +152,15 @@ def pedido_de_adocao(estado: EstadoDoGoal, opcoes: OpcoesDoLaco, *, repositorio:
 
 def atualizar_configuracao(livro: LivroRazaoDoGoal, configuracao: m.ConfiguracaoDoGoal, opcoes: OpcoesDoLaco) -> m.ConfiguracaoDoGoal:
     """O modo, o orçamento e os ciclos de correção que a chamada pede de novo valem daqui em diante, e ficam gravados."""
-    modo = opcoes.modo or configuracao.modo
+    pedido = opcoes.modo if opcoes.modo and opcoes.modo != configuracao.modo else None
+    modo = pedido or configuracao.modo
+    origem = ORIGEM_DO_PEDIDO if pedido else configuracao.origem_do_modo
     orcamento = opcoes.orcamento_usd if opcoes.orcamento_usd is not None else configuracao.orcamento_usd
     ciclos = opcoes.ciclos_de_correcao if opcoes.ciclos_de_correcao is not None else configuracao.ciclos_de_correcao
     if (modo, orcamento, ciclos) == (configuracao.modo, configuracao.orcamento_usd, configuracao.ciclos_de_correcao):
         return configuracao
-    nova = m.ConfiguracaoDoGoal(**{**configuracao.em_json(), "modo": modo, "orcamento_usd": orcamento, "ciclos_de_correcao": ciclos})
+    nova = m.ConfiguracaoDoGoal(
+        **{**configuracao.em_json(), "modo": modo, "origem_do_modo": origem, "orcamento_usd": orcamento, "ciclos_de_correcao": ciclos}
+    )
     livro.gravar([propriedade(livro.id_goal, m.CAMPO_ORQUESTRACAO, nova.em_json())], f"Configuracao do Goal {livro.id_goal}")
     return nova
