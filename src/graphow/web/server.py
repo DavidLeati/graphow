@@ -204,9 +204,10 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         sessao = params.get("sessao", [None])[0]
         projeto = params.get("projeto", [None])[0]
         setor = params.get("setor", [None])[0]
+        goal = params.get("goal", [None])[0]
         opcoes = converter_opcoes_de_recorte(params)
         dados = self.server.canvas_ctrl.obter_canvas(
-            ramo, sessao, projeto, opcoes=opcoes, setor_id=setor, legado=pede_o_legado(params),
+            ramo, sessao, projeto, opcoes=opcoes, setor_id=setor, legado=pede_o_legado(params), goal_id=goal,
         )
         self._responder_json(serializar_canvas(dados), HTTPStatus.OK)
 

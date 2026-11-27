@@ -37,6 +37,10 @@ class MapeadorEscopo:
         """
         return self._propagar_filiacao(view, TipoNo.SETOR)
 
+    def mapear_goals(self, view: GrafoView) -> Mapping[str, str]:
+        """Propaga a filiação a Goal pelo livro-razão de cada Goal, até o ponto fixo."""
+        return self._propagar_filiacao(view, TipoNo.GOAL)
+
     def _propagar_filiacao(self, view: GrafoView, tipo_raiz: TipoNo) -> dict[str, str]:
         """Parte de cada contêiner do tipo dado e desce pelas arestas de contenção."""
         mapa: dict[str, str] = {no.id: no.id for no in view.listar_nos_por_tipo(tipo_raiz)}

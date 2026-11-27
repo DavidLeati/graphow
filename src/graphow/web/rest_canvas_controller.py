@@ -77,12 +77,13 @@ class CanvasWebController:
         opcoes: OpcoesDeRecorteVisual | None = None,
         setor_id: str | None = None,
         legado: bool = False,
+        goal_id: str | None = None,
     ) -> DadosCanvasVisual:
         """Gera a projeção visual do grafo, já recortada pelo que a tela pediu."""
         view: GrafoView = self._kernel.obter_view(ramo_id)
         selecao = RecortadorVisual(view).selecionar(opcoes or OpcoesDeRecorteVisual())
         escopo = EscopoDoCanvas(
-            sessao_id=sessao_id, projeto_id=projeto_id, setor_id=setor_id, legado=legado,
+            sessao_id=sessao_id, projeto_id=projeto_id, setor_id=setor_id, goal_id=goal_id, legado=legado,
         )
         ctx = self._montar_contexto(view, escopo, selecao)
         nos_visuais = self._extrair_nos_visuais(view, ctx)
@@ -118,6 +119,8 @@ class CanvasWebController:
             selecao=selecao,
             setor_id=escopo.setor_id,
             mapa_setores=mapa_setores,
+            goal_id=escopo.goal_id,
+            mapa_goals=self._mapeador.mapear_goals(view) if escopo.goal_id else {},
             conferencia=LeituraPorGoal(view, self.memoria_da_conferencia),
             legado=levantar_legado(view, mapa_setores),
             com_legado=escopo.pede_o_legado,
@@ -144,7 +147,7 @@ class CanvasWebController:
         """
         if no.tipo == TipoNo.GOVERNANCA:
             return True
-        if ctx.foi_recortado(no.id) or ctx.fora_do_setor(no.id) or ctx.fora_do_legado(no.id):
+        if ctx.foi_recortado(no.id) or ctx.fora_do_setor(no.id) or ctx.fora_do_goal(no.id) or ctx.fora_do_legado(no.id):
             return True
         if ctx.projeto_id is not None and ctx.mapa_projetos.get(no.id) != ctx.projeto_id:
             return True

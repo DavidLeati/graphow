@@ -10,7 +10,7 @@ from graphow.web.legado_do_canvas import LegadoDoGrafo
 
 @dataclass(frozen=True)
 class EscopoDoCanvas:
-    """Contêiner de navegação que a tela abriu: nenhum, um Projeto, um Setor ou uma Sessão.
+    """Contêiner de navegação que a tela abriu: nenhum, um Projeto, um Goal, um Setor ou uma Sessão.
 
     `legado` pede também os tipos que a escrita já não cria e o que pende de um Setor.
     """
@@ -18,6 +18,7 @@ class EscopoDoCanvas:
     sessao_id: str | None = None
     projeto_id: str | None = None
     setor_id: str | None = None
+    goal_id: str | None = None
     legado: bool = False
 
     @property
@@ -38,6 +39,8 @@ class ContextoFiltroVisual:
     selecao: SelecaoVisual | None = None
     setor_id: str | None = None
     mapa_setores: Mapping[str, str] = field(default_factory=dict)
+    goal_id: str | None = None
+    mapa_goals: Mapping[str, str] = field(default_factory=dict)
     conferencia: LeituraPorGoal | None = None
     legado: LegadoDoGrafo = field(default_factory=LegadoDoGrafo)
     com_legado: bool = False
@@ -49,6 +52,10 @@ class ContextoFiltroVisual:
     def fora_do_setor(self, id_no: str) -> bool:
         """Indica que a tela abriu um Setor e este nó não pende dele."""
         return self.setor_id is not None and self.mapa_setores.get(id_no) != self.setor_id
+
+    def fora_do_goal(self, id_no: str) -> bool:
+        """Indica que a tela abriu um Goal e este nó não pende dele."""
+        return self.goal_id is not None and self.mapa_goals.get(id_no) != self.goal_id
 
     def fora_do_legado(self, id_no: str) -> bool:
         """Indica que o legado não foi pedido e este nó é dele."""

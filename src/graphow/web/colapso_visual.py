@@ -23,10 +23,12 @@ from graphow.projection.graph_view import GrafoView
 from graphow.projection.working_set import RAIO_PADRAO
 
 # Colapsar "em setor" mostra o Projeto e os Setores, e esconde o que pende deles.
+# A camada de navegação inteira ("sessao") é Projeto, Goal e Sessao, mais o Setor
+# do legado, que só aparece quando a tela pede o legado.
 CAMADAS_POR_NIVEL: Mapping[str, tuple[TipoNo, ...]] = {
     "projeto": (TipoNo.PROJETO,),
     "setor": (TipoNo.PROJETO, TipoNo.SETOR),
-    "sessao": (TipoNo.PROJETO, TipoNo.SETOR, TipoNo.SESSAO),
+    "sessao": (TipoNo.PROJETO, TipoNo.GOAL, TipoNo.SETOR, TipoNo.SESSAO),
 }
 
 NIVEIS_ACEITOS: tuple[str, ...] = tuple(CAMADAS_POR_NIVEL)
