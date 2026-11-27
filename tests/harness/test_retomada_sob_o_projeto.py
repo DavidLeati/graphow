@@ -2,32 +2,39 @@
 
 from graphow.harness.retomada import LIMITE_DE_PENDENCIAS, PedidoDeRetomada, montar_vista_de_retomada
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no, submeter
 
 
 def _kernel() -> WriteKernel:
-    """Projeto com dois Setores, o aprendizado promovido a um deles e outro promovido ao Projeto."""
-    return kernel_com(
+    """Projeto e o aprendizado promovido a ele; o Setor com o outro aprendizado entra como o banco antigo o guarda."""
+    kernel = kernel_com(
         (
             no("proj", "Projeto"),
-            no("setor-1", "Setor"),
-            aresta("proj", "setor-1", "contem"),
-            no("setor-2", "Setor"),
-            aresta("proj", "setor-2", "contem"),
             no("sess-antes", "Sessao", status="concluida"),
-            aresta("setor-1", "sess-antes", "contem"),
+            aresta("proj", "sess-antes", "contem"),
             no("dec-1", "Decision"),
             aresta("sess-antes", "dec-1", "produz"),
-            no("apr-do-setor", "Aprendizado", como_aplicar="aplique no setor"),
-            aresta("sess-antes", "apr-do-setor", "produz"),
-            aresta("apr-do-setor", "dec-1", "deriva_de"),
-            aresta("apr-do-setor", "setor-1", "vale_para"),
             no("apr-do-projeto", "Aprendizado", como_aplicar="aplique no projeto"),
             aresta("sess-antes", "apr-do-projeto", "produz"),
             aresta("apr-do-projeto", "dec-1", "deriva_de"),
             aresta("apr-do-projeto", "proj", "vale_para"),
         )
     )
+    gravar_legado(
+        kernel,
+        (
+            no("setor-1", "Setor"),
+            aresta("proj", "setor-1", "contem"),
+            no("setor-2", "Setor"),
+            aresta("proj", "setor-2", "contem"),
+            no("apr-do-setor", "Aprendizado", como_aplicar="aplique no setor"),
+            aresta("sess-antes", "apr-do-setor", "produz"),
+            aresta("apr-do-setor", "dec-1", "deriva_de"),
+            aresta("apr-do-setor", "setor-1", "vale_para"),
+        ),
+    )
+    return kernel
 
 
 def _vista(kernel: WriteKernel, id_sessao: str, id_projeto: str) -> str:
@@ -50,7 +57,7 @@ def test_sessao_pendurada_no_projeto_recebe_o_promovido_ao_setor_e_ao_projeto_no
 def test_sessao_sob_outro_setor_do_projeto_recebe_o_promovido_ao_setor_vizinho_nominal() -> None:
     """A promoção para o Setor vale para o Projeto que o contém: um Setor irmão a herda."""
     kernel = _kernel()
-    assert submeter(kernel, (no("sess-nova", "Sessao"), aresta("setor-2", "sess-nova", "contem"))).sucesso
+    gravar_legado(kernel, (no("sess-nova", "Sessao"), aresta("setor-2", "sess-nova", "contem")))
 
     texto = _vista(kernel, "sess-nova", "proj")
 

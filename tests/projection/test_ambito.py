@@ -4,6 +4,7 @@ from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 from graphow.projection.ambito import (
     Ambito,
     ambientes_do_hook,
@@ -33,7 +34,7 @@ def _contem(origem: str, destino: str) -> ItemPatch:
 # A filiação de cada nó ao Projeto, como o mapeador de escopo a dobra das arestas `contem`.
 MAPA_PROJETOS: dict[str, str] = {
     "proj-trabalho": "proj-trabalho",
-    "setor-eng": "proj-trabalho",
+    "goal-eng": "proj-trabalho",
     "proj-repo": "proj-repo",
     "setor-repo-memoria": "proj-repo",
 }
@@ -49,8 +50,13 @@ def _submeter(kernel: WriteKernel, papel: PapelAutor, operacoes: list[ItemPatch]
 def _grafo_com_os_dois_ambitos() -> WriteKernel:
     """Um Projeto de trabalho do humano e o ambiente que o hook criou para o repositório."""
     kernel = montar_kernel_em_memoria()
-    _submeter(kernel, PapelAutor.HUMANO, [_no("proj-trabalho", TipoNo.PROJETO, "Trabalho"), _no("setor-eng", TipoNo.SETOR, "Engenharia"), _contem("proj-trabalho", "setor-eng")])
-    _submeter(kernel, PapelAutor.SISTEMA, [_no("proj-repo", TipoNo.PROJETO, "repo"), _no("setor-repo-memoria", TipoNo.SETOR, "Memoria"), _contem("proj-repo", "setor-repo-memoria")])
+    _submeter(kernel, PapelAutor.HUMANO, [_no("proj-trabalho", TipoNo.PROJETO, "Trabalho"), _no("goal-eng", TipoNo.GOAL, "Engenharia"), _contem("proj-trabalho", "goal-eng")])
+    gravar_legado(
+        kernel,
+        [_no("proj-repo", TipoNo.PROJETO, "repo"), _no("setor-repo-memoria", TipoNo.SETOR, "Memoria"), _contem("proj-repo", "setor-repo-memoria")],
+        PapelAutor.SISTEMA,
+        autor="harness",
+    )
     return kernel
 
 
@@ -72,10 +78,10 @@ def test_setor_do_hook_nasceu_do_hook_mas_nao_e_ambiente_edge_case() -> None:
 
 
 def test_cada_no_herda_o_ambito_do_projeto_que_o_contem_nominal() -> None:
-    """O Setor do humano mora nos projetos, o Setor do hook nas sessões do hook."""
+    """O Goal do humano mora nos projetos, o Setor que o hook deixou, nas sessões do hook."""
     ambientes = ambientes_do_hook(_grafo_com_os_dois_ambitos().obter_view())
 
-    assert ambito_do_no("setor-eng", MAPA_PROJETOS, ambientes) == Ambito.PROJETOS
+    assert ambito_do_no("goal-eng", MAPA_PROJETOS, ambientes) == Ambito.PROJETOS
     assert ambito_do_no("setor-repo-memoria", MAPA_PROJETOS, ambientes) == Ambito.HOOK
 
 

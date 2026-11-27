@@ -11,9 +11,10 @@ from pathlib import Path
 from graphow.core.repositorio import gerar_slug, localizar_raiz_do_repositorio, nome_da_raiz
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.harness.identidade_harness import IdentidadeHarness
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.projection.projeto_do_repositorio import PREFIXO_DE_PROJETO, localizar_ambiente_do_hook, primeiro_id_livre
+from tests.apoio_do_livro import gravar_legado
 
 ROTULO_DO_SETOR_DE_MEMORIA: str = "Memoria"
 DESCRICAO_DO_SETOR_DE_MEMORIA: str = (
@@ -36,13 +37,13 @@ def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
 
 
 def _submeter_como_harness(kernel: WriteKernel, operacoes: list[ItemPatch]) -> None:
-    """Submete o lote com a identidade `sistema` do hook de antes, exigindo aceitação."""
+    """Grava o lote como evento `sistema`, sem portão: é o que o hook de antes deixou no banco.
+
+    Setor e Run já não passam pelo RoleGate. Eles seguem no log do dono e seguem lidos, e é essa
+    leitura que os testes que usam este módulo conferem.
+    """
     identidade = IdentidadeHarness()
-    dados = DadosPropostaPatch(
-        autor=identidade.autor, papel=identidade.papel, operacoes=tuple(operacoes), justificativa="ambiente do hook"
-    )
-    recibo = kernel.submeter_patch(PropostaPatch.criar(dados))
-    assert recibo.sucesso, recibo.mensagem
+    gravar_legado(kernel, operacoes, identidade.papel, autor=identidade.autor)
 
 
 def garantir_ambiente_do_hook(kernel: WriteKernel, diretorio: Path | str = "", *, nome: str = "") -> str:

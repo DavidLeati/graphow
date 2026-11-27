@@ -20,6 +20,7 @@ from graphow.harness.retomada import (
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 from tests.harness.ambiente_do_hook import DESCRICAO_DO_SETOR_DE_MEMORIA
 
 
@@ -62,22 +63,20 @@ def _aprendizado(id_no: str, sessao: str, origem: str, *, alcance: str = "") -> 
 
 
 def _ambiente() -> WriteKernel:
-    """Projeto, Setor Memoria, a sessão anterior encerrada com trabalho, e a sessão que abre."""
+    """Projeto, a sessão anterior encerrada com trabalho, e a sessão que abre, as duas penduradas no Projeto."""
     kernel = montar_kernel_em_memoria()
     _submeter(
         kernel,
         [
             _no("proj-1", TipoNo.PROJETO, "meu-repo"),
-            _no("setor-1", TipoNo.SETOR, "Memoria"),
-            _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
             _no("sess-antes", TipoNo.SESSAO, "Sessao anterior", status="concluida"),
-            _aresta("setor-1", "sess-antes", TipoAresta.CONTEM),
+            _aresta("proj-1", "sess-antes", TipoAresta.CONTEM),
             _no("dec-1", TipoNo.DECISION, "Usar SQLite"),
             _aresta("sess-antes", "dec-1", TipoAresta.PRODUZ),
             _no("evi-1", TipoNo.EVIDENCE, "Teste passou"),
             _aresta("sess-antes", "evi-1", TipoAresta.PRODUZ),
             _no("sess-nova", TipoNo.SESSAO, "Sessao nova", status="ativa"),
-            _aresta("setor-1", "sess-nova", TipoAresta.CONTEM),
+            _aresta("proj-1", "sess-nova", TipoAresta.CONTEM),
         ],
     )
     return kernel
@@ -115,10 +114,8 @@ def test_primeira_sessao_sem_aprendizados_diz_isso_edge_case() -> None:
         kernel,
         [
             _no("proj-1", TipoNo.PROJETO, "meu-repo"),
-            _no("setor-1", TipoNo.SETOR, "Memoria"),
-            _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
             _no("sess-nova", TipoNo.SESSAO, "Sessao nova"),
-            _aresta("setor-1", "sess-nova", TipoAresta.CONTEM),
+            _aresta("proj-1", "sess-nova", TipoAresta.CONTEM),
         ],
     )
 
@@ -135,12 +132,10 @@ def test_sessao_anterior_so_com_telemetria_e_pulada_edge_case() -> None:
         kernel,
         [
             _no("proj-1", TipoNo.PROJETO, "meu-repo"),
-            _no("setor-1", TipoNo.SETOR, "Memoria"),
-            _aresta("proj-1", "setor-1", TipoAresta.CONTEM),
             _no("sess-vazia", TipoNo.SESSAO, "Sessao vazia", status="concluida"),
-            _aresta("setor-1", "sess-vazia", TipoAresta.CONTEM),
+            _aresta("proj-1", "sess-vazia", TipoAresta.CONTEM),
             _no("sess-nova", TipoNo.SESSAO, "Sessao nova"),
-            _aresta("setor-1", "sess-nova", TipoAresta.CONTEM),
+            _aresta("proj-1", "sess-nova", TipoAresta.CONTEM),
         ],
     )
 
@@ -162,7 +157,7 @@ def test_task_antiga_de_condensar_nao_muda_a_pendencia_edge_case() -> None:
     """Caso de borda: a Task que o motor abria e ninguém pegou fica no log; a pendência é a mesma, com ou sem ela."""
     kernel = _ambiente()
     antes = "\n".join(_vista(kernel))
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no("task-condensar-x", TipoNo.TASK, "Condensar sessao", status="pendente", acao=ACAO_DE_CONDENSAR, id_alvo="sess-antes"),
@@ -180,7 +175,7 @@ def test_task_antiga_de_condensar_nao_muda_a_pendencia_edge_case() -> None:
 def test_condensacao_escrita_aparece_no_lugar_do_pedido_nominal() -> None:
     """Escrita a Note de condensação, a vista abre por ela e não pede outra."""
     kernel = _ambiente()
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no(
@@ -264,7 +259,7 @@ def test_task_antiga_de_consolidar_nao_esconde_o_pedido_edge_case() -> None:
     kernel = _ambiente()
     for numero in range(LIMITE_DE_VIGENTES_POR_ALCANCE + 1):
         _submeter(kernel, _aprendizado(f"apr-{numero:02d}", "sess-antes", "dec-1", alcance="proj-1"))
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no("task-consolidar-x", TipoNo.TASK, "Consolidar aprendizados: meu-repo", status="pendente", acao=ACAO_DE_CONSOLIDAR, id_alvo="proj-1"),
@@ -296,10 +291,8 @@ def test_protocolo_da_retomada_le_a_governanca_do_projeto_da_sessao_nominal() ->
                     "propriedades": {"governanca": {"preset": "arbitragem_maxima"}},
                 },
             ),
-            _no("setor-2", TipoNo.SETOR, "Memoria 2"),
-            _aresta("proj-2", "setor-2", TipoAresta.CONTEM),
             _no("sess-2", TipoNo.SESSAO, "Sessao 2", status="ativa"),
-            _aresta("setor-2", "sess-2", TipoAresta.CONTEM),
+            _aresta("proj-2", "sess-2", TipoAresta.CONTEM),
         ],
     )
 
@@ -313,7 +306,7 @@ def test_protocolo_da_retomada_le_a_governanca_do_projeto_da_sessao_nominal() ->
 def test_repositorio_sem_aprendizado_nao_recebe_o_de_outro_projeto_que_cita_harness_nominal() -> None:
     """T4p1.4: descricao fixa do Setor Memoria nao puxa aprendizado de outro Projeto que cita 'harness'."""
     kernel = montar_kernel_em_memoria()
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no("proj-1", TipoNo.PROJETO, "meu-repo"),
@@ -348,7 +341,7 @@ def test_retomada_compara_so_o_rotulo_sem_a_descricao_fixa_do_setor_nominal() ->
     Projeto o aprendizado chegaria por herança, não pela descrição.
     """
     kernel = montar_kernel_em_memoria()
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no("proj-1", TipoNo.PROJETO, "meu-repo"),
