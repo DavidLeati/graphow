@@ -231,21 +231,6 @@ DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "registrar_aprendizado",
-        "description": "Chame antes de terminar, para cada lição que vale além desta sessão. Registra um Aprendizado: o que sobrevive ao projeto, com a afirmacao numa linha, como aplicar e os ids de origem. Nasce pendurado na sessao e aponta por deriva_de para cada origem; sem origem o InvariantGate recusa com aprendizado_sem_origem. Promover (promover_aprendizado) e do humano, ou do arbitro quando a politica do projeto o entrega, e a promocao global e sempre do humano; ate la o aprendizado vale so onde nasceu. Para consolidar (Task de acao consolidar_aprendizados), passe em substitui os ids dos Aprendizados absorvidos: a aresta substitui nasce no mesmo lote, e o absorvido sai da vista quando o consolidado for promovido.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "afirmacao": {"type": "string", "description": "A licao em uma linha: e o rotulo do no."},
-                "como_aplicar": {"type": "string", "default": "", "description": "O que fazer com isto na proxima vez."},
-                "id_sessao": {"type": "string", "description": "ID da Sessao que destilou o aprendizado."},
-                "origens": {"type": "array", "items": {"type": "string"}, "description": "IDs das Evidence, Decision, Note, Artifact ou Task de onde o aprendizado saiu. Ao menos um."},
-                "substitui": {"type": "array", "items": {"type": "string"}, "default": [], "description": "IDs dos Aprendizados que este consolida e substitui. O absorvido fica no grafo e sai da vista quando este for promovido."},
-            },
-            "required": ["afirmacao", "id_sessao", "origens"],
-        },
-    },
-    {
         "name": "promover_aprendizado",
         "description": "Da alcance a um Aprendizado: aresta vale_para um Projeto, ou a marca 'alcance: global' para valer em todo projeto. Os alcances sao o Projeto e o global: um Setor como id_alvo e recusado, e a mensagem diz o id do Projeto a usar. A partir dai ele entra na secao Aprendizados Aplicaveis da vista de qualquer tarefa sob esse alcance. E o gesto promover_aprendizado da politica de governanca: do humano, ou do arbitro quando a politica do projeto o entrega (o arbitro nao promove o aprendizado que ele mesmo registrou); com global=true e sempre o humano; planejador, executor e revisor sao recusados. Grava promovido_por e promovido_por_papel. Sem id_alvo nem global, promove ao Projeto da sessao que o produziu, esteja a sessao sob um Setor ou direto no Projeto; global fica para o que vale em qualquer projeto.",
         "inputSchema": {

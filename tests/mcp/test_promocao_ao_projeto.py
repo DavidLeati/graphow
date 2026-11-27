@@ -27,7 +27,7 @@ def _registrar(kernel: WriteKernel) -> tuple[GraphowMCPServer, str]:
     """O servidor humano e o id de um aprendizado que a sessão registrou."""
     servidor = GraphowMCPServer(kernel, IdentidadeSessaoMCP.criar("david", "humano"))
     registro = servidor.executar_ferramenta(
-        "registrar_aprendizado", {"afirmacao": "Licao", "id_sessao": "sess", "origens": ["dec-1"]}
+        "registrar_aprendizado", {"afirmacao": "Licao", "como_aplicar": "aplique", "id_sessao": "sess", "repositorio": ".", "origens": ["dec-1"]}
     )
     assert registro["sucesso"] is True, registro
     return servidor, str(registro["id_aprendizado"])

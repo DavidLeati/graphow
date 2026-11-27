@@ -129,7 +129,7 @@ def test_arbitro_nao_promove_aprendizado_que_ele_registrou_edge_case() -> None:
     kernel = montar_kernel()
     definir_preset_global(kernel, "arbitragem_maxima")
     registro = servidor(kernel, "arbitro").executar_ferramenta(
-        "registrar_aprendizado", {"afirmacao": "Licao", "id_sessao": "sess-a", "origens": ["dec-a"]}
+        "registrar_aprendizado", {"afirmacao": "Licao", "como_aplicar": "aplique", "id_sessao": "sess-a", "repositorio": ".", "origens": ["dec-a"]}
     )
 
     resposta = servidor(kernel, "arbitro", "arbitro-1").executar_ferramenta(

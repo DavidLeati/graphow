@@ -1,7 +1,9 @@
 """Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados.
 
-Encerrar a sessão é o gesto que separa a memória de curto prazo da de longo
-prazo: é dele que o fechamento determinístico passa a abrir a vista e que o
+A Sessao nasce na primeira escrita (mcp/sessao_da_escrita.py): quem registra
+uma Evidence ou um Aprendizado a traz no mesmo lote, sob o Projeto do
+repositório, e a sessão que só lê não deixa nó. Encerrar a sessão é o gesto
+que separa a memória de curto prazo da de longo prazo: é dele que o fechamento determinístico passa a abrir a vista e que o
 motor reativo pede a condensação. Registrar um aprendizado é destilar o que
 sobrevive ao projeto, com a origem obrigatória. Promover é dar-lhe alcance, e
 isso fica com o humano, ou com o árbitro quando a política do projeto lhe
@@ -20,7 +22,13 @@ from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo, pro
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
 from graphow.core.types import StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
-from graphow.mcp.evidencia_da_sessao import id_da_evidencia, operacoes_da_evidencia, recusar_ponteiro_incompleto
+from graphow.mcp.evidencia_da_sessao import (
+    id_da_evidencia,
+    operacoes_da_evidencia,
+    recusar_ponteiro_incompleto,
+    recusar_ponteiros_incompletos,
+)
+from graphow.mcp.goal_do_gerente import ArgumentoRecusado
 from graphow.mcp.construcao_operacoes import (
     EspecificacaoAresta,
     EspecificacaoNo,
@@ -40,6 +48,7 @@ from graphow.projection.graph_view import GrafoView
 
 CAMPO_RESUMO: str = "resumo"
 CAMPO_ORIGENS: str = "origens"
+CAMPO_EVIDENCIAS: str = "evidencias"
 CAMPO_SUBSTITUI: str = "substitui"
 CAMPO_PROMOVIDO_POR: str = "promovido_por"
 CAMPO_PROMOVIDO_POR_PAPEL: str = "promovido_por_papel"
@@ -112,27 +121,54 @@ class FerramentasMemoria:
         return self._submissor.submeter_e_relatar(pedido)
 
     def registrar_aprendizado(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
-        """Cria o Aprendizado pendurado na sessão, derivado de cada origem e substituindo os que consolida."""
-        afirmacao = str(argumentos["afirmacao"]).strip()
-        origens = self._origens_declaradas(argumentos)
-        if not afirmacao or not origens:
-            return {
-                "sucesso": False,
-                "erro": "Um aprendizado precisa de 'afirmacao' e de ao menos uma origem em "
-                "'origens': os ids dos nos de onde ele saiu",
-            }
-        id_aprendizado = str(argumentos.get("id_aprendizado") or gerar_identificador("apr"))
+        """Cria o Aprendizado produzido pela sessão, derivado de cada origem e de cada Evidence do pedido.
+
+        A Sessao (e o Projeto) nascem no mesmo lote se faltam, e a recusa de uma origem ou de um ponteiro
+        vem antes do kernel, com o campo.
+        """
+        view = self._contexto.kernel.obter_view()
+        id_sessao = str(argumentos["id_sessao"])
+        evidencias = list(argumentos.get(CAMPO_EVIDENCIAS) or [])
+        origens = self._ids_declarados(argumentos, CAMPO_ORIGENS)
+        self._recusar_pedido(view, argumentos, origens)
+        ids_evidencias = self._ids_das_evidencias(view, id_sessao, len(evidencias))
+        id_aprendizado = gerar_identificador("apr")
+        operacoes = [
+            *operacoes_da_sessao(view, id_sessao, str(argumentos["repositorio"])),
+            *self._operacoes_das_evidencias(evidencias, ids_evidencias, id_sessao),
+            *self._operacoes_de_registro(id_aprendizado, argumentos, (*origens, *ids_evidencias)),
+        ]
         pedido = PedidoSubmissaoMCP(
-            operacoes=self._operacoes_de_registro(id_aprendizado, argumentos, origens),
-            justificativa=f"Registro de aprendizado: {afirmacao}",
-            ramo_id=extrair_ramo(dict(argumentos)),
-            identificadores_criados={"id_aprendizado": id_aprendizado},
+            operacoes=tuple(operacoes),
+            justificativa=f"Registro de aprendizado: {str(argumentos['afirmacao']).strip()}",
+            identificadores_criados={"id_sessao": id_sessao, "id_aprendizado": id_aprendizado, "ids_evidencias": list(ids_evidencias)},
         )
         return self._submissor.submeter_e_relatar(pedido)
 
-    def _origens_declaradas(self, argumentos: Mapping[str, Any]) -> tuple[str, ...]:
-        """Ids de origem informados, sem vazios e sem repetição, na ordem declarada."""
-        return self._ids_declarados(argumentos, CAMPO_ORIGENS)
+    def _recusar_pedido(self, view: GrafoView, argumentos: Mapping[str, Any], origens: tuple[str, ...]) -> None:
+        """Sem nenhuma origem, com ponteiro pela metade ou com um id que não existe, o pedido volta recusado com o campo."""
+        evidencias = list(argumentos.get(CAMPO_EVIDENCIAS) or [])
+        if not origens and not evidencias:
+            raise ArgumentoRecusado(
+                "um aprendizado precisa de ao menos uma origem: os ids dos nos de onde ele saiu em 'origens', ou Evidence novas em 'evidencias'",
+                {"campo": CAMPO_ORIGENS},
+            )
+        recusar_ponteiros_incompletos(evidencias, self._contexto.identidade.papel.value, CAMPO_EVIDENCIAS)
+        for campo, ids in ((CAMPO_ORIGENS, origens), (CAMPO_SUBSTITUI, self._ids_declarados(argumentos, CAMPO_SUBSTITUI))):
+            inexistente = next((id_no for id_no in ids if not view.contem_no(id_no)), None)
+            if inexistente is not None:
+                raise ArgumentoRecusado("o id nao existe no grafo", {"campo": campo, "valor": inexistente})
+
+    def _ids_das_evidencias(self, view: GrafoView, id_sessao: str, quantas: int) -> tuple[str, ...]:
+        """Um id livre por Evidence do pedido."""
+        ids: list[str] = []
+        for _ in range(quantas):
+            ids.append(id_da_evidencia(view, id_sessao, ids))
+        return tuple(ids)
+
+    def _operacoes_das_evidencias(self, evidencias: list[Any], ids: tuple[str, ...], id_sessao: str) -> list[ItemPatch]:
+        """Cada Evidence do pedido, produzida pela sessão."""
+        return [operacao for item, id_evidencia in zip(evidencias, ids) for operacao in operacoes_da_evidencia(id_evidencia, item, id_sessao)]
 
     def _ids_declarados(self, argumentos: Mapping[str, Any], campo: str) -> tuple[str, ...]:
         """Ids informados no campo, sem vazios e sem repetição, na ordem declarada."""

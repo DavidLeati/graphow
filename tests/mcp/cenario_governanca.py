@@ -120,7 +120,7 @@ def registrar_aprendizado_como_agente(kernel: WriteKernel, sufixo: str = "a") ->
     """Um executor registra um aprendizado na sessão do projeto; devolve o id."""
     resposta = servidor(kernel, "executor").executar_ferramenta(
         "registrar_aprendizado",
-        {"afirmacao": "Licao", "id_sessao": f"sess-{sufixo}", "origens": [f"dec-{sufixo}"]},
+        {"afirmacao": "Licao", "como_aplicar": "aplique", "id_sessao": f"sess-{sufixo}", "repositorio": ".", "origens": [f"dec-{sufixo}"]},
     )
     assert resposta["sucesso"] is True, resposta
     return str(resposta["id_aprendizado"])

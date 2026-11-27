@@ -7,7 +7,7 @@ do `repositorio`: por isso o `repositorio` é obrigatório. O papel e o ramo nã
 são argumentos.
 """
 
-from graphow.mcp.construtores_de_schema import Definicao, ferramenta, objeto, texto, texto_cheio
+from graphow.mcp.construtores_de_schema import Definicao, ferramenta, lista, objeto, texto, texto_cheio
 
 ONDE_A_SESSAO_GRAVA: dict[str, dict[str, object]] = {
     "id_sessao": texto_cheio("ID da Sessao que grava. Se ainda nao existe, nasce neste mesmo lote, sob o Projeto do repositorio."),
@@ -33,5 +33,22 @@ DEFINICOES_DA_MEMORIA: list[Definicao] = [
         "Meio ponteiro e recusado com o nome do que falta.",
         {**ONDE_A_SESSAO_GRAVA, **PONTEIRO},
         obrigatorias=("id_sessao", "repositorio", "afirmacao"),
+    ),
+    ferramenta(
+        "registrar_aprendizado",
+        "Chame antes de terminar, para cada licao que vale alem desta sessao. Registra um Aprendizado: o que sobrevive ao projeto, "
+        "com a afirmacao numa linha, como aplicar e de onde saiu. Nasce produzido pela sessao e aponta por deriva_de para cada origem; "
+        "sem nenhuma, em origens ou em evidencias, e recusado. Evidencias descreve Evidence novas (mesmo ponteiro de registrar_evidencia), "
+        "criadas no mesmo lote e ligadas por deriva_de. Para consolidar, passe em substitui os ids dos Aprendizados absorvidos. "
+        "Promover (promover_aprendizado) e do humano; ate la o aprendizado vale so onde nasceu.",
+        {
+            **ONDE_A_SESSAO_GRAVA,
+            "afirmacao": texto_cheio("A licao em uma linha: e o rotulo do no."),
+            "como_aplicar": texto_cheio("O que fazer com isto na proxima vez."),
+            "origens": lista(texto_cheio("ID de um no que ja existe."), "IDs das Evidence, Decision, Note, Artifact ou Task de onde a licao saiu."),
+            "evidencias": lista(EVIDENCIA_EMBUTIDA, "Evidence novas de onde a licao saiu, criadas no mesmo lote. Ao menos uma origem, aqui ou em origens."),
+            "substitui": lista(texto_cheio("ID de um Aprendizado."), "IDs dos Aprendizados que este consolida; o absorvido sai da vista quando este for promovido."),
+        },
+        obrigatorias=("id_sessao", "repositorio", "afirmacao", "como_aplicar"),
     ),
 ]
