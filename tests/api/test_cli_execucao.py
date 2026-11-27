@@ -78,19 +78,6 @@ def test_migracao_de_origem_inexistente_nao_falha_edge_case(tmp_path: Path) -> N
     assert any("Origem inexistente" in linha for linha in console.linhas)
 
 
-def test_task_create_e_task_list_persistem_entre_execucoes_nominal(tmp_path: Path) -> None:
-    """Duas execuções distintas compartilham o mesmo banco resolvido."""
-    _criar_sessao_no_banco(tmp_path)
-    codigo_criacao, console_criacao = _executar(
-        ["task-create", "--titulo", "Escrever documentacao", "--sessao", "sess-1"], tmp_path
-    )
-    assert codigo_criacao == CODIGO_SUCESSO
-    assert any("Task criada com sucesso" in linha for linha in console_criacao.linhas)
-
-    _, console_listagem = _executar(["task-list"], tmp_path)
-    assert any("Escrever documentacao" in linha for linha in console_listagem.linhas)
-
-
 def _criar_sessao_no_banco(diretorio_dados: Path) -> None:
     """Prepara uma Sessão no banco resolvido, para as tarefas terem onde nascer."""
     from graphow.core.types import PapelAutor, TipoAresta, TipoNo

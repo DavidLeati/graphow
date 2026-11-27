@@ -10,16 +10,16 @@ Interface de terminal, resolução de dependências por subcomando e formataçã
 
 ## Inventário
 
-10 módulos · 1679 linhas · 12 classes
+10 módulos · 1597 linhas · 11 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`api/cli.py`](#apicli) | 155 | Interface de Linha de Comando (CLI) para operação do Graphow. |
+| [`api/cli.py`](#apicli) | 92 | Interface de Linha de Comando (CLI) para operação do Graphow. |
 | [`api/cli_bancada.py`](#apiclibancada) | 278 | O subcomando `graphow bancada`: rodar uma arquitetura nas demandas do laboratório, auditar e comparar. |
 | [`api/cli_execucao.py`](#apicliexecucao) | 271 | Despacho e execução dos subcomandos da linha de comando do Graphow. |
-| [`api/cli_execucao_grafo.py`](#apicliexecucaografo) | 237 | Manipuladores dos subcomandos que operam sobre um grafo já aberto. |
+| [`api/cli_execucao_grafo.py`](#apicliexecucaografo) | 223 | Manipuladores dos subcomandos que operam sobre um grafo já aberto. |
 | [`api/cli_orquestrar.py`](#apicliorquestrar) | 258 | O subcomando `graphow orquestrar`: rodar um Goal de uma spec ou do gerente, aprovar o plano e ver o status. |
-| [`api/cli_parser.py`](#apicliparser) | 246 | Construção do analisador de argumentos da linha de comando do Graphow. |
+| [`api/cli_parser.py`](#apicliparser) | 241 | Construção do analisador de argumentos da linha de comando do Graphow. |
 | [`api/cli_setup.py`](#apiclisetup) | 117 | O subcomando `graphow setup`: o ambiente do Claude Code inteiro num comando só. |
 | [`api/console.py`](#apiconsole) | 71 | Adaptadores de escrita em console imunes a limitações de codificação do terminal. |
 | [`api/sse_transport.py`](#apissetransport) | 36 | Transporte de eventos para visualizadores de Canvas via SSE / AG-UI Protocol. |
@@ -32,17 +32,9 @@ Interface de Linha de Comando (CLI) para operação do Graphow.
 
 *serviço* — Implementação dos comandos de terminal da CLI Graphow.
 
-- `criar_task(titulo: str, id_sessao: str, autor: str) -> str` — Cria uma nova Task vinculada à Sessão e devolve o identificador gerado.
-- `listar_tasks(ramo_id: str) -> tuple[ResumoTask, ...]` — Consulta as tarefas existentes no ramo sem alterar estado algum.
 - `montar_sumario_grafo(ramo_id: str) -> str` — Retorna sumário textual legível do estado do grafo.
 - `rastrear_linhagem(id_no: str, ramo_id: str) -> tuple[str, ...]` — Rastreia os passos causais do nó até o Goal raiz.
 - `iniciar_servidor_web(porta: int, host: str) -> None` — Inicia o servidor web da interface visual interativa.
-
-### `ResumoTask`
-
-*DTO imutável* — Projeção imutável de uma tarefa para exibição na linha de comando.
-
-**Campos:** `id: str`, `rotulo: str`, `status: str`
 
 ### Funções do módulo
 

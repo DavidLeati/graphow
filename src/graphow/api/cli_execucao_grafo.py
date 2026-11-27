@@ -51,8 +51,6 @@ class ManipuladorComandosGrafo:
         """Encaminha para o manipulador correspondente ao subcomando informado."""
         manipuladores: Mapping[str, Callable[[argparse.Namespace], int]] = {
             "init": self._executar_init,
-            "task-create": self._executar_task_create,
-            "task-list": self._executar_task_list,
             "print": self._executar_print,
             "medir-escala": self._executar_medir_escala,
             "notas-gerar": self._executar_notas_gerar,
@@ -75,18 +73,6 @@ class ManipuladorComandosGrafo:
     def _executar_init(self, argumentos: argparse.Namespace) -> int:
         """Confirma a criação do esquema, já realizada na abertura do repositório."""
         self._console.escrever_linha("Banco de eventos inicializado.")
-        return CODIGO_SUCESSO
-
-    def _executar_task_create(self, argumentos: argparse.Namespace) -> int:
-        """Cria uma tarefa vinculada à sessão informada."""
-        id_criado = self._cli.criar_task(argumentos.titulo, argumentos.sessao)
-        self._console.escrever_linha(f"Task criada com sucesso: {id_criado}")
-        return CODIGO_SUCESSO
-
-    def _executar_task_list(self, argumentos: argparse.Namespace) -> int:
-        """Lista as tarefas existentes no ramo principal."""
-        for tarefa in self._cli.listar_tasks():
-            self._console.escrever_linha(f"[{tarefa.id}] {tarefa.rotulo} - Status: {tarefa.status}")
         return CODIGO_SUCESSO
 
     def _executar_print(self, argumentos: argparse.Namespace) -> int:

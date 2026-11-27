@@ -414,12 +414,6 @@ graphow init
 # Trazer um banco antigo, preservando a origem intacta
 graphow migrar-banco --origem "C:/caminho/antigo/graphow.db"
 
-# Criar uma tarefa vinculada a uma Sessão
-graphow task-create --titulo "Implementar Parser XML" --sessao "sess-01"
-
-# Listar tarefas registradas
-graphow task-list
-
 # Imprimir resumo estrutural do Grafo
 graphow print
 

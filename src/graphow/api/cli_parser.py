@@ -41,7 +41,6 @@ def _registrar_comandos_de_leitura(
     parser_base: argparse.ArgumentParser,
 ) -> None:
     """Registra os subcomandos que apenas consultam o estado do grafo."""
-    subparsers.add_parser("task-list", parents=[parser_base], help="Lista tarefas")
     subparsers.add_parser("print", parents=[parser_base], help="Imprime o resumo do grafo")
     subparsers.add_parser("banco-info", parents=[parser_base], help="Mostra o caminho resolvido do banco")
     subparsers.add_parser(
@@ -57,10 +56,6 @@ def _registrar_comandos_de_mutacao(
 ) -> None:
     """Registra os subcomandos que alteram o estado persistido."""
     subparsers.add_parser("init", parents=[parser_base], help="Inicializa o banco de dados")
-
-    parser_task = subparsers.add_parser("task-create", parents=[parser_base], help="Cria uma nova tarefa")
-    parser_task.add_argument("--titulo", required=True, help="Titulo da tarefa")
-    parser_task.add_argument("--sessao", required=True, help="ID da sessao")
 
 
 def _registrar_comandos_de_manutencao(
