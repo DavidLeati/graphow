@@ -218,7 +218,7 @@ DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
     },
     {
         "name": "encerrar_sessao",
-        "description": "Encerra uma Sessao: grava status 'concluida' e o resumo opcional. A partir dai a vista da sessao abre pelo fechamento deterministico (decisoes vigentes, duvidas abertas, restricoes, ultimo artefato) e o motor reativo abre a Task de condensacao. E o gesto encerrar_sessao da politica de governanca: do humano, ou do arbitro quando a politica do projeto da sessao o entrega; planejador, executor e revisor sao recusados. O harness encerra pelo hook de fim.",
+        "description": "Encerra uma Sessao: grava status 'concluida' e o resumo opcional. A partir dai a vista da sessao abre pelo fechamento deterministico (decisoes vigentes, duvidas abertas, restricoes, ultimo artefato) e a condensacao fica como pendencia calculada do estado. E o gesto encerrar_sessao da politica de governanca: do humano, ou do arbitro quando a politica do projeto da sessao o entrega; planejador, executor e revisor sao recusados. O harness encerra pelo hook de fim.",
         "inputSchema": {
             "type": "object",
             "properties": {

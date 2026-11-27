@@ -1,7 +1,7 @@
 """Notificação pós-commit dos eventos aceitos pelos quatro portões.
 
-Sem este gancho, o endpoint SSE e o motor reativo existem, são testados e nunca
-recebem nada em produção: o canal fica conectado transportando apenas pings.
+Sem este gancho, o endpoint SSE existe, é testado e nunca recebe nada em
+produção: o canal fica conectado transportando apenas pings.
 """
 
 from abc import ABC, abstractmethod

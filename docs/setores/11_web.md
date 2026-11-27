@@ -1,4 +1,4 @@
-# Setor 12 — Canvas e API REST
+# Setor 11 — Canvas e API REST
 
 > Documento gerado a partir do código por `graphow docs-gerar`.
 > Não edite à mão: a próxima geração sobrescreve. Para mudar o texto de missão
@@ -10,13 +10,13 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-28 módulos · 3469 linhas · 54 classes
+28 módulos · 3450 linhas · 54 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`web/catalogo_governanca.py`](#webcatalogogovernanca) | 129 | O catálogo de governança publicado para a interface: gestos, valores aceitos e presets. |
 | [`web/colapso_visual.py`](#webcolapsovisual) | 162 | Recorte do canvas no servidor: colapso em super-nós, escopo ativo e gargalos. |
-| [`web/composicao.py`](#webcomposicao) | 42 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
+| [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 217 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
 | [`web/dto.py`](#webdto) | 311 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
@@ -37,7 +37,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rotas_governanca.py`](#webrotasgovernanca) | 138 | As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 54 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 390 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 389 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -96,8 +96,7 @@ Raiz de composição do servidor web: quem escuta os commits do kernel.
 
 ### Funções do módulo
 
-- `registrar_observadores_do_servidor(kernel: WriteKernel, controlador_sse: SSEWebController, motor: MotorReativo) -> None` — Liga o canal de tempo real e o motor reativo ao gancho pós-commit do kernel.
-- `montar_tempo_real(kernel: WriteKernel, controlador_sse: SSEWebController) -> MotorReativo` — Monta o motor reativo padrão e o registra junto do canal SSE.
+- `montar_tempo_real(kernel: WriteKernel, controlador_sse: SSEWebController) -> None` — Liga o canal de tempo real ao gancho pós-commit do kernel.
 - `montar_vigia_do_log(kernel: WriteKernel, controlador_sse: SSEWebController) -> VigiaDoLogExterno` — Cria o vigia que publica no canvas o que outros processos escreveram no log.
 
 ## `web/conversao_requisicoes.py`

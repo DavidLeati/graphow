@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**17 alas · 310 módulos · 45282 linhas · 508 classes**
+**16 alas · 300 módulos · 44350 linhas · 495 classes**
 
 ---
 
@@ -65,19 +65,18 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 31 | 5535 | 32 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 13 | 1792 | 38 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 16 | 2244 | 24 |
-| 05 | [Motor Reativo](setores/05_reactive.md) | `graphow.reactive` | 10 | 896 | 13 |
-| 06 | [Divulgação Progressiva](setores/06_context.md) | `graphow.context` | 22 | 2913 | 31 |
-| 07 | [Linhagem e Ramificação](setores/07_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
-| 08 | [Integração com Harness](setores/08_harness.md) | `graphow.harness` | 15 | 1492 | 18 |
-| 09 | [Observabilidade e Taxonomia MAST](setores/09_observability.md) | `graphow.observability` | 5 | 516 | 12 |
-| 10 | [Superfície MCP](setores/10_mcp.md) | `graphow.mcp` | 23 | 3080 | 28 |
-| 11 | [Linha de Comando e Transporte](setores/11_api.md) | `graphow.api` | 10 | 1683 | 12 |
-| 12 | [Canvas e API REST](setores/12_web.md) | `graphow.web` | 28 | 3469 | 54 |
-| 13 | [Geração deste Catálogo](setores/13_documentacao.md) | `graphow.documentacao` | 13 | 1740 | 38 |
-| 14 | [Acervo de Notas como Projeção](setores/14_notas.md) | `graphow.notas` | 5 | 415 | 9 |
-| 15 | [Sessões claude -p](setores/15_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
-| 16 | [Bancada de Medição](setores/16_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
-| 17 | [Orquestrador em Código](setores/17_orquestrador.md) | `graphow.orquestrador` | 80 | 14901 | 114 |
+| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 22 | 2913 | 31 |
+| 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
+| 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 15 | 1492 | 18 |
+| 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 516 | 12 |
+| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 23 | 3073 | 28 |
+| 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
+| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3450 | 54 |
+| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1734 | 38 |
+| 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
+| 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
+| 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
+| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 80 | 14901 | 114 |
 
 ### Missão de cada ala
 
@@ -89,29 +88,27 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 **04. Projeção Determinística** — Dobra os eventos do log no estado em memória e mantém a projeção reconciliada com o que foi persistido por outros escritores.
 
-**05. Motor Reativo** — Comportamentos desacoplados que observam commits e propõem patches derivados, com limite de cascata e guarda de reentrância. A Task de condensar a sessão e a de consolidar aprendizados dizem no roteiro quem promove, conforme a política do Projeto, e a consolidação não reabre enquanto há consolidado esperando promoção.
+**05. Divulgação Progressiva** — Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estrito de tokens, descartando seções por prioridade. Diz ao agente a governança vigente (seção Governanca e protocolo) a partir da política do Projeto do alvo, e a vista do árbitro traz o que ele precisa para decidir.
 
-**06. Divulgação Progressiva** — Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estrito de tokens, descartando seções por prioridade. Diz ao agente a governança vigente (seção Governanca e protocolo) a partir da política do Projeto do alvo, e a vista do árbitro traz o que ele precisa para decidir.
+**06. Linhagem e Ramificação** — Rastreio causal reverso até o Goal raiz, replay pontual com instantâneos e forks registrados como ponteiro para o ponto de corte.
 
-**07. Linhagem e Ramificação** — Rastreio causal reverso até o Goal raiz, replay pontual com instantâneos e forks registrados como ponteiro para o ponto de corte.
+**07. Integração com Harness** — Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob identidade fixada na configuração.
 
-**08. Integração com Harness** — Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob identidade fixada na configuração.
+**08. Observabilidade e Taxonomia MAST** — Traduz o modo de falha que o portão declarou em categoria MAST e recebe os spans GenAI do kernel, em memória ou em arquivo NDJSON.
 
-**09. Observabilidade e Taxonomia MAST** — Traduz o modo de falha que o portão declarou em categoria MAST e recebe os spans GenAI do kernel, em memória ou em arquivo NDJSON.
+**09. Superfície MCP** — Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. Os agentes do graphow orquestrar rodam sem MCP do graphow. As identidades de agente (planejador, executor, revisor, árbitro) seguem só em processo até a fase 4; configurar_governanca e configurar_autonomia_projeto são sempre do humano.
 
-**10. Superfície MCP** — Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. Os agentes do graphow orquestrar rodam sem MCP do graphow. As identidades de agente (planejador, executor, revisor, árbitro) seguem só em processo até a fase 4; configurar_governanca e configurar_autonomia_projeto são sempre do humano.
+**10. Linha de Comando e Transporte** — Interface de terminal, resolução de dependências por subcomando e formatação de eventos para transporte SSE.
 
-**11. Linha de Comando e Transporte** — Interface de terminal, resolução de dependências por subcomando e formatação de eventos para transporte SSE.
+**11. Canvas e API REST** — Servidor HTTP, controladores REST por área e o canal de tempo real que leva cada commit ao canvas. Inclui a aba Configurações (governança global e por projeto, auditoria do árbitro) e as rotas que a servem, com o catálogo de gestos e presets lido da própria política.
 
-**12. Canvas e API REST** — Servidor HTTP, controladores REST por área e o canal de tempo real que leva cada commit ao canvas. Inclui a aba Configurações (governança global e por projeto, auditoria do árbitro) e as rotas que a servem, com o catálogo de gestos e presets lido da própria política.
+**12. Geração deste Catálogo** — Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Existe para que a documentação não seja mantida à mão.
 
-**13. Geração deste Catálogo** — Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Existe para que a documentação não seja mantida à mão.
+**13. Acervo de Notas como Projeção** — Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva.
 
-**14. Acervo de Notas como Projeção** — Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva.
+**14. Sessões claude -p** — Roda uma sessão `claude -p` pelo caminho único: acha o executável (GRAPHOW_CLAUDE, depois o PATH), monta o comando com saída stream-json, tira do ambiente as variáveis da sessão mãe, aplica o GRAPHOW_DB pedido, espera até o tempo limite, grava o stream num arquivo e devolve o resultado tipado (sessão, texto final, erro, custo, tokens, duração e turnos). Não depende do grafo: é a peça sobre a qual a bancada e o orquestrador rodam agentes.
 
-**15. Sessões claude -p** — Roda uma sessão `claude -p` pelo caminho único: acha o executável (GRAPHOW_CLAUDE, depois o PATH), monta o comando com saída stream-json, tira do ambiente as variáveis da sessão mãe, aplica o GRAPHOW_DB pedido, espera até o tempo limite, grava o stream num arquivo e devolve o resultado tipado (sessão, texto final, erro, custo, tokens, duração e turnos). Não depende do grafo: é a peça sobre a qual a bancada e o orquestrador rodam agentes.
+**15. Bancada de Medição** — O portão de cada fase da reestruturação: as três demandas do laboratório rodadas do zero por arquitetura e auditadas do mesmo jeito. Lê os dados versionados em `bancada/` (semente, spec, sondas, prompts e linha de base) e recria o repositório de cada execução com o mesmo hash do laboratório. Não toca o banco do usuário: cada execução tem o seu.
 
-**16. Bancada de Medição** — O portão de cada fase da reestruturação: as três demandas do laboratório rodadas do zero por arquitetura e auditadas do mesmo jeito. Lê os dados versionados em `bancada/` (semente, spec, sondas, prompts e linha de base) e recria o repositório de cada execução com o mesmo hash do laboratório. Não toca o banco do usuário: cada execução tem o seu.
-
-**17. Orquestrador em Código** — O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal sem LLM coordenando. O planejador, o executor de cada fatia e o verificador adversarial rodam em sessões `claude -p` novas, com briefing montado por código, sem MCP do graphow e com o git de escrita travado, e devolvem JSON validado por schema. O orquestrador grava o livro-razão com o papel `orquestrador`, commita cada fatia numa branch do Goal, guarda a telemetria de cada sessão fora do grafo e retoma de onde parou a partir do livro-razão e do git.
+**16. Orquestrador em Código** — O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal sem LLM coordenando. O planejador, o executor de cada fatia e o verificador adversarial rodam em sessões `claude -p` novas, com briefing montado por código, sem MCP do graphow e com o git de escrita travado, e devolvem JSON validado por schema. O orquestrador grava o livro-razão com o papel `orquestrador`, commita cada fatia numa branch do Goal, guarda a telemetria de cada sessão fora do grafo e retoma de onde parou a partir do livro-razão e do git.
 

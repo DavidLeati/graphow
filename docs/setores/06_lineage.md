@@ -1,4 +1,4 @@
-# Setor 07 — Linhagem e Ramificação
+# Setor 06 — Linhagem e Ramificação
 
 > Documento gerado a partir do código por `graphow docs-gerar`.
 > Não edite à mão: a próxima geração sobrescreve. Para mudar o texto de missão

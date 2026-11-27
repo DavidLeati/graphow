@@ -110,11 +110,11 @@ def test_mutacao_aceita_chega_ao_assinante_sse_nominal() -> None:
 def test_observadores_ficam_registrados_no_kernel_nominal() -> None:
     """A fiação é explícita: o kernel sabe quem está escutando."""
     kernel, _ = _montar_ambiente()
-    assert kernel.observadores_registrados == ("CanalSSE", "MotorReativo")
+    assert kernel.observadores_registrados == ("CanalSSE",)
 
 
-def test_comportamento_reativo_dispara_e_tambem_e_publicado() -> None:
-    """Uma Decision substituída gera a nota de reavaliação, que também chega ao canvas."""
+def test_decision_substituida_publica_so_os_eventos_do_lote_nominal() -> None:
+    """Substituir uma Decision não reage: o canvas recebe os cinco eventos do lote e nenhum outro."""
     kernel, controlador = _montar_ambiente()
     _criar_task(kernel, "task-1")
     fila = controlador.registrar_assinante()
@@ -129,10 +129,9 @@ def test_comportamento_reativo_dispara_e_tambem_e_publicado() -> None:
     dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=operacoes, justificativa="nova decisao")
     kernel.submeter_patch(PropostaPatch.criar(dados))
 
-    eventos = _coletar(fila, 6)
-    assert [evento.tipo_evento for evento in eventos[:5]] == [TipoEvento.NO_CRIADO, TipoEvento.ARESTA_CRIADA] * 2 + [TipoEvento.ARESTA_CRIADA]
-    assert eventos[5].tipo_evento == TipoEvento.NO_CRIADO
-    assert "foi substituida" in str(eventos[5].payload["rotulo"])
+    eventos = _coletar(fila, 5)
+    assert [evento.tipo_evento for evento in eventos] == [TipoEvento.NO_CRIADO, TipoEvento.ARESTA_CRIADA] * 2 + [TipoEvento.ARESTA_CRIADA]
+    assert fila.empty()
 
 
 def test_lote_multiplo_publica_todos_os_eventos_edge_case() -> None:

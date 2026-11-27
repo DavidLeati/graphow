@@ -1,4 +1,4 @@
-# Setor 09 — Observabilidade e Taxonomia MAST
+# Setor 08 — Observabilidade e Taxonomia MAST
 
 > Documento gerado a partir do código por `graphow docs-gerar`.
 > Não edite à mão: a próxima geração sobrescreve. Para mudar o texto de missão

@@ -1,4 +1,4 @@
-# Setor 08 — Integração com Harness
+# Setor 07 — Integração com Harness
 
 > Documento gerado a partir do código por `graphow docs-gerar`.
 > Não edite à mão: a próxima geração sobrescreve. Para mudar o texto de missão

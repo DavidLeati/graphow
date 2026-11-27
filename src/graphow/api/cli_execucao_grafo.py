@@ -20,7 +20,6 @@ from graphow.harness.retomada import PedidoDeRetomada, montar_vista_de_retomada
 from graphow.harness.servico_harness import FaseDoHarness, PedidoDeCicloDeVida, ServicoHarness
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.projection.projeto_do_repositorio import ProjetoInexistente, projeto_do_caminho
-from graphow.reactive.montagem import ligar_motor_reativo_padrao
 from graphow.storage.localizador_banco import LocalizacaoBanco
 from graphow.storage.sqlite_store import SQLiteEventStore
 from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
@@ -163,9 +162,6 @@ class ManipuladorComandosGrafo:
                 "Harness sem id de sessao: o JSON do hook nao trouxe 'session_id'"
             )
             return CODIGO_FALHA_DOMINIO
-        # O hook de fim encerra a Sessao; ligado o motor, o encerramento abre a
-        # Task de condensacao no mesmo processo, sem depender do canvas aberto.
-        ligar_motor_reativo_padrao(self._kernel)
         telemetria = RepositorioTelemetria(self._store.conexao, trava=self._store.trava)
         recibo = ServicoHarness(self._kernel, telemetria).registrar(pedido)
         self._console.escrever_linha(f"{recibo.mensagem} (repositorio {recibo.repositorio})")

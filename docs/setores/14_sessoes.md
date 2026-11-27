@@ -1,4 +1,4 @@
-# Setor 15 — Sessões claude -p
+# Setor 14 — Sessões claude -p
 
 > Documento gerado a partir do código por `graphow docs-gerar`.
 > Não edite à mão: a próxima geração sobrescreve. Para mudar o texto de missão

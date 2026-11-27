@@ -28,7 +28,6 @@ from graphow.web.rest_timeline_controller import TimelineWebController
 from graphow.web.rotas_governanca import tratar_get_governanca, tratar_post_governanca, tratar_put_governanca
 from graphow.web.rotas_memoria import tratar_get_memoria, tratar_post_aprendizado, tratar_post_promocao
 from graphow.web.rotas_rastro import RastroWebController, tratar_get_rastro
-from graphow.reactive.engine import MotorReativo
 from graphow.web.composicao import montar_tempo_real, montar_vigia_do_log
 from graphow.web.desconexao_cliente import eh_desconexao_do_cliente
 from graphow.web.guarda_http import GuardaHTTP
@@ -347,7 +346,7 @@ class GraphowThreadingServer(ThreadingHTTPServer):
         self.rastro_ctrl: RastroWebController = RastroWebController(kernel, self.canvas_ctrl.memoria_da_conferencia)
         self.sse_ctrl: SSEWebController = SSEWebController()
         self.assets_provider: StaticAssetsProvider = StaticAssetsProvider()
-        self.motor_reativo: MotorReativo = montar_tempo_real(kernel, self.sse_ctrl)
+        montar_tempo_real(kernel, self.sse_ctrl)
         # O gancho pós-commit só vê o que este processo escreveu; o vigia traz
         # para o canvas o que o agente MCP escreveu de outro processo.
         self.vigia_do_log: VigiaDoLogExterno = montar_vigia_do_log(kernel, self.sse_ctrl)
