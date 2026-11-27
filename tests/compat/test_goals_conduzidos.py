@@ -174,13 +174,14 @@ def test_status_e_rastro_iguais_aos_gravados_sem_git_nominal(tmp_path: Path, id_
 
 
 def test_api_canvas_e_api_rastro_respondem_sobre_goals_conduzidos_nominal(tmp_path: Path) -> None:
-    """T4c.1: `/api/canvas` e `/api/rastro` respondem 200 sem acrescentar evento."""
+    """T4c.1 e T4k2.3: `/api/canvas?legado=1` traz os Goals de antes e `/api/rastro` os rastreia, sem acrescentar evento."""
     banco, _, total = _carregar_banco(tmp_path)
     store, kernel = abrir_kernel_sqlite(banco)
     try:
         with _servidor(kernel) as base:
-            st_canvas, corpo_canvas = _get_json(f"{base}/api/canvas")
+            st_canvas, corpo_canvas = _get_json(f"{base}/api/canvas?legado=1")
             assert st_canvas == 200 and corpo_canvas["total_nos"] == len(corpo_canvas["nos"]) >= 20
+            assert set(GOALS) <= {no["id"] for no in corpo_canvas["nos"]}
             for id_goal in GOALS:
                 st_rastro, corpo_rastro = _get_json(f"{base}/api/rastro?goal={id_goal}")
                 assert st_rastro == 200 and corpo_rastro["sucesso"] is True

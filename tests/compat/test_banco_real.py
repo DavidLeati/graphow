@@ -234,7 +234,7 @@ def _conferir_vista_e_canvas_sem_escopo(kernel: WriteKernel, id_goal: str, *, ex
         conteudo = str(vista.get("conteudo") or "")
         assert "Escopo Do Goal" not in conteudo and "Plano Do Goal" not in conteudo
     with _servidor(kernel) as base:
-        with urllib.request.urlopen(f"{base}/api/canvas", timeout=5.0) as resp:
+        with urllib.request.urlopen(f"{base}/api/canvas?legado=1", timeout=5.0) as resp:
             assert resp.status == 200
             nos = {no["id"]: no for no in json.loads(resp.read().decode("utf-8"))["nos"]}
     props = nos[id_goal]["propriedades"]

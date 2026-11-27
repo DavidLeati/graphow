@@ -1,7 +1,6 @@
 """Controlador REST especializado para operações de leitura e mutação visual do Canvas."""
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 import uuid
 
 from graphow.core.models import NoGrafo
@@ -9,10 +8,11 @@ from graphow.core.types import PapelAutor, StatusQuestion, StatusTask, TipoArest
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 from graphow.orquestrador.conferencia_na_leitura import LeituraPorGoal, MemoriaDasPontas, conferencia_em_json
-from graphow.projection.ambito import Ambito, ambientes_do_hook, ambito_do_no, contar_por_ambito, ler_ambito
 from graphow.projection.graph_view import GrafoView
 from graphow.web.colapso_visual import OpcoesDeRecorteVisual, RecortadorVisual, SelecaoVisual
+from graphow.web.contexto_do_canvas import ContextoFiltroVisual, EscopoDoCanvas
 from graphow.web.identidade_web import IdentidadeSessaoWeb
+from graphow.web.legado_do_canvas import levantar_legado
 from graphow.web.mapeamento_escopo import MapeadorEscopo
 from graphow.web.dto import (
     DadosArestaVisual,
@@ -31,53 +31,6 @@ from graphow.web.dto import (
 
 CHAVE_POS_X: str = "pos_x"
 CHAVE_POS_Y: str = "pos_y"
-
-
-@dataclass(frozen=True)
-class EscopoDoCanvas:
-    """Contêiner de navegação que a tela abriu: nenhum, um Projeto, um Setor ou uma Sessão.
-
-    `ambito` separa os projetos de trabalho das sessões do hook: a raiz "Todos os
-    projetos" pede só os primeiros, e a raiz das sessões do hook, só os segundos.
-    """
-
-    sessao_id: str | None = None
-    projeto_id: str | None = None
-    setor_id: str | None = None
-    ambito: Ambito | None = None
-
-
-@dataclass(frozen=True)
-class ContextoFiltroVisual:
-    """DTO imutável para parâmetros de filtragem e mapeamento visual."""
-
-    mapa_sessoes: Mapping[str, str]
-    mapa_projetos: Mapping[str, str]
-    nos_bloqueados: frozenset[str]
-    sessao_id: str | None = None
-    projeto_id: str | None = None
-    selecao: SelecaoVisual | None = None
-    setor_id: str | None = None
-    mapa_setores: Mapping[str, str] = field(default_factory=dict)
-    ambito: Ambito | None = None
-    ambientes_do_hook: frozenset[str] = frozenset()
-    conferencia: LeituraPorGoal | None = None
-
-    def foi_recortado(self, id_no: str) -> bool:
-        """Indica que o recorte visual deixou este nó de fora da tela."""
-        return self.selecao is not None and id_no not in self.selecao.ids
-
-    def fora_do_setor(self, id_no: str) -> bool:
-        """Indica que a tela abriu um Setor e este nó não pende dele."""
-        return self.setor_id is not None and self.mapa_setores.get(id_no) != self.setor_id
-
-    def ambito_de(self, id_no: str) -> Ambito:
-        """Se o nó mora entre os projetos de trabalho ou nas sessões do hook."""
-        return ambito_do_no(id_no, self.mapa_projetos, self.ambientes_do_hook)
-
-    def fora_do_ambito(self, id_no: str) -> bool:
-        """Indica que a tela pediu um âmbito e este nó mora no outro."""
-        return self.ambito is not None and self.ambito_de(id_no) != self.ambito
 
 
 @dataclass(frozen=True)
@@ -122,12 +75,14 @@ class CanvasWebController:
         *,
         opcoes: OpcoesDeRecorteVisual | None = None,
         setor_id: str | None = None,
-        ambito: str | None = None,
+        legado: bool = False,
     ) -> DadosCanvasVisual:
         """Gera a projeção visual do grafo, já recortada pelo que a tela pediu."""
         view: GrafoView = self._kernel.obter_view(ramo_id)
         selecao = RecortadorVisual(view).selecionar(opcoes or OpcoesDeRecorteVisual())
-        escopo = EscopoDoCanvas(sessao_id=sessao_id, projeto_id=projeto_id, setor_id=setor_id, ambito=ler_ambito(ambito))
+        escopo = EscopoDoCanvas(
+            sessao_id=sessao_id, projeto_id=projeto_id, setor_id=setor_id, legado=legado,
+        )
         ctx = self._montar_contexto(view, escopo, selecao)
         nos_visuais = self._extrair_nos_visuais(view, ctx)
         arestas_visuais = self._extrair_arestas_visuais(view, nos_visuais)
@@ -138,8 +93,7 @@ class CanvasWebController:
             total_arestas=len(arestas_visuais),
             nos=nos_visuais,
             arestas=arestas_visuais,
-            recorte=selecao.em_dicionario(),
-            total_por_ambito=contar_por_ambito(view, ctx.mapa_projetos),
+            recorte={**selecao.em_dicionario(), "legado": ctx.legado.em_dicionario(ctx.com_legado)},
         )
 
     def _montar_contexto(
@@ -150,10 +104,10 @@ class CanvasWebController:
     ) -> ContextoFiltroVisual:
         """Reúne os mapas de filiação que o filtro de escopo vai consultar.
 
-        O mapa de setores só é dobrado quando a tela abriu um Setor: é uma
-        propagação até o ponto fixo, e pagá-la em toda leitura do canvas seria
-        custo sem uso.
+        O mapa de setores é dobrado em toda leitura: sem ele não se sabe o que
+        pende de um Setor, e é isso que o canvas deixa de fora sem o `legado`.
         """
+        mapa_setores = self._mapeador.mapear_setores(view)
         return ContextoFiltroVisual(
             mapa_sessoes=self._mapeador.mapear_sessoes(view),
             mapa_projetos=self._mapeador.mapear_projetos(view),
@@ -162,10 +116,10 @@ class CanvasWebController:
             projeto_id=escopo.projeto_id,
             selecao=selecao,
             setor_id=escopo.setor_id,
-            mapa_setores=self._mapeador.mapear_setores(view) if escopo.setor_id else {},
-            ambito=escopo.ambito,
-            ambientes_do_hook=ambientes_do_hook(view),
+            mapa_setores=mapa_setores,
             conferencia=LeituraPorGoal(view, self.memoria_da_conferencia),
+            legado=levantar_legado(view, mapa_setores),
+            com_legado=escopo.pede_o_legado,
         )
 
     def _extrair_nos_visuais(self, view: GrafoView, ctx: ContextoFiltroVisual) -> list[DadosNoVisual]:
@@ -181,14 +135,15 @@ class CanvasWebController:
         """Aplica os filtros de escopo de navegação e o recorte visual pedido.
 
         O nó Governanca guarda a política e se edita na tela de configurações,
-        não no canvas: nunca é desenhado. Aberta uma Sessão, fica ela e o que
-        ela produziu. As sessões vizinhas
+        não no canvas: nunca é desenhado. O legado (os tipos que a escrita já não
+        cria e o que pende de um Setor) só aparece quando pedido. Aberta uma
+        Sessão, fica ela e o que ela produziu. As sessões vizinhas
         ficavam também — o filtro poupava todo nó do tipo Sessão para não sumir
         com a própria —, e o enquadramento da tela se espalhava por todas elas.
         """
         if no.tipo == TipoNo.GOVERNANCA:
             return True
-        if ctx.foi_recortado(no.id) or ctx.fora_do_setor(no.id) or ctx.fora_do_ambito(no.id):
+        if ctx.foi_recortado(no.id) or ctx.fora_do_setor(no.id) or ctx.fora_do_legado(no.id):
             return True
         if ctx.projeto_id is not None and ctx.mapa_projetos.get(no.id) != ctx.projeto_id:
             return True
@@ -214,7 +169,7 @@ class CanvasWebController:
             seq_criacao=no.ordem.seq_criacao,
             seq_atualizacao=no.ordem.seq_atualizacao,
             resumo=None if resumo is None else dict(resumo.em_dicionario()),
-            ambito=ctx.ambito_de(no.id).value,
+            legado=ctx.legado.contem(no.id),
             conferencia=conferencia_em_json(ctx.conferencia.conferir(no)) if ctx.conferencia else None,
         )
 

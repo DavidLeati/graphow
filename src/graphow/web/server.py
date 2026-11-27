@@ -13,7 +13,7 @@ import urllib.parse
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.web.conversao_requisicoes import (
     converter_busca, converter_criar_fork, converter_edicao_no, converter_exclusao_lote, converter_exclusao_projeto,
-    converter_nova_aresta, converter_novo_no, converter_opcoes_de_recorte, converter_salvar_layout, converter_simular_vista, serializar_canvas,
+    converter_nova_aresta, converter_novo_no, converter_opcoes_de_recorte, converter_salvar_layout, converter_simular_vista, pede_o_legado, serializar_canvas,
 )
 from graphow.web.identidade_web import IdentidadeSessaoWeb, detectar_identidade_declarada, montar_recusa_de_identidade
 from graphow.web.ontologia_publica import montar_ontologia_publica
@@ -204,9 +204,10 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         sessao = params.get("sessao", [None])[0]
         projeto = params.get("projeto", [None])[0]
         setor = params.get("setor", [None])[0]
-        ambito = params.get("ambito", [None])[0]
         opcoes = converter_opcoes_de_recorte(params)
-        dados = self.server.canvas_ctrl.obter_canvas(ramo, sessao, projeto, opcoes=opcoes, setor_id=setor, ambito=ambito)
+        dados = self.server.canvas_ctrl.obter_canvas(
+            ramo, sessao, projeto, opcoes=opcoes, setor_id=setor, legado=pede_o_legado(params),
+        )
         self._responder_json(serializar_canvas(dados), HTTPStatus.OK)
 
     def _tratar_get_timeline(self, params: Mapping[str, list[str]]) -> None:

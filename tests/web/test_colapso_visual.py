@@ -20,7 +20,7 @@ def _montar_projeto_completo() -> CanvasWebController:
 
 def test_sem_opcoes_o_canvas_devolve_o_grafo_inteiro() -> None:
     """O padrão não pode esconder nada: recorte é sempre um pedido explícito."""
-    canvas = _montar_projeto_completo().obter_canvas()
+    canvas = _montar_projeto_completo().obter_canvas(legado=True)
 
     assert canvas.total_nos == 5
     assert canvas.recorte["total_oculto"] == 0
@@ -28,7 +28,7 @@ def test_sem_opcoes_o_canvas_devolve_o_grafo_inteiro() -> None:
 
 def test_colapso_em_setor_esconde_sessoes_e_trabalho() -> None:
     """Colapsar no servidor é o que reduz o payload; no cliente seria cosmético."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(colapsar_em="setor"))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(colapsar_em="setor"))
 
     assert {no.id for no in canvas.nos} == {"proj", "setor"}
     assert canvas.recorte["total_oculto"] == 3
@@ -37,14 +37,14 @@ def test_colapso_em_setor_esconde_sessoes_e_trabalho() -> None:
 
 def test_colapso_em_sessao_mantem_a_camada_de_navegacao_inteira() -> None:
     """Um setor com muitas sessões precisa do nível abaixo para ser navegável."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(colapsar_em="sessao"))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(colapsar_em="sessao"))
 
     assert {no.id for no in canvas.nos} == {"proj", "setor", "sess"}
 
 
 def test_super_no_carrega_o_agregado_da_propria_subarvore() -> None:
     """Sem o resumo, o super-nó esconde trabalho sem dizer quanto."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(colapsar_em="setor"))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(colapsar_em="setor"))
 
     setor = {no.id: no for no in canvas.nos}["setor"]
     assert setor.resumo is not None
@@ -54,7 +54,7 @@ def test_super_no_carrega_o_agregado_da_propria_subarvore() -> None:
 
 def test_escopo_ativo_esconde_o_que_esta_longe_do_trabalho_aberto() -> None:
     """A tarefa concluída sai da tela por distância, não por status."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(escopo_ativo=True, raio=0))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(escopo_ativo=True, raio=0))
 
     ids = {no.id for no in canvas.nos}
     assert "t-aberta" in ids
@@ -63,7 +63,7 @@ def test_escopo_ativo_esconde_o_que_esta_longe_do_trabalho_aberto() -> None:
 
 def test_nivel_de_colapso_desconhecido_e_ignorado_em_vez_de_esconder_tudo() -> None:
     """Query malformada não pode esvaziar a tela em silêncio."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(colapsar_em="galaxia"))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(colapsar_em="galaxia"))
 
     assert canvas.total_nos == 5
     assert canvas.recorte["filtros"] == []
@@ -71,7 +71,7 @@ def test_nivel_de_colapso_desconhecido_e_ignorado_em_vez_de_esconder_tudo() -> N
 
 def test_caminho_critico_sem_dependencia_declarada_nao_esvazia_a_tela() -> None:
     """Sem aresta de dependência a vista não tem o que mostrar: melhor mostrar tudo."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(caminho_critico=True))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(caminho_critico=True))
 
     assert canvas.total_nos == 5
     assert canvas.recorte["caminho_critico"]["arestas_de_dependencia"] == 0
@@ -79,7 +79,7 @@ def test_caminho_critico_sem_dependencia_declarada_nao_esvazia_a_tela() -> None:
 
 def test_arestas_ficam_restritas_aos_nos_que_sobraram() -> None:
     """Uma aresta apontando para nó oculto viraria linha solta no canvas."""
-    canvas = _montar_projeto_completo().obter_canvas(opcoes=OpcoesDeRecorteVisual(colapsar_em="setor"))
+    canvas = _montar_projeto_completo().obter_canvas(legado=True, opcoes=OpcoesDeRecorteVisual(colapsar_em="setor"))
 
     assert canvas.total_arestas == 1
     assert canvas.arestas[0].origem_id == "proj"

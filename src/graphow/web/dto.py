@@ -5,8 +5,6 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from typing import Any
 
-from graphow.projection.ambito import Ambito
-
 
 @dataclass(frozen=True)
 class DadosNoVisual:
@@ -17,8 +15,8 @@ class DadosNoVisual:
     antes ou depois de outro — o que relógios de processos diferentes não
     conseguem decidir sozinhos.
 
-    `ambito` diz se o nó mora entre os projetos de trabalho (`projetos`) ou nas
-    sessões que o hook abre (`hook`): é por ele que a árvore separa as duas raízes.
+    `legado` marca o nó que a escrita já não cria (os tipos Setor, Note, Constraint
+    e Run) ou que pende de um Setor: é por ele que a árvore junta a raiz "Legado".
 
     `conferencia` é a da Evidence sobre código na hora da leitura (estado,
     arquivos que mudaram, motivo e rótulo; orquestrador/conferencia_na_leitura.py),
@@ -36,7 +34,7 @@ class DadosNoVisual:
     seq_criacao: int = 0
     seq_atualizacao: int = 0
     resumo: Mapping[str, Any] | None = None
-    ambito: str = Ambito.PROJETOS.value
+    legado: bool = False
     conferencia: Mapping[str, Any] | None = None
 
 
@@ -57,8 +55,7 @@ class DadosCanvasVisual:
 
     `recorte` acompanha os dados porque a tela precisa dizer o que escondeu. Um
     canvas que mostra 27 de 191 nós sem explicar por quê é indistinguível de um
-    canvas quebrado. `total_por_ambito` conta o grafo inteiro, qualquer que seja
-    o recorte, para cada raiz da árvore mostrar o total do seu âmbito.
+    canvas quebrado.
     """
 
     ramo_id: str
@@ -68,7 +65,6 @@ class DadosCanvasVisual:
     nos: Sequence[DadosNoVisual]
     arestas: Sequence[DadosArestaVisual]
     recorte: Mapping[str, Any] = field(default_factory=dict)
-    total_por_ambito: Mapping[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

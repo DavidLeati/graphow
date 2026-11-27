@@ -103,8 +103,8 @@ def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> N
         servidor.parar()
 
 
-def test_servidor_http_separa_projetos_das_sessoes_do_hook_pelo_ambito_nominal() -> None:
-    """O parâmetro `ambito` chega ao controlador, e a resposta traz o total de cada raiz."""
+def test_servidor_http_so_devolve_o_legado_quando_pedido_nominal() -> None:
+    """O parametro `legado=1` chega ao controlador: sem ele, o Setor do hook fica fora e o recorte conta."""
     kernel = WriteKernel(InMemoryEventStore())
     ambiente_do_hook(kernel, "meu-repo", sessao="")
     porta = _obter_porta_livre()
@@ -114,15 +114,14 @@ def test_servidor_http_separa_projetos_das_sessoes_do_hook_pelo_ambito_nominal()
 
     base_url = f"http://127.0.0.1:{porta}"
     try:
-        _postar_no(base_url, {"tipo": "Projeto", "rotulo": "Trabalho", "id_no": "p"})
-        with urllib.request.urlopen(f"{base_url}/api/canvas?ambito=hook") as resp:
-            hook = json.loads(resp.read().decode("utf-8"))
-        with urllib.request.urlopen(f"{base_url}/api/canvas?ambito=projetos") as resp:
-            projetos = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"{base_url}/api/canvas") as resp:
+            sem = json.loads(resp.read().decode("utf-8"))
+        with urllib.request.urlopen(f"{base_url}/api/canvas?legado=1") as resp:
+            com = json.loads(resp.read().decode("utf-8"))
 
-        assert {no["id"] for no in hook["nos"]} == {"proj-meu-repo", "setor-meu-repo-memoria"}
-        assert [(no["id"], no["ambito"]) for no in projetos["nos"]] == [("p", "projetos")]
-        assert projetos["total_por_ambito"] == {"projetos": 1, "hook": 2}
+        assert [no["id"] for no in sem["nos"]] == ["proj-meu-repo"]
+        assert sem["recorte"]["legado"]["total_oculto"] == 1
+        assert {(no["id"], no["legado"]) for no in com["nos"]} == {("proj-meu-repo", False), ("setor-meu-repo-memoria", True)}
     finally:
         servidor.parar()
 

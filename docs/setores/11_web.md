@@ -10,24 +10,26 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-28 módulos · 3341 linhas · 57 classes
+30 módulos · 3402 linhas · 58 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`web/colapso_visual.py`](#webcolapsovisual) | 162 | Recorte do canvas no servidor: colapso em super-nós, escopo ativo e gargalos. |
 | [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
-| [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 216 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
+| [`web/contexto_do_canvas.py`](#webcontextodocanvas) | 55 | O escopo que a tela abriu e o contexto de filtragem que o canvas consulta nó a nó. |
+| [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 223 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 333 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 329 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
+| [`web/legado_do_canvas.py`](#weblegadodocanvas) | 47 | O legado que o canvas deixa de fora quando a tela não o pede. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
 | [`web/mapeamento_escopo.py`](#webmapeamentoescopo) | 89 | Mapeamento de cada nó do grafo à Sessão, ao Setor e ao Projeto que o contêm. |
 | [`web/memoria_do_projeto.py`](#webmemoriadoprojeto) | 91 | O recorte da tela de Memória por Projeto: o que é dele, o que é trabalho e o que está pendente. |
 | [`web/observador_sse.py`](#webobservadorsse) | 24 | Adaptador que publica no canal SSE os eventos aceitos pelo kernel. |
 | [`web/ontologia_publica.py`](#webontologiapublica) | 50 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
 | [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 119 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
-| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 396 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
+| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 351 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
 | [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
@@ -37,7 +39,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 62 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_modo.py`](#webrotasmodo) | 80 | As rotas HTTP do modo, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 389 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 390 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -84,6 +86,28 @@ Raiz de composição do servidor web: quem escuta os commits do kernel.
 - `montar_tempo_real(kernel: WriteKernel, controlador_sse: SSEWebController) -> None` — Liga o canal de tempo real ao gancho pós-commit do kernel.
 - `montar_vigia_do_log(kernel: WriteKernel, controlador_sse: SSEWebController) -> VigiaDoLogExterno` — Cria o vigia que publica no canvas o que outros processos escreveram no log.
 
+## `web/contexto_do_canvas.py`
+
+O escopo que a tela abriu e o contexto de filtragem que o canvas consulta nó a nó.
+
+### `ContextoFiltroVisual`
+
+*DTO imutável* — DTO imutável para parâmetros de filtragem e mapeamento visual.
+
+**Campos:** `mapa_sessoes: Mapping[str, str]`, `mapa_projetos: Mapping[str, str]`, `nos_bloqueados: frozenset[str]`, `sessao_id: str | None`, `projeto_id: str | None`, `selecao: SelecaoVisual | None`, `setor_id: str | None`, `mapa_setores: Mapping[str, str]`, `conferencia: LeituraPorGoal | None`, `legado: LegadoDoGrafo`, `com_legado: bool`
+
+- `foi_recortado(id_no: str) -> bool` — Indica que o recorte visual deixou este nó de fora da tela.
+- `fora_do_setor(id_no: str) -> bool` — Indica que a tela abriu um Setor e este nó não pende dele.
+- `fora_do_legado(id_no: str) -> bool` — Indica que o legado não foi pedido e este nó é dele.
+
+### `EscopoDoCanvas`
+
+*DTO imutável* — Contêiner de navegação que a tela abriu: nenhum, um Projeto, um Setor ou uma Sessão.
+
+**Campos:** `sessao_id: str | None`, `projeto_id: str | None`, `setor_id: str | None`, `legado: bool`
+
+- `pede_o_legado() -> bool` `[property]` — Abrir um Setor já é pedir o legado: o Setor e o que ele contém são dele.
+
 ## `web/conversao_requisicoes.py`
 
 Conversão pura de payloads JSON da interface nos DTOs de requisição.
@@ -93,6 +117,7 @@ Conversão pura de payloads JSON da interface nos DTOs de requisição.
 | `RAMO_PADRAO` | `str` | `'main'` |
 | `CAMPOS_DE_POSICAO` | `frozenset[str]` | `frozenset({'id_no', 'x', 'y'})` |
 | `LIMITE_PADRAO_DA_BUSCA_WEB` | `int` | `20` |
+| `VALORES_QUE_PEDEM_O_LEGADO` | `frozenset[str]` | `frozenset({'1', 'true', 'sim'})` |
 
 ### Funções do módulo
 
@@ -107,6 +132,7 @@ Conversão pura de payloads JSON da interface nos DTOs de requisição.
 - `converter_salvar_layout(payload: Mapping[str, Any]) -> RequisicaoSalvarLayout` — Monta o pedido de persistência do arranjo visual do canvas.
 - `converter_posicoes(posicoes_brutas: Any) -> tuple[PosicaoNoCanvas, ...]` — Converte a lista recebida do canvas em coordenadas tipadas.
 - `converter_opcoes_de_recorte(params: Mapping[str, Any]) -> OpcoesDeRecorteVisual` — Lê da query os três recortes visuais do canvas.
+- `pede_o_legado(params: Mapping[str, Any]) -> bool` — O legado (os tipos que a escrita já não cria e o que pende de um Setor) só vem com `legado=1`.
 - `converter_busca(params: Mapping[str, Any]) -> RequisicaoBusca` — Lê da query o termo, os tipos separados por vírgula e o limite da busca.
 - `serializar_canvas(dados: DadosCanvasVisual) -> dict[str, Any]` — Converte o DTO do canvas no dicionário que a interface consome.
 - `converter_registro_de_aprendizado(payload: Mapping[str, Any]) -> RequisicaoRegistroDeAprendizado` — Monta o registro de um aprendizado: origens sem vazios nem repetição, na ordem declarada.
@@ -147,13 +173,13 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 *DTO imutável* — DTO imutável contendo o estado do Canvas para renderização.
 
-**Campos:** `ramo_id: str`, `versao_log: int`, `total_nos: int`, `total_arestas: int`, `nos: Sequence[DadosNoVisual]`, `arestas: Sequence[DadosArestaVisual]`, `recorte: Mapping[str, Any]`, `total_por_ambito: Mapping[str, int]`
+**Campos:** `ramo_id: str`, `versao_log: int`, `total_nos: int`, `total_arestas: int`, `nos: Sequence[DadosNoVisual]`, `arestas: Sequence[DadosArestaVisual]`, `recorte: Mapping[str, Any]`
 
 ### `DadosNoVisual`
 
 *DTO imutável* — DTO imutável para representação de um nó no Canvas.
 
-**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `ambito: str`, `conferencia: Mapping[str, Any] | None`
+**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `legado: bool`, `conferencia: Mapping[str, Any] | None`
 
 ### `NoCitadoWeb`
 
@@ -319,6 +345,27 @@ Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisiç
 - `detectar_identidade_declarada(payload: Mapping[str, Any]) -> tuple[str, ...]` — Lista os campos de identidade que a requisição tentou declarar.
 - `montar_recusa_de_identidade(campos: tuple[str, ...], identidade: IdentidadeSessaoWeb) -> dict[str, Any]` — Recusa explícita, no mesmo espírito da mensagem do servidor MCP.
 
+## `web/legado_do_canvas.py`
+
+O legado que o canvas deixa de fora quando a tela não o pede.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `TIPOS_DO_LEGADO_NA_TELA` | `frozenset[TipoNo]` | `TIPOS_LEGADOS - {TipoNo.GOVERNANCA}` |
+
+### `LegadoDoGrafo`
+
+*DTO imutável* — Os ids do legado: os de tipo legado e os que pendem de um Setor sem ser de tipo legado.
+
+**Campos:** `por_tipo: frozenset[str]`, `sob_setor: frozenset[str]`
+
+- `contem(id_no: str) -> bool` — Indica que o nó é legado, por tipo ou por pender de um Setor.
+- `em_dicionario(incluido: bool) -> dict[str, Any]` — O bloco `legado` do `recorte`: quantos nós ficaram de fora e por quê.
+
+### Funções do módulo
+
+- `levantar_legado(view: GrafoView, mapa_setores: Mapping[str, str]) -> LegadoDoGrafo` — Separa o legado do grafo: o tipo dos nós e o Setor que os contém.
+
 ## `web/manipulador_base.py`
 
 Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta.
@@ -432,23 +479,6 @@ Controlador REST especializado para operações de leitura e mutação visual do
 - `remover_lote(req: RequisicaoExclusaoLote) -> RespostaReciboWeb` — Processa a remoção atômica de múltiplos nós e arestas.
 - `salvar_layout(req: RequisicaoSalvarLayout) -> RespostaReciboWeb` — Persiste as coordenadas do canvas como propriedades dos nós.
 - `remover_projeto_completo(req: RequisicaoExclusaoProjeto) -> RespostaReciboWeb` — Processa a remoção em cascata de um projeto e todos os seus descendentes.
-
-### `ContextoFiltroVisual`
-
-*DTO imutável* — DTO imutável para parâmetros de filtragem e mapeamento visual.
-
-**Campos:** `mapa_sessoes: Mapping[str, str]`, `mapa_projetos: Mapping[str, str]`, `nos_bloqueados: frozenset[str]`, `sessao_id: str | None`, `projeto_id: str | None`, `selecao: SelecaoVisual | None`, `setor_id: str | None`, `mapa_setores: Mapping[str, str]`, `ambito: Ambito | None`, `ambientes_do_hook: frozenset[str]`, `conferencia: LeituraPorGoal | None`
-
-- `foi_recortado(id_no: str) -> bool` — Indica que o recorte visual deixou este nó de fora da tela.
-- `fora_do_setor(id_no: str) -> bool` — Indica que a tela abriu um Setor e este nó não pende dele.
-- `ambito_de(id_no: str) -> Ambito` — Se o nó mora entre os projetos de trabalho ou nas sessões do hook.
-- `fora_do_ambito(id_no: str) -> bool` — Indica que a tela pediu um âmbito e este nó mora no outro.
-
-### `EscopoDoCanvas`
-
-*DTO imutável* — Contêiner de navegação que a tela abriu: nenhum, um Projeto, um Setor ou uma Sessão.
-
-**Campos:** `sessao_id: str | None`, `projeto_id: str | None`, `setor_id: str | None`, `ambito: Ambito | None`
 
 ### `MetadadosSubmissao`
 

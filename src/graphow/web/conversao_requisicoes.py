@@ -133,6 +133,9 @@ def converter_posicoes(posicoes_brutas: Any) -> tuple[PosicaoNoCanvas, ...]:
     )
 
 
+VALORES_QUE_PEDEM_O_LEGADO: frozenset[str] = frozenset({"1", "true", "sim"})
+
+
 def converter_opcoes_de_recorte(params: Mapping[str, Any]) -> OpcoesDeRecorteVisual:
     """Lê da query os três recortes visuais do canvas.
 
@@ -145,6 +148,11 @@ def converter_opcoes_de_recorte(params: Mapping[str, Any]) -> OpcoesDeRecorteVis
         raio=_inteiro_ou_padrao(_primeiro(params, "raio"), RAIO_PADRAO),
         caminho_critico=_primeiro(params, "vista") == "caminho_critico",
     )
+
+
+def pede_o_legado(params: Mapping[str, Any]) -> bool:
+    """O legado (os tipos que a escrita já não cria e o que pende de um Setor) só vem com `legado=1`."""
+    return _primeiro(params, "legado").strip().lower() in VALORES_QUE_PEDEM_O_LEGADO
 
 
 def converter_busca(params: Mapping[str, Any]) -> RequisicaoBusca:
@@ -183,7 +191,6 @@ def serializar_canvas(dados: DadosCanvasVisual) -> dict[str, Any]:
         "nos": [no.__dict__ for no in dados.nos],
         "arestas": [aresta.__dict__ for aresta in dados.arestas],
         "recorte": dict(dados.recorte),
-        "total_por_ambito": dict(dados.total_por_ambito),
     }
 
 

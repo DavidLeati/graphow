@@ -52,7 +52,7 @@ def test_setor_inexistente_devolve_a_tela_vazia_edge_case() -> None:
 
 def test_escopo_por_sessao_mostra_a_sessao_e_o_trabalho_dela_nominal() -> None:
     """Abrir uma sessão traz ela e o que ela produziu — as sessões vizinhas ficam de fora."""
-    canvas = _montar_dois_setores().obter_canvas(sessao_id="sess-a", projeto_id="proj")
+    canvas = _montar_dois_setores().obter_canvas(sessao_id="sess-a", projeto_id="proj", legado=True)
 
     assert {no.id for no in canvas.nos} == {"sess-a", "t-a"}
 
