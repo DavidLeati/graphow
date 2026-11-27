@@ -7,8 +7,10 @@ qualquer agente que a leia como contexto.
 """
 
 from pathlib import Path
+import re
 
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
+from tests.compat.ferramentas_removidas import AS_DEZESSETE_REMOVIDAS, OS_DOIS_COMANDOS_REMOVIDOS
 
 RAIZ_PROJETO: Path = Path(__file__).parent.parent.parent
 CAMINHO_README: Path = RAIZ_PROJETO / "README.md"
@@ -24,6 +26,27 @@ MECANISMOS_QUE_O_README_DEVE_DESCREVER: tuple[str, ...] = (
     "BEGIN IMMEDIATE",
     "UNIQUE(ramo_id, seq)",
 )
+
+# O que a fase 4 tirou e o README descrevia: as ferramentas MCP e os dois comandos de
+# tarefa (T4g2, T4n1), o nome da ancora da governanca que saiu (T4i2), o selo do
+# arbitro (T4j2), a condensacao por Task (T4l1, T4o3) e a skill de antes. Os nomes
+# das ferramentas e dos comandos vem de `tests/compat`, que os guarda de proposito.
+TERMOS_QUE_A_FASE_4_TIROU: tuple[str, ...] = (
+    *AS_DEZESSETE_REMOVIDAS,
+    *OS_DOIS_COMANDOS_REMOVIDOS,
+    "ONTOLOGY.md#5-governan",
+    "pelo árbitro",
+    "graphow avaliar",
+    "graphow-orquestracao",
+    "motivo_modelo",
+    "acao: condensar_sessao",
+    "condensacao_de_sessao",
+    "29 ferramentas",
+)
+TITULO_DA_TABELA_DE_FERRAMENTAS: str = "## As doze ferramentas MCP"
+TETO_DO_README_EM_BYTES: int = 64_000
+PADRAO_DE_LINK_RELATIVO: re.Pattern[str] = re.compile(r"\]\(([^)#:\s]+)(#[^)\s]*)?\)")
+PADRAO_DE_CAMINHO_EM_CODIGO: re.Pattern[str] = re.compile(r"`([\w.-]+(?:/[\w.-]+)+\.(?:py|md|json|sh|js|mjs|toml))`")
 
 
 def _ler(caminho: Path) -> str:
@@ -142,3 +165,54 @@ def test_descricoes_dizem_quando_registrar_evidence_decision_e_aprendizado_nomin
     assert "Decision" in por_nome["registrar_decisao"]
     assert "antes de terminar" in por_nome["registrar_aprendizado"].lower()
     assert "Aprendizados Aplicaveis" in por_nome["ler_vista"]
+
+
+def test_readme_nao_descreve_o_que_a_fase_4_tirou_edge_case() -> None:
+    """Caso de borda: o README cresceu por acréscimo e seguiu descrevendo o que o código apagou."""
+    readme = _ler(CAMINHO_README)
+    sobras = [termo for termo in TERMOS_QUE_A_FASE_4_TIROU if termo in readme]
+    assert not sobras, sobras
+
+
+def test_a_tabela_de_ferramentas_do_readme_tem_exatamente_as_do_codigo_nominal() -> None:
+    """A tabela do README lista as ferramentas do servidor, nem uma a mais nem uma a menos."""
+    _, _, resto = _ler(CAMINHO_README).partition(TITULO_DA_TABELA_DE_FERRAMENTAS)
+    secao = resto.split("\n## ", 1)[0]
+    na_tabela = set(re.findall(r"^\| `(\w+)` \|", secao, flags=re.MULTILINE))
+    do_codigo = {str(ferramenta["name"]) for ferramenta in DEFINICOES_FERRAMENTAS_MCP}
+    assert na_tabela == do_codigo, sorted(na_tabela ^ do_codigo)
+
+
+def test_readme_nao_volta_a_crescer_por_acrescimo_edge_case() -> None:
+    """Caso de borda: 129 KB em 1.631 linhas. A reescrita da fase 4 ficou abaixo da metade."""
+    tamanho = CAMINHO_README.stat().st_size
+    assert tamanho < TETO_DO_README_EM_BYTES, f"README.md com {tamanho} bytes: reescreva, não acrescente"
+
+
+def test_links_do_readme_apontam_para_arquivos_e_ancoras_que_existem_nominal() -> None:
+    """Link para arquivo que saiu, ou para âncora que mudou de nome, não leva a lugar nenhum."""
+    quebrados: list[str] = []
+    for destino, ancora in PADRAO_DE_LINK_RELATIVO.findall(_ler(CAMINHO_README)):
+        caminho = RAIZ_PROJETO / destino
+        if not caminho.exists():
+            quebrados.append(destino)
+        elif ancora and caminho.suffix == ".md" and ancora[1:] not in _ancoras_de(caminho):
+            quebrados.append(destino + ancora)
+    assert not quebrados, quebrados
+
+
+def test_arquivos_citados_no_readme_existem_nominal() -> None:
+    """Todo caminho de arquivo citado em código existe, a partir da raiz ou de `src/graphow`."""
+    citados = set(PADRAO_DE_CAMINHO_EM_CODIGO.findall(_ler(CAMINHO_README)))
+    ausentes = sorted(
+        caminho
+        for caminho in citados
+        if not (RAIZ_PROJETO / caminho).exists() and not (RAIZ_PROJETO / "src" / "graphow" / caminho).exists()
+    )
+    assert not ausentes, ausentes
+
+
+def _ancoras_de(caminho: Path) -> set[str]:
+    """As âncoras que o GitHub gera para os títulos de um documento Markdown."""
+    titulos = re.findall(r"^#{1,6} +(.+?) *$", _ler(caminho), flags=re.MULTILINE)
+    return {re.sub(r"[^\w\- ]", "", titulo.lower().replace("`", "")).replace(" ", "-") for titulo in titulos}
