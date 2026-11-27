@@ -10,7 +10,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-25 módulos · 2192 linhas · 22 classes
+25 módulos · 2191 linhas · 22 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -33,7 +33,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
 | [`mcp/server.py`](#mcpserver) | 144 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
-| [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
+| [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 194 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 96 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
 | [`mcp/tool_definitions.py`](#mcptooldefinitions) | 13 | As doze ferramentas MCP do graphow, todas com o schema completo que o servidor confere. |

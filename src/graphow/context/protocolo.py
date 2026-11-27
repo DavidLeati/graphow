@@ -11,8 +11,6 @@ fonte só, para as duas superfícies dizerem a mesma coisa. O texto é ASCII
 porque atravessa canos cuja codificação ninguém controla.
 """
 
-from collections.abc import Mapping
-
 from graphow.context.governanca_vigente import (
     SEMPRE_HUMANOS,
     esta_toda_com_o_humano,
@@ -21,50 +19,22 @@ from graphow.context.governanca_vigente import (
     nome_do_preset,
 )
 from graphow.core.governanca import PoliticaGovernanca, politica_padrao
-from graphow.core.types import PapelAutor, TipoNo
-from graphow.kernel.role_gate import RoleGate
 
 TITULO_DO_PROTOCOLO: str = "Protocolo de memoria do graphow"
 NOME_DO_SERVIDOR_MCP: str = "graphow"
 
-# Os tipos de trabalho que o agente registra enquanto trabalha, na ordem em que
-# a linha do papel os cita. Run e Sessao sao do harness; Projeto, Setor, Goal e
-# Constraint sao do humano.
-TIPOS_DE_REGISTRO: tuple[TipoNo, ...] = (
-    TipoNo.EVIDENCE,
-    TipoNo.DECISION,
-    TipoNo.NOTE,
-    TipoNo.ARTIFACT,
-    TipoNo.TASK,
-    TipoNo.QUESTION,
-)
-
-# O que o portão exige a mais de um papel, dito antes da primeira recusa.
-EXIGENCIAS_DO_PAPEL: Mapping[PapelAutor, str] = {
-    PapelAutor.PLANEJADOR: (
-        "Sua Evidence diz onde viu: `arquivo`, `linhas` ('120-135') e o `trecho` literal dessas linhas, "
-        "ou, quando o fato nao mora num arquivo com linhas, `fonte` (URL, documento, conversa com data), "
-        "`local` opcional (pagina, secao) e o `trecho` literal; sem isso o InvariantGate recusa com "
-        "evidencia_sem_localizacao. A lida num arquivo leva tambem o `commit` em que voce a leu (`git rev-parse HEAD`) "
-        "ou, fora de repositorio git, o `sha256` do arquivo; sem eles, evidencia_sem_ancora."
-    ),
-    PapelAutor.EXECUTOR: (
-        "Seu Artifact leva a ancora: `commit` (o hash do commit que traz a entrega, 40 ou 64 caracteres) ou, fora "
-        "de repositorio git, `sha256` (do conteudo do documento) e `caminho`; sem ela o InvariantGate recusa com "
-        "artifact_sem_ancora. So vai sem o Artifact cujos `deriva_de` vao todos a Tasks de acao externa."
-    ),
-}
-
 PASSOS_DO_PROTOCOLO: tuple[str, ...] = (
-    "Durante o trabalho, registre no grafo o que descobriu e decidiu, produzido pela sessao "
-    "(aresta produz vinda dela): Evidence para fato observado (leitura, fonte consultada, saida de verificacao), "
-    "Decision para escolha com motivo, Note para o resto; Task por `criar_tarefa`, os demais por `propor_patch`.",
-    "Duvida que trava o trabalho vira `abrir_questao`; espere a pessoa em `aguardar_resposta`.",
+    "Durante o trabalho, registre no grafo o que descobriu e decidiu, assim que acontece: `registrar_evidencia` "
+    "para fato observado (leitura, fonte consultada, saida de verificacao, com o ponteiro de onde viu) e "
+    "`registrar_decisao` para escolha com motivo.",
+    "As duvidas que o orquestrador abre estao em `questoes` (com aguardar_segundos, a chamada espera uma aberta); "
+    "quem as responde e a pessoa, por `responder_questao`.",
     "Antes de terminar, destile o que vale alem desta sessao com `registrar_aprendizado` "
     "(afirmacao, como_aplicar, origens = ids dos nos de onde saiu).",
     "Se a vista pedir condensar uma sessao, chame `condensar_sessao` (id_sessao, corpo, origens = ids dos nos "
     "que a sessao produziu); se pedir consolidar aprendizados, `registrar_aprendizado` por tema, com "
-    "substitui = os ids absorvidos e origens = as origens deles.",
+    "substitui = os ids absorvidos e origens = as origens deles. `promover_aprendizado` da alcance ao Projeto, "
+    "pela regra do modo dele.",
 )
 
 # O último passo do protocolo depende da governança do projeto: em governança
@@ -77,11 +47,10 @@ SEM_ARBITRO_EM_EXECUCAO: str = "nenhum agente roda com esse papel desde a fase 1
 
 def montar_protocolo(
     *,
-    papel: PapelAutor | None = None,
     id_sessao: str = "",
     politica: PoliticaGovernanca | None = None,
 ) -> tuple[str, ...]:
-    """As linhas do protocolo, numeradas, com a sessão, o papel e a governança quando são conhecidos.
+    """As linhas do protocolo, numeradas, com a sessão e a governança quando são conhecidas.
 
     Sem política vale a governança máxima, o texto de antes da política ser configurável.
     """
@@ -89,7 +58,6 @@ def montar_protocolo(
     return (
         f"{TITULO_DO_PROTOCOLO} (ferramentas MCP `{NOME_DO_SERVIDOR_MCP}`):",
         *(f"{numero}. {passo}" for numero, passo in enumerate(passos, start=1)),
-        *_linha_do_papel(papel),
     )
 
 
@@ -119,17 +87,3 @@ def _passo_de_governanca(politica: PoliticaGovernanca) -> str:
         f"{PASSO_DO_BANCO} Governanca {nome_do_preset(politica)}: a politica entrega ao papel arbitro {com_arbitro} "
         f"({SEM_ARBITRO_EM_EXECUCAO}). Seguem humanos: {humanos}; {FECHO_DO_PASSO_DE_GOVERNANCA}"
     )
-
-
-def _linha_do_papel(papel: PapelAutor | None) -> tuple[str, ...]:
-    """O que o papel cria, lido do RoleGate, para o agente não propor o que o portão recusa."""
-    if papel is None or papel == PapelAutor.HUMANO:
-        return ()
-    permitidos = RoleGate.NOS_CRIACAO_PERMITIDOS.get(papel, frozenset())
-    tipos = ", ".join(tipo.value for tipo in TIPOS_DE_REGISTRO if tipo in permitidos)
-    if TipoNo.APRENDIZADO in permitidos:
-        aprendizado = "registra Aprendizado"
-    else:
-        aprendizado = "nao registra Aprendizado: peca ao executor ou ao revisor"
-    exigencia = f" {EXIGENCIAS_DO_PAPEL[papel]}" if papel in EXIGENCIAS_DO_PAPEL else ""
-    return (f"Seu papel nesta conexao e `{papel.value}`: cria {tipos}; {aprendizado}.{exigencia}",)

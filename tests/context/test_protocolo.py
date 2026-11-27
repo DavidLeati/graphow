@@ -1,8 +1,12 @@
 """Testes do protocolo de memória: o texto que chega ao agente sem ninguém lembrar de mandá-lo."""
 
-from graphow.context.protocolo import TITULO_DO_PROTOCOLO, montar_protocolo
-from graphow.core.governanca import PresetGovernanca, compor_politica_global, politica_do_preset, politica_padrao
-from graphow.core.types import PapelAutor
+import re
+
+import pytest
+
+from graphow.context.protocolo import NOME_DO_SERVIDOR_MCP, TITULO_DO_PROTOCOLO, montar_protocolo
+from graphow.core.governanca import PoliticaGovernanca, PresetGovernanca, compor_politica_global, politica_do_preset, politica_padrao
+from tests.mcp.apoio_as_doze import AS_DOZE
 
 GESTOS_HUMANOS_DE_SEMPRE: str = "Promover aprendizado e encerrar a sessao sao gestos humanos"
 
@@ -12,9 +16,30 @@ def test_protocolo_nomeia_as_ferramentas_da_memoria_nominal() -> None:
     texto = "\n".join(montar_protocolo())
 
     assert texto.startswith(TITULO_DO_PROTOCOLO)
-    for ferramenta in ("`ler_vista`", "`propor_patch`", "`abrir_questao`", "`registrar_aprendizado`"):
+    for ferramenta in ("`ler_vista`", "`registrar_evidencia`", "`registrar_decisao`", "`questoes`", "`registrar_aprendizado`"):
         assert ferramenta in texto
-    assert "`condensar_sessao`" in texto
+    assert "`condensar_sessao`" in texto and "`promover_aprendizado`" in texto
+
+
+def _nomes_entre_crases(linhas: tuple[str, ...]) -> set[str]:
+    """Os nomes entre crases do texto, sem o nome do servidor."""
+    texto = "\n".join(linhas)
+    return set(re.findall(r"`([^`]+)`", texto)) - {NOME_DO_SERVIDOR_MCP}
+
+
+POLITICAS = (
+    politica_do_preset(PresetGovernanca.GOVERNANCA_MAXIMA),
+    politica_do_preset(PresetGovernanca.ARBITRAGEM_MAXIMA),
+    compor_politica_global({"preset": "personalizada", "personalizada": {"excluir": "arbitro"}}),
+)
+
+
+@pytest.mark.parametrize("politica", POLITICAS, ids=["governanca_maxima", "arbitragem_maxima", "personalizada"])
+def test_todo_nome_entre_crases_e_uma_das_doze_edge_case(politica: PoliticaGovernanca) -> None:
+    """T4g2.4: o protocolo nao cita ferramenta que o servidor nao tem, em nenhuma governanca."""
+    nomes = _nomes_entre_crases(montar_protocolo(id_sessao="sess-1", politica=politica))
+
+    assert nomes and nomes <= set(AS_DOZE), nomes - set(AS_DOZE)
 
 
 def test_protocolo_cita_a_sessao_quando_o_hook_a_conhece_nominal() -> None:
@@ -27,36 +52,14 @@ def test_protocolo_cita_a_sessao_quando_o_hook_a_conhece_nominal() -> None:
     assert len(com_sessao) == len(sem_sessao)
 
 
-def test_linha_do_papel_sai_do_role_gate_nominal() -> None:
-    """O planejador cria Evidence localizada e não registra Aprendizado, e o texto diz isso antes do portão."""
-    executor = montar_protocolo(papel=PapelAutor.EXECUTOR)[-1]
-    planejador = montar_protocolo(papel=PapelAutor.PLANEJADOR)[-1]
-
-    assert "`executor`" in executor
-    assert "Evidence" in executor
-    assert "registra Aprendizado" in executor
-    assert "evidencia_sem_localizacao" not in executor
-    assert "artifact_sem_ancora" in executor and "artifact_sem_ancora" not in planejador
-    assert "`planejador`" in planejador
-    assert "cria Evidence" in planejador
-    assert "`trecho`" in planejador
-    assert "evidencia_sem_localizacao" in planejador
-    assert "nao registra Aprendizado" in planejador
-
-
-def test_humano_nao_recebe_linha_de_papel_edge_case() -> None:
-    """Caso de borda: o humano cria tudo; uma linha de restrição seria mentira."""
-    assert montar_protocolo(papel=PapelAutor.HUMANO) == montar_protocolo()
-
-
 def test_protocolo_e_ascii_edge_case() -> None:
     """Caso de borda: o texto atravessa a saída padrão do hook, cuja codificação ninguém controla."""
-    for linha in montar_protocolo(papel=PapelAutor.REVISOR, id_sessao="sess-1"):
+    for linha in montar_protocolo(id_sessao="sess-1"):
         assert linha.isascii(), linha
 
 
 def test_protocolo_diz_como_consolidar_aprendizados_nominal() -> None:
-    """O agente que pega a Task de consolidar sabe pelo protocolo que registra com substitui."""
+    """O agente que consolida aprendizados sabe pelo protocolo que registra com substitui."""
     texto = "\n".join(montar_protocolo())
 
     assert "consolidar aprendizados" in texto
@@ -115,5 +118,5 @@ def test_protocolo_com_governanca_e_ascii_edge_case() -> None:
     """Caso de borda: o passo de governança também atravessa a saída padrão do hook."""
     politica = politica_do_preset(PresetGovernanca.ARBITRAGEM_MAXIMA)
 
-    for linha in montar_protocolo(papel=PapelAutor.ARBITRO, id_sessao="sess-1", politica=politica):
+    for linha in montar_protocolo(id_sessao="sess-1", politica=politica):
         assert linha.isascii(), linha

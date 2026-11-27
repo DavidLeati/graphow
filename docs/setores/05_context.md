@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-22 módulos · 2996 linhas · 32 classes
+22 módulos · 2950 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -27,7 +27,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 142 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
 | [`context/politicas.py`](#contextpoliticas) | 328 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
-| [`context/protocolo.py`](#contextprotocolo) | 135 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
+| [`context/protocolo.py`](#contextprotocolo) | 89 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 77 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
 | [`context/secoes.py`](#contextsecoes) | 280 | Seções que compõem uma vista de contexto e sua ordem de descarte. |
@@ -392,9 +392,7 @@ O protocolo da memória dito ao agente: o mesmo texto no hook de início e no ap
 | :--- | :--- | :--- |
 | `TITULO_DO_PROTOCOLO` | `str` | `'Protocolo de memoria do graphow'` |
 | `NOME_DO_SERVIDOR_MCP` | `str` | `'graphow'` |
-| `TIPOS_DE_REGISTRO` | `tuple[TipoNo, ...]` | `(TipoNo.EVIDENCE, TipoNo.DECISION, TipoNo.NOTE, TipoNo.ARTIFACT, TipoNo…` |
-| `EXIGENCIAS_DO_PAPEL` | `Mapping[PapelAutor, str]` | `{PapelAutor.PLANEJADOR: "Sua Evidence diz onde viu: `arquivo`, `linhas`…` |
-| `PASSOS_DO_PROTOCOLO` | `tuple[str, ...]` | `('Durante o trabalho, registre no grafo o que descobriu e decidiu, prod…` |
+| `PASSOS_DO_PROTOCOLO` | `tuple[str, ...]` | `('Durante o trabalho, registre no grafo o que descobriu e decidiu, assi…` |
 | `PASSO_DO_BANCO` | `str` | `'Nao edite o banco por fora: toda escrita passa pelas ferramentas.'` |
 | `GESTOS_HUMANOS_NA_GOVERNANCA_MAXIMA` | `str` | `'Promover aprendizado e encerrar a sessao sao gestos humanos'` |
 | `FECHO_DO_PASSO_DE_GOVERNANCA` | `str` | `'o hook de fim encerra esta.'` |
@@ -402,7 +400,7 @@ O protocolo da memória dito ao agente: o mesmo texto no hook de início e no ap
 
 ### Funções do módulo
 
-- `montar_protocolo() -> tuple[str, ...]` — As linhas do protocolo, numeradas, com a sessão, o papel e a governança quando são conhecidos.
+- `montar_protocolo() -> tuple[str, ...]` — As linhas do protocolo, numeradas, com a sessão e a governança quando são conhecidas.
 
 ## `context/renderizacao.py`
 

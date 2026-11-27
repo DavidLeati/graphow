@@ -130,8 +130,7 @@ class DespachanteJsonRpc:
 
         `instructions` é o campo que o cliente mostra ao agente junto das
         ferramentas: é por ele que um agente que nunca leu a skill fica sabendo
-        que o grafo espera Evidence, Decision e Aprendizado dele, e o que o
-        papel desta conexão pode criar.
+        que o grafo espera Evidence, Decision e Aprendizado dele.
         """
         papel = self._servidor.identidade.papel
         self._responder_sucesso(
@@ -145,7 +144,7 @@ class DespachanteJsonRpc:
                     "papelDaSessao": papel.value,
                 },
                 "instructions": "\n".join(
-                    montar_protocolo(papel=papel, politica=self._servidor.politica_de_abertura())
+                    montar_protocolo(politica=self._servidor.politica_de_abertura())
                 ),
             },
         )

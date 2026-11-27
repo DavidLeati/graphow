@@ -1,6 +1,7 @@
 """Testes unitários para o transporte e o despacho JSON-RPC do servidor MCP stdio."""
 
 import json
+import re
 
 from graphow.core.types import PapelAutor
 from graphow.kernel.patch_models import DadosPropostaPatch, PropostaPatch
@@ -179,3 +180,16 @@ def test_initialize_sem_politica_configurada_mantem_o_texto_de_sempre_edge_case(
     instrucoes = canal.mensagens[0]["result"]["instructions"]
 
     assert "Promover aprendizado e encerrar a sessao sao gestos humanos" in instrucoes
+
+
+def test_toda_ferramenta_citada_nas_instrucoes_do_servidor_existe_edge_case() -> None:
+    """T4g2.4: o nome entre crases nas `instructions` e uma das doze, e cada uma das doze esta na listagem."""
+    despachante, canal = _montar_despachante("humano")
+    despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    despachante.despachar({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+
+    instrucoes = canal.mensagens[0]["result"]["instructions"]
+    listadas = {ferramenta["name"] for ferramenta in canal.mensagens[1]["result"]["tools"]}
+    citadas = set(re.findall(r"`([^`]+)`", instrucoes)) - {"graphow"}
+
+    assert citadas and citadas <= listadas == set(AS_DOZE), citadas - listadas
