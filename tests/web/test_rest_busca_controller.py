@@ -5,28 +5,22 @@ from graphow.core.types import TipoNo
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.conversao_requisicoes import converter_busca
-from graphow.web.dto import RequisicaoBusca, RequisicaoNovoNo
+from graphow.web.dto import RequisicaoBusca
 from graphow.web.rest_busca_controller import BuscaWebController, extrair_trecho
-from graphow.web.rest_canvas_controller import CanvasWebController
+from tests.apoio_do_livro import aresta
+from tests.web.legado_da_web import andaime_antigo, gravar, no_rotulado, task_da_sessao
 
 
 def _montar_busca() -> BuscaWebController:
-    """Grafo com projeto, setor, uma sessão, duas tarefas e uma evidência que cita a palavra no texto."""
+    """Grafo antigo (legado gravado) com projeto, setor, uma sessão, duas tarefas e uma evidência que cita a palavra no texto."""
     kernel = WriteKernel(InMemoryEventStore())
-    canvas = CanvasWebController(kernel)
-    canvas.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"))
-    canvas.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Setor", id_no="setor", contido_em="proj"))
-    canvas.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao", id_no="sess", contido_em="setor"))
-    canvas.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Ingestao Binance", id_no="t-1", sessao_id="sess"))
-    canvas.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Backtest", id_no="t-2", sessao_id="sess"))
-    canvas.criar_no(
-        RequisicaoNovoNo(
-            tipo="Evidence",
-            rotulo="Metricas",
-            id_no="e-1",
-            sessao_id="sess",
-            propriedades={"pos_x": 10, "observacao": "Dados vindos da Binance sem vazamento"},
-        )
+    andaime_antigo(kernel, projeto="proj", setor="setor", sessao="sess")
+    task_da_sessao(kernel, "sess", "t-1", "Ingestao Binance")
+    task_da_sessao(kernel, "sess", "t-2", "Backtest")
+    gravar(
+        kernel,
+        no_rotulado("e-1", "Evidence", "Metricas", pos_x=10, observacao="Dados vindos da Binance sem vazamento"),
+        aresta("sess", "e-1", "produz"),
     )
     return BuscaWebController(kernel)
 

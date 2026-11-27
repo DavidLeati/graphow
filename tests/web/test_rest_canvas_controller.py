@@ -13,46 +13,42 @@ from graphow.web.dto import (
 from graphow.web.rest_canvas_controller import CanvasWebController
 
 
-def _criar_controller_com_sessao() -> tuple[CanvasWebController, str]:
-    """Utilitário para criar controller com uma Sessão inicial, pendurada em Projeto e Setor."""
+def _criar_controller_com_goal() -> tuple[CanvasWebController, str]:
+    """Utilitário para criar controller com um Goal inicial, pendurado no Projeto."""
     store = InMemoryEventStore()
     kernel = WriteKernel(store)
     ctrl = CanvasWebController(kernel)
     requisicoes = (
         RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto 1", id_no="proj-01"),
-        RequisicaoNovoNo(tipo="Setor", rotulo="Setor 1", id_no="setor-01", contido_em="proj-01"),
-        RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao 1", id_no="sess-01", contido_em="setor-01"),
+        RequisicaoNovoNo(tipo="Goal", rotulo="Goal 1", id_no="goal-01", contido_em="proj-01"),
     )
     for req in requisicoes:
         assert ctrl.criar_no(req).sucesso is True
-    return ctrl, "sess-01"
+    return ctrl, "goal-01"
 
 
 def test_criar_e_obter_canvas_fluxo_nominal() -> None:
     """Valida fluxo nominal de criação de nós, arestas e consulta do canvas."""
-    ctrl, sess_id = _criar_controller_com_sessao()
+    ctrl, goal_id = _criar_controller_com_goal()
 
-    # Cria Goal e Task vinculada à sessão
-    rec_goal = ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Meta Principal", id_no="goal-1", sessao_id=sess_id))
-    assert rec_goal.sucesso is True
-
-    rec_task = ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Construir UI", id_no="task-1", sessao_id=sess_id))
+    # Cria a Task sob o Goal
+    rec_task = ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Construir UI", id_no="task-1", contido_em=goal_id))
     assert rec_task.sucesso is True
 
     # Conecta Goal -> Task via decompoe
-    rec_aresta = ctrl.criar_aresta(RequisicaoNovaAresta(origem_id="goal-1", destino_id="task-1", tipo="decompoe"))
+    rec_aresta = ctrl.criar_aresta(RequisicaoNovaAresta(origem_id="goal-01", destino_id="task-1", tipo="decompoe"))
     assert rec_aresta.sucesso is True
 
     canvas = ctrl.obter_canvas()
-    assert canvas.total_nos == 5  # Projeto + Setor + Sessao + Goal + Task
-    assert canvas.total_arestas == 5  # 2 contem + 2 produz + 1 decompoe
+    assert canvas.total_nos == 3  # Projeto + Goal + Task
+    assert canvas.total_arestas == 3  # 2 contem + 1 decompoe
 
 
 def test_deteccao_task_bloqueada_por_question_edge_case() -> None:
     """Valida que tasks vinculadas a questões abertas são marcadas como bloqueadas no canvas."""
-    ctrl, sess_id = _criar_controller_com_sessao()
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa Bloqueável", id_no="task-b", sessao_id=sess_id))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Question", rotulo="Dúvida Crítica", id_no="q-1", sessao_id=sess_id))
+    ctrl, goal_id = _criar_controller_com_goal()
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa Bloqueável", id_no="task-b", contido_em=goal_id))
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Question", rotulo="Dúvida Crítica", id_no="q-1", contido_em=goal_id))
 
     # Cria aresta bloqueia: Question -> Task
     ctrl.criar_aresta(RequisicaoNovaAresta(origem_id="q-1", destino_id="task-b", tipo="bloqueia"))
@@ -64,8 +60,8 @@ def test_deteccao_task_bloqueada_por_question_edge_case() -> None:
 
 def test_filtro_por_sessao_inexistente_edge_case() -> None:
     """Valida que filtro de sessão inexistente retorna apenas contêineres ou lista vazia."""
-    ctrl, sess_id = _criar_controller_com_sessao()
-    assert ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task Solta", id_no="t-solta", sessao_id=sess_id)).sucesso
+    ctrl, goal_id = _criar_controller_com_goal()
+    assert ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task Solta", id_no="t-solta", contido_em=goal_id)).sucesso
 
     canvas = ctrl.obter_canvas(sessao_id="sess-inexistente")
     # Nós de trabalho de outra sessão são filtrados
@@ -74,8 +70,8 @@ def test_filtro_por_sessao_inexistente_edge_case() -> None:
 
 def test_edicao_e_remocao_de_elementos_edge_case() -> None:
     """Valida edição de propriedades e remoção com tratamento de erro."""
-    ctrl, sess_id = _criar_controller_com_sessao()
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task Original", id_no="t-edit", sessao_id=sess_id))
+    ctrl, goal_id = _criar_controller_com_goal()
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task Original", id_no="t-edit", contido_em=goal_id))
 
     rec_edit = ctrl.editar_no(RequisicaoEdicaoNo(id_no="t-edit", novo_rotulo="Task Renomeada", novas_propriedades={"status": "concluido"}))
     assert rec_edit.sucesso is True
@@ -91,14 +87,14 @@ def test_edicao_e_remocao_de_elementos_edge_case() -> None:
 
 def test_remocao_em_lote_nominal() -> None:
     """Valida exclusão em lote de múltiplos nós."""
-    ctrl, sess_id = _criar_controller_com_sessao()
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="T1", id_no="t-1", sessao_id=sess_id))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="T2", id_no="t-2", sessao_id=sess_id))
-    assert ctrl.obter_canvas().total_nos == 5
+    ctrl, goal_id = _criar_controller_com_goal()
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="T1", id_no="t-1", contido_em=goal_id))
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="T2", id_no="t-2", contido_em=goal_id))
+    assert ctrl.obter_canvas().total_nos == 4
 
     rec_lote = ctrl.remover_lote(RequisicaoExclusaoLote(ids_nos=("t-1", "t-2")))
     assert rec_lote.sucesso is True
-    assert ctrl.obter_canvas().total_nos == 3  # sobram Projeto, Setor e Sessao
+    assert ctrl.obter_canvas().total_nos == 2  # sobram Projeto e Goal
 
 
 def test_remocao_projeto_em_cascata_nominal() -> None:
@@ -108,11 +104,10 @@ def test_remocao_projeto_em_cascata_nominal() -> None:
     ctrl = CanvasWebController(kernel)
 
     ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Meu Projeto", id_no="proj-1"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Setor 1", id_no="set-1", contido_em="proj-1"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao 1", id_no="sess-1", contido_em="set-1"))
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Goal 1", id_no="goal-1", contido_em="proj-1"))
 
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task 1", id_no="t-1", sessao_id="sess-1"))
-    assert ctrl.obter_canvas().total_nos == 4
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task 1", id_no="t-1", contido_em="goal-1"))
+    assert ctrl.obter_canvas().total_nos == 3
 
     rec = ctrl.remover_projeto_completo(RequisicaoExclusaoProjeto(id_projeto="proj-1"))
     assert rec.sucesso is True
@@ -127,31 +122,30 @@ def test_filtro_canvas_por_projeto_nominal() -> None:
 
     # Projeto A
     ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Proj A", id_no="pa"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Set A", id_no="sa", contido_em="pa"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sess A", id_no="sessa", contido_em="sa"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task A", id_no="ta", sessao_id="sessa"))
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Goal A", id_no="ga", contido_em="pa"))
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task A", id_no="ta", contido_em="ga"))
 
     # Projeto B
     ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Proj B", id_no="pb"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Set B", id_no="sb", contido_em="pb"))
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Goal B", id_no="gb", contido_em="pb"))
 
     # Total geral
-    assert ctrl.obter_canvas().total_nos == 6
+    assert ctrl.obter_canvas().total_nos == 5
 
     # Filtrado por Projeto A
     canvas_a = ctrl.obter_canvas(projeto_id="pa")
     ids_a = {n.id for n in canvas_a.nos}
-    assert ids_a == {"pa", "sa", "sessa", "ta"}
+    assert ids_a == {"pa", "ga", "ta"}
 
     # Filtrado por Projeto B
     canvas_b = ctrl.obter_canvas(projeto_id="pb")
     ids_b = {n.id for n in canvas_b.nos}
-    assert ids_b == {"pb", "sb"}
+    assert ids_b == {"pb", "gb"}
 
 
 def test_task_sem_sessao_nem_contido_em_e_recusada_edge_case() -> None:
-    """Caso de borda: sem `sessao_id` nem `contido_em` o nó nasceria órfão, e o kernel recusa."""
-    ctrl, _ = _criar_controller_com_sessao()
+    """Caso de borda: sem `contido_em` nem `sessao_id` o nó nasceria órfão, e o kernel recusa."""
+    ctrl, _ = _criar_controller_com_goal()
 
     recibo = ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Task Orfa", id_no="t-orfa"))
 
@@ -162,23 +156,23 @@ def test_task_sem_sessao_nem_contido_em_e_recusada_edge_case() -> None:
 
 def test_canvas_publica_idade_e_ordem_de_cada_no_nominal() -> None:
     """O card só consegue dizer a própria idade se a API mandar a data e a sequência."""
-    ctrl, sess_id = _criar_controller_com_sessao()
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Meta", id_no="goal-1", sessao_id=sess_id))
+    ctrl, goal_id = _criar_controller_com_goal()
+    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa", id_no="task-1", contido_em=goal_id))
 
     nos = {no.id: no for no in ctrl.obter_canvas().nos}
 
-    assert nos["sess-01"].criado_em != ""
-    assert nos["sess-01"].seq_criacao > 0
-    assert nos["goal-1"].seq_criacao > nos["sess-01"].seq_criacao
+    assert nos[goal_id].criado_em != ""
+    assert nos[goal_id].seq_criacao > 0
+    assert nos["task-1"].seq_criacao > nos[goal_id].seq_criacao
 
 
 def test_edicao_move_a_marca_de_alteracao_sem_mover_a_de_criacao_nominal() -> None:
     """Editar um nó não o rejuvenesce nem o envelhece: só marca o último toque."""
-    ctrl, _ = _criar_controller_com_sessao()
+    ctrl, _ = _criar_controller_com_goal()
 
-    antes = {no.id: no for no in ctrl.obter_canvas().nos}["sess-01"]
-    ctrl.editar_no(RequisicaoEdicaoNo(id_no="sess-01", novas_propriedades={}, novo_rotulo="Sessao renomeada"))
-    depois = {no.id: no for no in ctrl.obter_canvas().nos}["sess-01"]
+    antes = {no.id: no for no in ctrl.obter_canvas().nos}["goal-01"]
+    ctrl.editar_no(RequisicaoEdicaoNo(id_no="goal-01", novas_propriedades={}, novo_rotulo="Goal renomeado"))
+    depois = {no.id: no for no in ctrl.obter_canvas().nos}["goal-01"]
 
     assert depois.seq_criacao == antes.seq_criacao
     assert depois.criado_em == antes.criado_em

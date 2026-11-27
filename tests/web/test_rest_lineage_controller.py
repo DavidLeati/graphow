@@ -5,18 +5,7 @@ from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.dto import RequisicaoNovaAresta, RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
 from graphow.web.rest_lineage_controller import LineageWebController
-
-
-def _pendurar_sessao(canvas_ctrl: CanvasWebController) -> str:
-    """Monta Projeto, Setor e Sessao para que o trabalho nasça dentro da hierarquia."""
-    requisicoes = (
-        RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"),
-        RequisicaoNovoNo(tipo="Setor", rotulo="Setor", id_no="setor", contido_em="proj"),
-        RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao", id_no="sess", contido_em="setor"),
-    )
-    for req in requisicoes:
-        assert canvas_ctrl.criar_no(req).sucesso is True
-    return "sess"
+from tests.web.pelo_canvas import pendurar_goal
 
 
 def test_rastrear_linhagem_fluxo_nominal() -> None:
@@ -26,10 +15,9 @@ def test_rastrear_linhagem_fluxo_nominal() -> None:
     canvas_ctrl = CanvasWebController(kernel)
     lineage_ctrl = LineageWebController(kernel)
 
-    sessao_id = _pendurar_sessao(canvas_ctrl)
-    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Objetivo Raiz", id_no="goal-1", sessao_id=sessao_id))
-    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa Intermediaria", id_no="task-1", sessao_id=sessao_id))
-    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Artifact", rotulo="Codigo Gerado", id_no="art-1", sessao_id=sessao_id,
+    goal_id = pendurar_goal(canvas_ctrl, "goal-1")
+    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa Intermediaria", id_no="task-1", contido_em=goal_id))
+    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Artifact", rotulo="Codigo Gerado", id_no="art-1", contido_em=goal_id,
                                          propriedades={"commit": "c0ffee0000000000000000000000000000000000"}))
 
     canvas_ctrl.criar_aresta(RequisicaoNovaAresta(origem_id="goal-1", destino_id="task-1", tipo="decompoe"))
@@ -61,10 +49,10 @@ def test_rastrear_linhagem_no_isolado_edge_case() -> None:
     canvas_ctrl = CanvasWebController(kernel)
     lineage_ctrl = LineageWebController(kernel)
 
-    sessao_id = _pendurar_sessao(canvas_ctrl)
-    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Note", rotulo="Nota Avulsa", id_no="note-1", sessao_id=sessao_id))
+    goal_id = pendurar_goal(canvas_ctrl)
+    canvas_ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa Avulsa", id_no="task-solta", contido_em=goal_id))
 
-    resultado = lineage_ctrl.obter_linhagem("note-1")
-    assert resultado["id_alvo"] == "note-1"
+    resultado = lineage_ctrl.obter_linhagem("task-solta")
+    assert resultado["id_alvo"] == "task-solta"
     assert resultado["goal_raiz"] is None
     assert len(resultado["passos"]) == 1
