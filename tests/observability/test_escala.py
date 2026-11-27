@@ -19,14 +19,14 @@ from tests.apoio_do_livro import gravar_legado
 # Saída gravada de `graphow medir-escala` antes de mover `avaliacao/escala.py`,
 # para o mesmo grafo pequeno abaixo (normalizando apenas os milissegundos do rollup).
 # Os tamanhos do payload do canvas caíram 0,1 a 0,2 KB na T4i1: o nó deixou de levar `lock_ativo`.
-# O panorama da raiz caiu de 70 para 57 tokens na T4k1: o Setor, legado, saiu da lista e virou uma linha de contagem
-# (a varredura de 316 para 274 tokens e o caminho guiado de 289 para 247, pelo mesmo motivo).
+# O panorama da raiz subiu de 70 para 99 tokens na T4k1: a vista do Projeto passou a listar os Goals
+# e as sessões com memória, e a contar o legado (Setor), em vez de listar os filhos por tipo.
 SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
     "=== ESCALA DO GRAFO ABERTO ===",
     "Nos: 6 | Arestas: 4",
     "Nos fora de qualquer hierarquia: 0",
     "Rollup por commit (com fechamento): <ms>",
-    "Panorama da raiz a 1500 tokens: 57 tokens",
+    "Panorama da raiz a 1500 tokens: 99 tokens",
     "",
     "Payload do canvas por recorte:",
     "  sem recorte                   6 nos       3.5 KB",
@@ -36,8 +36,8 @@ SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
     "  caminho critico               6 nos       3.6 KB",
     "",
     "Descobrir onde ha trabalho aberto:",
-    "  varredura de todos os conteineres     274 tokens",
-    "  caminho guiado pelo rollup            247 tokens  (1.1x)",
+    "  varredura de todos os conteineres     316 tokens",
+    "  caminho guiado pelo rollup            289 tokens  (1.1x)",
     "  passos: proj-ativo -> setor-1 -> sess-1",
     "",
     "Busca (termo: encontrados | tokens no teto de 50 -> no limite padrao):",

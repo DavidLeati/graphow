@@ -38,6 +38,7 @@ from graphow.context.restricoes_de_escopo import (
     formatar_restricao_curta,
     ordenar_restricoes,
 )
+from graphow.context.vista_do_projeto import montar_secoes_do_projeto
 from graphow.context.vizinhanca import montar_secao_de_vizinhos
 from graphow.orquestrador.conferencia_da_evidencia import ConferenciaDaEvidencia
 from graphow.orquestrador.conferencia_na_leitura import LeituraPorGoal
@@ -53,6 +54,8 @@ ARESTAS_DE_ASCENDENCIA: frozenset[TipoAresta] = frozenset({TipoAresta.DECOMPOE, 
 ARESTAS_DO_TRABALHO: frozenset[TipoAresta] = frozenset(
     {TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTIFICA, TipoAresta.ORIENTA, TipoAresta.DECOMPOE}
 )
+# O Projeto traz as seções próprias no lugar do panorama e da lista de vizinhos.
+TIPOS_COM_VISTA_PROPRIA: frozenset[TipoNo] = frozenset({TipoNo.PROJETO})
 
 
 @dataclass(frozen=True)
@@ -107,7 +110,9 @@ class PoliticaDoHumano:
         )
 
     def _secoes_do_tipo(self, alvo: NoGrafo, ambiente: AmbienteDoRecorte) -> tuple[SecaoContexto, ...]:
-        """As decisões que governam o alvo e as evidências do trabalho dele."""
+        """As seções próprias do Projeto; os demais alvos leem o que os governa."""
+        if alvo.tipo == TipoNo.PROJETO:
+            return montar_secoes_do_projeto(ambiente.view, ambiente.descendentes)
         evidencias = self._filtrar_por_tipo(self._coletar(alvo, ambiente, ARESTAS_DO_TRABALHO), TipoNo.EVIDENCE)
         return (
             montar_secao_das_decisoes_que_governam(alvo, ambiente.view, ordem=3),
@@ -223,6 +228,8 @@ class PoliticaDoHumano:
         podar sem perder garantia nenhuma, já que o que sumiu segue a uma busca
         de distância.
         """
+        if alvo.tipo in TIPOS_COM_VISTA_PROPRIA:
+            return ()
         view = ambiente.view
         filhos = [no for no in view.obter_filhos_por_contencao(alvo.id) if self._visivel(no, ambiente)]
         ids_dos_filhos = {filho.id for filho in filhos}

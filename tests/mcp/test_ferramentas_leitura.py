@@ -122,12 +122,12 @@ def test_filtro_de_tipo_valido_segue_funcionando() -> None:
     assert resposta["total"] == 1
 
 
-def test_vista_de_conteiner_traz_o_panorama_agregado() -> None:
+def test_vista_de_conteiner_traz_o_agregado_dos_goals() -> None:
     """A vista do Projeto precisa dizer o progresso do Goal sem listar as oito tarefas."""
     resposta = _servidor().executar_ferramenta("ler_vista", {"id_alvo": "proj-1"})
 
     assert resposta["sucesso"] is True
-    assert "Panorama dos Filhos" in resposta["conteudo"]
+    assert "Goals do Projeto" in resposta["conteudo"]
     assert "0/8 tarefas concluidas" in resposta["conteudo"]
     assert "trabalho aberto" in resposta["conteudo"]
 
@@ -136,8 +136,8 @@ def test_vista_do_projeto_aponta_o_goal_com_trabalho_aberto() -> None:
     """É o que troca a varredura da hierarquia por uma descida orientada."""
     resposta = _servidor().executar_ferramenta("ler_vista", {"id_alvo": "proj-1"})
 
-    linhas = [linha for linha in resposta["conteudo"].splitlines() if "goal-" in linha]
-    assert "goal-1" in linhas[0]
+    linhas = [linha for linha in resposta["conteudo"].splitlines() if "[goal-1]" in linha]
+    assert len(linhas) == 1
     assert "trabalho aberto" in linhas[0]
 
 

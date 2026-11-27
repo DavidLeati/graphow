@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-23 módulos · 2736 linhas · 28 classes
+24 módulos · 2846 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -22,12 +22,12 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
-| [`context/materializer.py`](#contextmaterializer) | 137 | Motor de materialização de vistas de contexto com orçamento de tokens. |
+| [`context/materializer.py`](#contextmaterializer) | 141 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
-| [`context/politicas.py`](#contextpoliticas) | 253 | A política da vista: a do humano, a única que lê o grafo. |
+| [`context/politicas.py`](#contextpoliticas) | 260 | A política da vista: a do humano, a única que lê o grafo. |
 | [`context/protocolo.py`](#contextprotocolo) | 49 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 160 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 75 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
@@ -35,6 +35,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/substituicao.py`](#contextsubstituicao) | 51 | Marcação de proveniência e de decisões substituídas nas linhas da vista. |
 | [`context/token_counter.py`](#contexttokencounter) | 40 | Fachada de contagem de tokens sobre o estimador calibrado corrente. |
 | [`context/tokenizacao.py`](#contexttokenizacao) | 113 | Estimadores de tokens atrás de uma interface, calibrados por classe de caractere. |
+| [`context/vista_do_projeto.py`](#contextvistadoprojeto) | 99 | A vista de um Projeto: os Goals com o estado e as sessões que guardaram memória. |
 | [`context/vizinhanca.py`](#contextvizinhanca) | 83 | Montagem da seção de vizinhos: ordem por relevância e corte por tipo. |
 
 ## `context/alcance_do_aprendizado.py`
@@ -227,6 +228,7 @@ Motor de materialização de vistas de contexto com orçamento de tokens.
 | :--- | :--- | :--- |
 | `ORCAMENTO_TOKENS_PADRAO` | `int` | `1500` |
 | `TITULO_SECAO_VIZINHOS` | `str` | `'Vizinhos a 1 Salto'` |
+| `TITULOS_EXPANSIVEIS` | `tuple[str, ...]` | `(TITULO_SECAO_VIZINHOS, TITULO_DOS_GOALS, TITULO_DAS_SESSOES)` |
 
 ### `MaterializadorContexto`
 
@@ -349,6 +351,7 @@ A política da vista: a do humano, a única que lê o grafo.
 | :--- | :--- | :--- |
 | `ARESTAS_DE_ASCENDENCIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ, TipoAresta.CONTEM})` |
 | `ARESTAS_DO_TRABALHO` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTI…` |
+| `TIPOS_COM_VISTA_PROPRIA` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO})` |
 
 ### `AmbienteDoRecorte`
 
@@ -549,6 +552,22 @@ Estimadores de tokens atrás de uma interface, calibrados por classe de caracter
 ### Funções do módulo
 
 - `classificar(caractere: str) -> ClasseDeCaractere` — Consulta pura que enquadra o caractere na faixa de custo correspondente.
+
+## `context/vista_do_projeto.py`
+
+A vista de um Projeto: os Goals com o estado e as sessões que guardaram memória.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `TITULO_DOS_GOALS` | `str` | `'Goals do Projeto (use ler_vista no Goal para criterios, fatias e verif…` |
+| `TITULO_DAS_SESSOES` | `str` | `'Sessoes com Memoria (da mais recente; use ler_vista para o fechamento)'` |
+| `QUEBRA_RECUADA` | `str` | `'\n '` |
+| `TIPOS_DA_MEMORIA` | `tuple[TipoNo, ...]` | `(TipoNo.APRENDIZADO, TipoNo.DECISION, TipoNo.EVIDENCE)` |
+| `ROTULO_NO_PLURAL` | `dict[TipoNo, str]` | `{TipoNo.APRENDIZADO: 'aprendizados', TipoNo.DECISION: 'decisoes', TipoN…` |
+
+### Funções do módulo
+
+- `montar_secoes_do_projeto(view: GrafoView, descendentes: Sequence[NoGrafo]) -> tuple[SecaoContexto, ...]` — Os Goals e as sessões com memória que pendem do Projeto.
 
 ## `context/vizinhanca.py`
 
