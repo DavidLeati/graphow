@@ -75,7 +75,7 @@ DEFINICOES_DE_SETOR: tuple[DefinicaoSetor, ...] = (
         9,
         "mcp",
         "Superfície MCP",
-        "Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. Os agentes do graphow orquestrar rodam sem MCP do graphow. As identidades de agente (planejador, executor, revisor, árbitro) seguem só em processo até a fase 4; configurar_governanca e configurar_autonomia_projeto são sempre do humano.",
+        "Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. São doze ferramentas, todas com schema completo conferido pelo servidor: oito do gerente e do humano e quatro da memória. Os agentes do graphow orquestrar rodam sem MCP do graphow, e nenhum papel de agente abre sessão.",
     ),
     DefinicaoSetor(
         10,

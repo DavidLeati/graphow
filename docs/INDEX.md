@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 301 módulos · 43459 linhas · 488 classes**
+**16 alas · 301 módulos · 43269 linhas · 486 classes**
 
 ---
 
@@ -69,7 +69,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
 | 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 15 | 1519 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 516 | 12 |
-| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2382 | 24 |
+| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2192 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3450 | 54 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1732 | 38 |
@@ -96,7 +96,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 **08. Observabilidade e Taxonomia MAST** — Traduz o modo de falha que o portão declarou em categoria MAST e recebe os spans GenAI do kernel, em memória ou em arquivo NDJSON.
 
-**09. Superfície MCP** — Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. Os agentes do graphow orquestrar rodam sem MCP do graphow. As identidades de agente (planejador, executor, revisor, árbitro) seguem só em processo até a fase 4; configurar_governanca e configurar_autonomia_projeto são sempre do humano.
+**09. Superfície MCP** — Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. São doze ferramentas, todas com schema completo conferido pelo servidor: oito do gerente e do humano e quatro da memória. Os agentes do graphow orquestrar rodam sem MCP do graphow, e nenhum papel de agente abre sessão.
 
 **10. Linha de Comando e Transporte** — Interface de terminal, resolução de dependências por subcomando e formatação de eventos para transporte SSE.
 

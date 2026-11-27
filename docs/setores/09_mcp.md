@@ -6,11 +6,11 @@
 
 **Pacote:** `graphow.mcp`
 
-Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. Os agentes do graphow orquestrar rodam sem MCP do graphow. As identidades de agente (planejador, executor, revisor, árbitro) seguem só em processo até a fase 4; configurar_governanca e configurar_autonomia_projeto são sempre do humano.
+Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mcp --papel humano, o único papel que abre servidor), com o papel fixado na abertura e recusado nos argumentos. São doze ferramentas, todas com schema completo conferido pelo servidor: oito do gerente e do humano e quatro da memória. Os agentes do graphow orquestrar rodam sem MCP do graphow, e nenhum papel de agente abre sessão.
 
 ## Inventário
 
-25 módulos · 2382 linhas · 24 classes
+25 módulos · 2192 linhas · 22 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -28,10 +28,10 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 210 | Ferramentas MCP da memória em camadas: registrar evidências e aprendizados, condensar a sessão e promover. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 45 | Ferramenta MCP da camada de trabalho que ficou: responder a dúvida que a pessoa tem aberta. |
 | [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 161 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
-| [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
+| [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 56 | Identidade imutável de uma sessão MCP: o papel é do humano que abre o servidor. |
 | [`mcp/promocao_da_memoria.py`](#mcppromocaodamemoria) | 150 | A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
-| [`mcp/server.py`](#mcpserver) | 150 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
+| [`mcp/server.py`](#mcpserver) | 144 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 96 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
@@ -291,16 +291,11 @@ O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pen
 
 ## `mcp/identidade_sessao.py`
 
-Identidade imutável de uma sessão MCP e política de autorização por ferramenta.
+Identidade imutável de uma sessão MCP: o papel é do humano que abre o servidor.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `PAPEIS_VALIDOS_EM_SESSAO` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO, PapelAutor.PLANEJADOR, PapelAutor.EXECUTO…` |
-| `FERRAMENTAS_EXCLUSIVAS_DO_HUMANO` | `frozenset[str]` | `frozenset({'configurar_governanca', 'configurar_autonomia_projeto', 'de…` |
-| `GESTO_POR_FERRAMENTA` | `Mapping[str, Gesto]` | `MappingProxyType({'responder_questao': Gesto.RESPONDER_QUESTAO, 'promov…` |
-| `RAMO_PADRAO_DA_POLITICA` | `str` | `'main'` |
-| `CAMPO_ID_DO_ALVO_POR_FERRAMENTA` | `Mapping[str, str]` | `MappingProxyType({'responder_questao': 'id_questao', 'promover_aprendiz…` |
-| `CAMPOS_DE_IDS_DA_EXCLUSAO_EM_LOTE` | `tuple[str, ...]` | `('ids_nos', 'ids_arestas')` |
+| `PAPEIS_VALIDOS_EM_SESSAO` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO})` |
 
 ### `IdentidadeSessaoMCP`
 
@@ -310,26 +305,6 @@ Identidade imutável de uma sessão MCP e política de autorização por ferrame
 
 - `criar(autor: str, papel_declarado: str) -> 'IdentidadeSessaoMCP'` — Valida e congela a identidade da sessão a partir da configuração do servidor.
 - `eh_humano() -> bool` `[property]` — Indica se a sessão foi aberta sob a identidade humana.
-
-### `PoliticaIdentidadeMCP`
-
-*serviço* — Decide se a identidade da sessão pode usar a ferramenta, pela política de governança do alvo.
-
-- `autorizar(nome_ferramenta: str, identidade: IdentidadeSessaoMCP, argumentos: Mapping[str, Any]) -> ResultadoAutorizacao` — Consulta de autorização da ferramenta para a identidade corrente.
-
-### `ResultadoAutorizacao`
-
-*DTO imutável* — Veredito imutável sobre a permissão de uso de uma ferramenta MCP.
-
-**Campos:** `autorizado: bool`, `motivo: str`
-
-- `permitido() -> 'ResultadoAutorizacao'` — Constrói o veredito positivo padrão.
-- `negado(motivo: str) -> 'ResultadoAutorizacao'` — Constrói o veredito negativo com a justificativa exibida ao agente.
-
-### Funções do módulo
-
-- `resolvedor_de_governanca_maxima(id_alvo: str, ramo_id: str) -> PoliticaGovernanca` — Resolvedor sem grafo: vale a política padrão, governança máxima.
-- `resolvedor_do_kernel(kernel: WriteKernel) -> ResolvedorDePolitica` — Resolvedor que lê o grafo do kernel: o nó dá o projeto, a aresta dá o projeto da origem.
 
 ## `mcp/promocao_da_memoria.py`
 
@@ -373,6 +348,7 @@ Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
+| `RAMO_PADRAO_DA_POLITICA` | `str` | `'main'` |
 | `CAMPO_PAPEL_RECUSADO` | `str` | `'papel'` |
 | `ESQUEMAS_CONFERIDOS` | `Mapping[str, Mapping[str, Any]]` | `{definicao['name']: definicao['inputSchema'] for definicao in DEFINICOE…` |
 

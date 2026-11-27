@@ -12,17 +12,14 @@ from graphow.mcp.ferramentas_leitura import FerramentasLeitura
 from graphow.mcp.ferramentas_memoria import FerramentasMemoria
 from graphow.mcp.ferramentas_trabalho import FerramentasTrabalho
 from graphow.core.governanca import ID_GOVERNANCA_GLOBAL, PoliticaGovernanca
-from graphow.mcp.identidade_sessao import (
-    RAMO_PADRAO_DA_POLITICA,
-    IdentidadeSessaoMCP,
-    PoliticaIdentidadeMCP,
-    ResolvedorDePolitica,
-    resolvedor_do_kernel,
-)
+from graphow.kernel.politica_governanca import resolver_politica_do_no
+from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
+from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 from graphow.mcp.submissao import ContextoFerramentaMCP
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
 from graphow.mcp.validacao_dos_argumentos import recusa_dos_argumentos
 
+RAMO_PADRAO_DA_POLITICA: str = "main"
 ManipuladorFerramenta = Callable[[Mapping[str, Any]], dict[str, Any]]
 
 # O papel do autor vem da sessão, nunca dos argumentos. Aceitar o campo em silêncio
@@ -45,8 +42,7 @@ class GraphowMCPServer:
         materializador: MaterializadorContexto | None = None,
     ) -> None:
         self._identidade: IdentidadeSessaoMCP = identidade
-        self._resolvedor: ResolvedorDePolitica = resolvedor_do_kernel(kernel)
-        self._politica: PoliticaIdentidadeMCP = PoliticaIdentidadeMCP(self._resolvedor)
+        self._kernel: WriteKernel = kernel
         contexto = ContextoFerramentaMCP(kernel=kernel, identidade=identidade)
         self._manipuladores: dict[str, ManipuladorFerramenta] = self._montar_manipuladores(
             contexto, materializador
@@ -79,7 +75,8 @@ class GraphowMCPServer:
 
         Um Projeto pode ter a própria; a vista de cada Sessao, Task e Goal diz a efetiva.
         """
-        return self._resolvedor(ID_GOVERNANCA_GLOBAL, RAMO_PADRAO_DA_POLITICA)
+        estado = self._kernel.obter_estado(RAMO_PADRAO_DA_POLITICA)
+        return resolver_politica_do_no(ID_GOVERNANCA_GLOBAL, estado, RastreadorProjetoAncestral())
 
     def listar_ferramentas(self) -> list[dict[str, Any]]:
         """Retorna os metadados de todas as ferramentas MCP disponíveis."""
@@ -97,7 +94,7 @@ class GraphowMCPServer:
         nome_ferramenta: str,
         argumentos: Mapping[str, Any],
     ) -> dict[str, Any] | None:
-        """Aplica as recusas anteriores à execução: ferramenta, papel declarado, schema e autorização."""
+        """Aplica as recusas anteriores à execução: ferramenta, papel declarado e schema."""
         if nome_ferramenta not in self._manipuladores:
             return {"sucesso": False, "erro": f"Ferramenta desconhecida: '{nome_ferramenta}'"}
         if CAMPO_PAPEL_RECUSADO in argumentos:
@@ -111,9 +108,6 @@ class GraphowMCPServer:
         recusa_de_schema = self._recusar_argumentos(nome_ferramenta, argumentos)
         if recusa_de_schema:
             return {"sucesso": False, "erro": recusa_de_schema}
-        autorizacao = self._politica.autorizar(nome_ferramenta, self._identidade, argumentos)
-        if not autorizacao.autorizado:
-            return {"sucesso": False, "erro": autorizacao.motivo}
         return None
 
     def _recusar_argumentos(self, nome_ferramenta: str, argumentos: Mapping[str, Any]) -> str:
