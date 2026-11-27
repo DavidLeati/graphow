@@ -10,7 +10,7 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 
 ## Inventário
 
-15 módulos · 1634 linhas · 39 classes
+15 módulos · 1627 linhas · 39 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,7 +19,7 @@ Vocabulário da ontologia (versão 1.7.0: o aceite no centro, com os tipos Crite
 | [`core/escopo.py`](#coreescopo) | 11 | Convenções do escopo governado que ainda têm leitor: o tipo do Constraint. |
 | [`core/events.py`](#coreevents) | 93 | Definições de eventos de log transacionais append-only do Graphow. |
 | [`core/exceptions.py`](#coreexceptions) | 65 | Hierarquia de exceções de domínio cirúrgicas do Graphow. |
-| [`core/falhas.py`](#corefalhas) | 88 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
+| [`core/falhas.py`](#corefalhas) | 81 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
 | [`core/governanca.py`](#coregovernanca) | 379 | Política de governança: quem pode fazer cada gesto que antes era só do humano. |
 | [`core/leituras_inteiras.py`](#coreleiturasinteiras) | 63 | As leituras inteiras da política de governança: domínio, padrão e qual valor é o mais restritivo. |
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |

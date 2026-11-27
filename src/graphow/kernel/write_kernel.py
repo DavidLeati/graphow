@@ -148,7 +148,7 @@ class WriteKernel:
         resultado_role = self._role_gate.validar(proposta, estado)
         if not resultado_role.aprovado:
             return resultado_role
-        return self._invariant_gate.validar(proposta, estado, self._locks.listar_locks())
+        return self._invariant_gate.validar(proposta, estado)
 
     def _aplicar_e_commitar(
         self,

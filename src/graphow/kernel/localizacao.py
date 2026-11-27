@@ -1,10 +1,9 @@
 """Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal.
 
-A exploração devolve ponteiros, e o planejador registra como Evidence o que leu
-neles. Uma Evidence sem o ponteiro é interpretação com autoridade de fato
-registrado: ninguém volta à fonte para conferir. O portão não lê o disco nem a
-web, porque o replay do log precisa dar o mesmo veredito anos depois; ele
-garante a forma que torna a conferência possível.
+Uma Evidence que cita o trecho sem dizer de onde veio é interpretação com
+autoridade de fato registrado: ninguém volta à fonte para conferir. O portão
+não lê o disco nem a web, porque o replay do log precisa dar o mesmo veredito
+anos depois; ele garante a forma que torna a conferência possível.
 
 O ponteiro tem duas formas. A de arquivo é `arquivo`, uma faixa de `linhas`
 válida e um `trecho` que cabe nela: o código, a ata em Markdown, o CSV. A de
@@ -13,11 +12,10 @@ participantes), `local` livre opcional (página, seção, minuto) e o `trecho`
 literal: o fato que não mora num arquivo com linhas, como a fala da diretoria
 numa reunião ou o parágrafo de um relatório publicado.
 
-A regra vale em dois casos. A Evidence do planejador sustenta decisões, então
-nasce localizada. E qualquer Evidence que cite `linhas`, `local` ou `trecho`
-cita o ponteiro inteiro, de qualquer papel: localização pela metade não se
-confere. `arquivo` ou `fonte` sozinhos seguem livres, para o log de teste, o
-relatório anexado ou o registro de um envio.
+A regra vale para qualquer Evidence que cite `linhas`, `local` ou `trecho`:
+ela cita o ponteiro inteiro, de qualquer papel, porque localização pela metade
+não se confere. `arquivo` ou `fonte` sozinhos seguem livres, para o log de
+teste, o relatório anexado ou o registro de um envio.
 
 O portão julga a Evidence como ela vai ficar gravada. Uma projeção própria das
 operações deixava passar o que o conversor de eventos trata de outro jeito: um
@@ -32,7 +30,7 @@ import re
 from typing import Any
 
 from graphow.core.models import GrafoEstado, NoGrafo
-from graphow.core.types import PapelAutor, TipoNo
+from graphow.core.types import TipoNo
 from graphow.kernel.conversao_eventos import ConversorPatchParaEventos
 from graphow.kernel.patch_models import PropostaPatch
 from graphow.projection.acumulador import AcumuladorProjecao
@@ -141,21 +139,18 @@ class EvidenciaNoLote:
     """Uma Evidence que o lote cria ou edita, como ela ficará gravada depois dele."""
 
     id: str
-    papel_de_quem_criou: str
     propriedades: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def exige_localizacao(self) -> bool:
-        """Do planejador, sempre; de qualquer papel, quando cita linhas, local ou trecho."""
-        if self.papel_de_quem_criou == PapelAutor.PLANEJADOR.value:
-            return True
+        """Quando a Evidence cita linhas, local ou trecho, de qualquer papel."""
         return any(self.propriedades.get(campo) is not None for campo in CAMPOS_QUE_DECLARAM_PONTEIRO)
 
 
 def projetar_evidencias_do_lote(proposta: PropostaPatch, estado: GrafoEstado) -> tuple[EvidenciaNoLote, ...]:
     """As Evidence que o lote toca, depois de convertidas e aplicadas como o kernel as gravaria."""
     return tuple(
-        EvidenciaNoLote(id=no.id, papel_de_quem_criou=no.proveniencia.papel, propriedades=no.propriedades)
+        EvidenciaNoLote(id=no.id, propriedades=no.propriedades)
         for no in projetar_nos_do_lote(proposta, estado)
         if no.tipo == TipoNo.EVIDENCE
     )

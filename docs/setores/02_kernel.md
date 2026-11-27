@@ -6,15 +6,14 @@
 
 **Pacote:** `graphow.kernel`
 
-Os quatro portões de governança, a conversão de JSON Patch em eventos e o commit transacional. Único caminho de mutação do estado compartilhado. O RoleGate decide cada gesto pela política de governança do Projeto do alvo (humano ou árbitro, a mais restritiva quando o nó tem mais de um Projeto), mantém sempre humanos a promoção global e a configuração da governança, e o InvariantGate só deixa um agente concluir uma Task com veredito de revisão aprovado, em qualquer preset, e só deixa o Goal do aceite no centro (conduzido pelo orquestrador ou com Criterio) fechar com a verificação final limpa no commit atual, todo critério atendido e nenhum achado bloqueante aberto, para qualquer papel. O papel orquestrador, que nenhum servidor MCP alcança, tem contrato próprio: grava o Goal que conduz sem posse nem veredito por Task e nunca toca as reservas do humano.
+Os quatro portões de governança, a conversão de JSON Patch em eventos e o commit transacional. Único caminho de mutação do estado compartilhado. O RoleGate decide cada gesto pela política de governança do Projeto do alvo (humano ou árbitro, a mais restritiva quando o nó tem mais de um Projeto), mantém sempre humanos a promoção global e a configuração da governança, e o InvariantGate só deixa o Goal do aceite no centro (conduzido pelo orquestrador ou com Criterio) fechar com a verificação final limpa no commit atual, todo critério atendido e nenhum achado bloqueante aberto, para qualquer papel. O papel orquestrador, que nenhum servidor MCP alcança, tem contrato próprio: grava o Goal que conduz e nunca toca as reservas do humano.
 
 ## Inventário
 
-31 módulos · 5535 linhas · 32 classes
+29 módulos · 5212 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`kernel/aceite_pelo_teto.py`](#kernelaceitepeloteto) | 41 | O aceite pelo teto de correções, que libera o fechamento sem veredito aprovado. |
 | [`kernel/alcance_do_goal.py`](#kernelalcancedogoal) | 108 | O alcance do lote do orquestrador num Goal sem a Sessao (T4f3), apartado para o contrato caber no limite do arquivo. |
 | [`kernel/ancora_da_evidencia.py`](#kernelancoradaevidencia) | 128 | A âncora da Evidence sobre código: o commit em que o fato foi visto e os arquivos que ela afirma. |
 | [`kernel/ancora_do_artifact.py`](#kernelancoradoartifact) | 192 | A âncora do Artifact: o hash que liga a entrega registrada ao conteúdo que ela entregou. |
@@ -24,10 +23,10 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
 | [`kernel/gestos_de_no.py`](#kernelgestosdeno) | 242 | Gestos de governança que o RoleGate aplica aos nós: quem os faz é decidido pela política do projeto. |
-| [`kernel/invariant_gate.py`](#kernelinvariantgate) | 373 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
+| [`kernel/invariant_gate.py`](#kernelinvariantgate) | 230 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
 | [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 394 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
-| [`kernel/localizacao.py`](#kernellocalizacao) | 200 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
-| [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 262 | Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo. |
+| [`kernel/localizacao.py`](#kernellocalizacao) | 195 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
+| [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 251 | Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
 | [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 362 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 29 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
@@ -41,17 +40,8 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/role_gate.py`](#kernelrolegate) | 391 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
 | [`kernel/schema_gate.py`](#kernelschemagate) | 394 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
 | [`kernel/telemetria.py`](#kerneltelemetria) | 79 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
-| [`kernel/veredito_de_fechamento.py`](#kernelvereditodefechamento) | 123 | Quem fecha uma Task precisa de revisão aprovada: a regra do kernel, fora da política. |
 | [`kernel/veredito_reservado.py`](#kernelvereditoreservado) | 56 | A propriedade `veredito` de uma Evidence é de quem julga: revisor, humano ou árbitro. |
 | [`kernel/write_kernel.py`](#kernelwritekernel) | 276 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
-
-## `kernel/aceite_pelo_teto.py`
-
-O aceite pelo teto de correções, que libera o fechamento sem veredito aprovado.
-
-### Funções do módulo
-
-- `aceite_libera_o_fechamento(view: GrafoView, id_task: str) -> bool` — Alguma Decision de aceite legítima orienta a Task e justifica-se pelo veredito vigente dela.
 
 ## `kernel/alcance_do_goal.py`
 
@@ -268,9 +258,6 @@ Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invari
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `SEGMENTOS_DE_ELEMENTO_INTEIRO` | `int` | `2` |
-| `PAPEIS_SEM_POSSE_DE_TAREFA` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO, PapelAutor.ORQUESTRADOR})` |
-| `ARESTAS_QUE_REDEFINEM_A_TAREFA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DEPENDE_DE, TipoAresta.DECOMPOE, TipoAresta.ORIEN…` |
 | `VINCULO_DE_TRABALHO` | `str` | `"'produz' vinda de uma Sessao"` |
 | `VINCULO_DO_LIVRO_RAZAO` | `str` | `f"{VINCULO_DE_TRABALHO} ou 'contem' vinda de um Goal"` |
 | `VINCULO_ESPERADO` | `Mapping[TipoNo, str]` | `{TipoNo.SETOR: "'contem' vinda de um Projeto", TipoNo.SESSAO: "'contem'…` |
@@ -279,7 +266,7 @@ Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invari
 
 *serviço* — Portão de validação de invariantes relacionais do grafo.
 
-- `validar(proposta: PropostaPatch, estado: GrafoEstado, locks_ativos: Mapping[str, str] | None) -> ResultadoValidacao` — Executa validação de invariantes de ciclo, questões bloqueantes e locks.
+- `validar(proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao` — Executa a validação das invariantes relacionais: hierarquia, origem, âncoras, dúvida, aceite e ciclo.
 
 ## `kernel/livro_do_aceite.py`
 
@@ -329,9 +316,9 @@ Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal
 
 *DTO imutável* — Uma Evidence que o lote cria ou edita, como ela ficará gravada depois dele.
 
-**Campos:** `id: str`, `papel_de_quem_criou: str`, `propriedades: Mapping[str, Any]`
+**Campos:** `id: str`, `propriedades: Mapping[str, Any]`
 
-- `exige_localizacao() -> bool` `[property]` — Do planejador, sempre; de qualquer papel, quando cita linhas, local ou trecho.
+- `exige_localizacao() -> bool` `[property]` — Quando a Evidence cita linhas, local ou trecho, de qualquer papel.
 
 ### `FaixaDeLinhas`
 
@@ -366,7 +353,6 @@ Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo.
 | `STATUS_QUE_ENCERRA_SESSAO` | `str` | `StatusSessao.CONCLUIDA.value` |
 | `TIPOS_LIBERADOS_POR_GESTO` | `Mapping[TipoNo, Gesto]` | `{TipoNo.CONSTRAINT: Gesto.CONSTRAINT}` |
 | `PAPEIS_QUE_JULGAM` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.REVISOR, PapelAutor.HUMANO, PapelAutor.ARBITRO})` |
-| `PAPEIS_QUE_ACEITAM_A_ENTREGA` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.PLANEJADOR, PapelAutor.HUMANO, PapelAutor.ARBITRO…` |
 | `SEPARADOR_DO_SUFIXO_DE_CONEXAO` | `str` | `'#'` |
 | `SO_HUMANO` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO})` |
 | `HUMANO_E_PLANEJADOR` | `frozenset[PapelAutor]` | `SO_HUMANO | {PapelAutor.PLANEJADOR}` |
@@ -390,7 +376,6 @@ Matriz de propriedade por papel: quem cria, edita e remove cada peça do grafo.
 ### Funções do módulo
 
 - `papel_julga(papel: str) -> bool` — O papel gravado na proveniência de um nó é de quem julga, e seu veredito conta.
-- `papel_aceita_a_entrega(papel: str) -> bool` — O papel gravado na proveniência de um nó é de quem pode aceitar a entrega pelo teto.
 - `autor_sem_sufixo_de_conexao(autor: str) -> str` — O autor sem o sufixo `#xxxx` que a conexão acrescenta para ter posse própria.
 - `eh_autoria_propria(autor_da_proposta: str, aberta_por: object) -> bool` — Diz se quem propõe é quem abriu a dúvida, comparando sem o sufixo da conexão.
 - `gesto_da_aresta(tipo: TipoAresta, par: tuple[TipoNo, TipoNo] | None, eh_remocao: bool) -> Gesto | None` — O gesto de governança que decide a operação sobre a aresta, ou None se a tabela decide sozinha.
@@ -681,21 +666,6 @@ Descrição dos spans que o kernel emite a cada escrita aceita ou recusada.
 ### Funções do módulo
 
 - `montar_span_de_patch(proposta: PropostaPatch, fato: FatoDeEscrita) -> DadosSpanDTO` — Descreve o span de uma submissão ao PatchBoard, aceita ou recusada.
-
-## `kernel/veredito_de_fechamento.py`
-
-Quem fecha uma Task precisa de revisão aprovada: a regra do kernel, fora da política.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `SEGMENTOS_DE_ELEMENTO_INTEIRO` | `int` | `2` |
-| `SEGMENTOS_DA_PROPRIEDADE` | `int` | `4` |
-| `CAMPO_STATUS` | `str` | `'status'` |
-| `PAPEIS_ISENTOS_DO_VEREDITO` | `frozenset[PapelAutor]` | `frozenset({PapelAutor.HUMANO, PapelAutor.ORQUESTRADOR})` |
-
-### Funções do módulo
-
-- `tarefas_sem_veredito_aprovado(proposta: PropostaPatch, estrutura: EstruturaAposLote) -> tuple[str, ...]` — As Tasks que o lote conclui sem veredito efetivo `aprovado` nem aceite pelo teto.
 
 ## `kernel/veredito_reservado.py`
 

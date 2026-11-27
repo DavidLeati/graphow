@@ -184,30 +184,3 @@ def test_lock_de_tarefa_e_visto_por_outro_processo(tmp_path: Path) -> None:
         assert kernel_b.liberar_lock_task("task-1", "outro-agente") is False
         assert kernel_a.liberar_lock_task("task-1", "agente-executor") is True
         assert kernel_b.adquirir_lock_task("task-1", "outro-agente") is True
-
-
-def test_escrita_em_no_travado_por_outro_autor_e_barrada(tmp_path: Path) -> None:
-    """Caso de borda: o InvariantGate consulta o lock compartilhado, nao um mapa local."""
-    caminho = tmp_path / "graphow.db"
-    with SQLiteEventStore(str(caminho)) as repositorio_a, SQLiteEventStore(str(caminho)) as repositorio_b:
-        locks_a = LockStoreSQLite(repositorio_a.conexao)
-        kernel_a = WriteKernel(repositorio_a, DependenciasKernel(repositorio_locks=locks_a))
-        kernel_b = WriteKernel(
-            repositorio_b, DependenciasKernel(repositorio_locks=LockStoreSQLite(repositorio_b.conexao))
-        )
-
-        _criar_task(kernel_a, "task-travada")
-        assert kernel_a.adquirir_lock_task("task-travada", "agente-executor") is True
-
-        recibo = _submeter(
-            kernel_b,
-            [
-                ItemPatch(
-                    op=OperacaoPatch.REPLACE,
-                    path="/nos/task-travada/propriedades/status",
-                    value=StatusTask.EM_ANDAMENTO.value,
-                )
-            ],
-        )
-        assert recibo.sucesso is False
-        assert "bloqueado para escrita" in recibo.mensagem

@@ -30,8 +30,6 @@ class ModoFalhaMAST(str, Enum):
     FECHAMENTO_COM_BLOQUEIO_PENDENTE = "fechamento_com_bloqueio_pendente"
     ESTOURO_ORCAMENTO_TOKENS = "estouro_orcamento_tokens"
     TIPO_DESCONHECIDO = "tipo_desconhecido"
-    CONFLITO_CONCORRENCIA_LOCK = "conflito_concorrencia_lock"
-    POSSE_DE_TAREFA_AUSENTE = "posse_de_tarefa_ausente"
     CAMINHO_INVALIDO = "caminho_invalido"
     ESTRUTURA_INCOMPLETA = "estrutura_incompleta"
     REFERENCIA_INEXISTENTE = "referencia_inexistente"
@@ -42,7 +40,6 @@ class ModoFalhaMAST(str, Enum):
     ARTIFACT_SEM_ANCORA = "artifact_sem_ancora"
     EVIDENCIA_SEM_ANCORA = "evidencia_sem_ancora"
     ELEMENTO_JA_EXISTENTE = "elemento_ja_existente"
-    FECHAMENTO_SEM_VEREDITO_APROVADO = "fechamento_sem_veredito_aprovado"
     FECHAMENTO_SEM_VERIFICACAO_LIMPA = "fechamento_sem_verificacao_limpa"
     ALTERACAO_DO_LIVRO_DO_ACEITE = "alteracao_do_livro_do_aceite"
     OUTRO = "outro"
@@ -55,8 +52,6 @@ CATEGORIA_POR_MODO: Mapping[ModoFalhaMAST, CategoriaFalhaMAST] = {
     ModoFalhaMAST.FECHAMENTO_COM_BLOQUEIO_PENDENTE: CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA,
     ModoFalhaMAST.ESTOURO_ORCAMENTO_TOKENS: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.TIPO_DESCONHECIDO: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
-    ModoFalhaMAST.CONFLITO_CONCORRENCIA_LOCK: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
-    ModoFalhaMAST.POSSE_DE_TAREFA_AUSENTE: CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA,
     ModoFalhaMAST.CAMINHO_INVALIDO: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.ESTRUTURA_INCOMPLETA: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
     ModoFalhaMAST.REFERENCIA_INEXISTENTE: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
@@ -73,8 +68,6 @@ CATEGORIA_POR_MODO: Mapping[ModoFalhaMAST, CategoriaFalhaMAST] = {
     # Criar sobre um id que já existe é, quase sempre, o mesmo lote enviado de
     # novo: repetição de passo, que o MAST põe no desenho do sistema.
     ModoFalhaMAST.ELEMENTO_JA_EXISTENTE: CategoriaFalhaMAST.DESIGN_DO_SISTEMA,
-    # Concluir sem revisão aprovada é pular a verificação que o grafo exige.
-    ModoFalhaMAST.FECHAMENTO_SEM_VEREDITO_APROVADO: CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA,
     # Fechar o Goal sem a verificação final limpa no commit atual é pular a prova do aceite.
     ModoFalhaMAST.FECHAMENTO_SEM_VERIFICACAO_LIMPA: CategoriaFalhaMAST.VERIFICACAO_DE_TAREFA,
     # Reescrever a prova (a verificação, o Achado, o critério, a ponta) para fechar é burlar a verificação.

@@ -81,53 +81,6 @@ def test_write_kernel_rejeicao_atomica_sem_efeitos_colaterais_edge_case() -> Non
     assert kernel.obter_view("main").total_nos == 0
 
 
-def test_write_kernel_gestao_de_locks_edge_case() -> None:
-    """Caso de borda: aquisição, bloqueio e liberação de lock exclusivo de Task."""
-    store = InMemoryEventStore()
-    kernel = WriteKernel(store)
-
-    # Cria task
-    kernel.submeter_patch(
-        PropostaPatch.criar(
-            DadosPropostaPatch(
-                autor="david",
-                papel=PapelAutor.HUMANO,
-                operacoes=[
-                    *_operacoes_de_hierarquia(),
-                    ItemPatch(op=OperacaoPatch.ADD, path="/nos/t1", value={"id": "t1", "tipo": TipoNo.TASK.value}),
-                    ItemPatch(op=OperacaoPatch.ADD, path="/arestas/p-t1", value={
-                        "id": "p-t1", "origem_id": "goal-1", "destino_id": "t1", "tipo": TipoAresta.CONTEM.value
-                    }),
-                ],
-            )
-        )
-    )
-
-    # Agente A adquire lock
-    assert kernel.adquirir_lock_task("t1", "agente-a") is True
-    # Agente B tenta adquirir lock sobre mesma task
-    assert kernel.adquirir_lock_task("t1", "agente-b") is False
-
-    # Agente B tenta submeter patch e é barrado
-    recibo_b = kernel.submeter_patch(
-        PropostaPatch.criar(
-            DadosPropostaPatch(
-                autor="agente-b",
-                papel=PapelAutor.EXECUTOR,
-                operacoes=[
-                    ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/t1/propriedades/status", value=StatusTask.EM_ANDAMENTO.value),
-                ],
-            )
-        )
-    )
-    assert recibo_b.sucesso is False
-    assert "bloqueado para escrita" in recibo_b.mensagem
-
-    # Agente A libera lock e agente B consegue adquirir
-    assert kernel.liberar_lock_task("t1", "agente-a") is True
-    assert kernel.adquirir_lock_task("t1", "agente-b") is True
-
-
 class _SchemaGatePermissivo(SchemaGate):
     """Aprova tudo: faz o papel de um portão que deixou passar uma forma que a projeção não dobra."""
 

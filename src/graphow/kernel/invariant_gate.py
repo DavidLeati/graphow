@@ -5,7 +5,7 @@ from collections.abc import Mapping
 
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado
-from graphow.core.types import PapelAutor, StatusQuestion, StatusTask, TipoAresta, TipoNo
+from graphow.core.types import StatusQuestion, StatusTask, TipoAresta, TipoNo
 from graphow.kernel.ancora_da_evidencia import validar_ancora_da_evidencia
 from graphow.kernel.ancora_do_artifact import validar_ancora_do_artifact
 from graphow.kernel.estrutura_apos_lote import EstruturaAposLote
@@ -13,28 +13,11 @@ from graphow.kernel.fechamento_do_goal import validar_fechamento_do_goal
 from graphow.kernel.livro_do_aceite import validar_livro_do_aceite
 from graphow.kernel.pares_da_contencao import TIPOS_QUE_PENDEM_DO_GOAL
 from graphow.kernel.localizacao import EvidenciaNoLote, diagnosticar_localizacao, projetar_evidencias_do_lote
-from graphow.kernel.veredito_de_fechamento import tarefas_sem_veredito_aprovado
 from graphow.kernel.patch_models import (
     ItemPatch,
     OperacaoPatch,
     PropostaPatch,
     ResultadoValidacao,
-)
-
-SEGMENTOS_DE_ELEMENTO_INTEIRO: int = 2
-PAPEIS_SEM_POSSE_DE_TAREFA: frozenset[PapelAutor] = frozenset({PapelAutor.HUMANO, PapelAutor.ORQUESTRADOR})
-
-# Arestas que mudam o que uma Task é: do que depende, de onde vem, o que a
-# governa, o que a restringe ou o que ela substitui. Numa Task travada, só o
-# dono do lock as cria ou remove.
-ARESTAS_QUE_REDEFINEM_A_TAREFA: frozenset[TipoAresta] = frozenset(
-    {
-        TipoAresta.DEPENDE_DE,
-        TipoAresta.DECOMPOE,
-        TipoAresta.ORIENTA,
-        TipoAresta.ESCOPA,
-        TipoAresta.SUBSTITUI,
-    }
 )
 
 # A aresta que pendura cada tipo, dita na recusa. Os pares valem o que o
@@ -53,12 +36,8 @@ VINCULO_ESPERADO: Mapping[TipoNo, str] = {
 class InvariantGate:
     """Portão de validação de invariantes relacionais do grafo."""
 
-    def validar(self, proposta: PropostaPatch, estado: GrafoEstado, locks_ativos: Mapping[str, str] | None = None) -> ResultadoValidacao:
-        """Executa validação de invariantes de ciclo, questões bloqueantes e locks."""
-        locks: Mapping[str, str] = locks_ativos or {}
-        resultado_lock = self._validar_locks_concorrencia(proposta, estado, locks)
-        if not resultado_lock.aprovado:
-            return resultado_lock
+    def validar(self, proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao:
+        """Executa a validação das invariantes relacionais: hierarquia, origem, âncoras, dúvida, aceite e ciclo."""
         estrutura = EstruturaAposLote.antever(proposta, estado)
         verificacoes = (
             lambda: self._validar_nos_na_hierarquia(estrutura),
@@ -66,8 +45,6 @@ class InvariantGate:
             lambda: self._validar_localizacao_de_evidencia(proposta, estado),
             lambda: validar_ancora_do_artifact(proposta, estado, depois=estrutura.depois),
             lambda: self._validar_bloqueio_questoes(proposta, estrutura.antes),
-            lambda: self._validar_posse_da_tarefa(proposta, estado, locks),
-            lambda: self._validar_veredito_do_fechamento(proposta, estrutura),
             lambda: validar_livro_do_aceite(proposta, estado),
             lambda: validar_fechamento_do_goal(proposta, estrutura),
             lambda: validar_ancora_da_evidencia(proposta, estado),
@@ -128,13 +105,12 @@ class InvariantGate:
         )
 
     def _validar_localizacao_de_evidencia(self, proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao:
-        """Recusa a Evidence que ficaria sem o ponteiro inteiro quando precisa dele.
+        """Recusa a Evidence que cita um ponteiro pela metade.
 
-        A do planejador sustenta decisões e nasce com o ponteiro: `arquivo`,
-        `linhas` e `trecho`, ou `fonte`, `local` opcional e `trecho`; a de
-        qualquer papel que cite `linhas`, `local` ou `trecho` o cita inteiro.
-        Vale na criação e na edição: sem isso a Evidence nasceria inteira e
-        perderia o trecho no lote seguinte. Ver kernel/localizacao.py.
+        A que cita `linhas`, `local` ou `trecho` o cita inteiro: `arquivo`,
+        `linhas` e `trecho`, ou `fonte`, `local` opcional e `trecho`. Vale na
+        criação e na edição: sem isso a Evidence nasceria inteira e perderia o
+        trecho no lote seguinte. Ver kernel/localizacao.py.
         """
         for evidencia in projetar_evidencias_do_lote(proposta, estado):
             problema = diagnosticar_localizacao(evidencia.propriedades) if evidencia.exige_localizacao else None
@@ -149,128 +125,9 @@ class InvariantGate:
             "'arquivo', 'linhas' ('120' ou '120-135') e 'trecho' (o texto literal dessas linhas), ou, quando "
             "o fato nao mora num arquivo com linhas, 'fonte', 'local' opcional e 'trecho'",
             "InvariantGate",
-            {"id_no": evidencia.id, "papel_de_quem_criou": evidencia.papel_de_quem_criou},
+            {"id_no": evidencia.id},
             modo=ModoFalhaMAST.EVIDENCIA_SEM_LOCALIZACAO,
         )
-
-    def _validar_veredito_do_fechamento(self, proposta: PropostaPatch, estrutura: EstruturaAposLote) -> ResultadoValidacao:
-        """Recusa o agente que conclui uma Task sem veredito de revisão aprovado.
-
-        A regra vale em todo preset de governança: não é um gesto, é a
-        verificação que antecede o fechamento. Ver kernel/veredito_de_fechamento.py.
-        """
-        sem_veredito = tarefas_sem_veredito_aprovado(proposta, estrutura)
-        if not sem_veredito:
-            return ResultadoValidacao.sucesso()
-        return self._recusar_fechamento_sem_veredito(sem_veredito[0])
-
-    def _recusar_fechamento_sem_veredito(self, id_task: str) -> ResultadoValidacao:
-        """Diz o que falta: a Evidence de revisão aprovada, ligada ao Artifact ou à Task."""
-        return ResultadoValidacao.falha(
-            f"Task '{id_task}' nao pode ser concluida sem veredito de revisao aprovado. Falta uma Evidence "
-            "com a propriedade 'veredito' igual a 'aprovado', ligada por 'deriva_de' ao Artifact da Task ou "
-            "a ela; o veredito mais recente precisa ser 'aprovado'. Quem o escreve e o revisor: "
-            "o executor deixa a Task em 'pronto_para_revisao' e espera",
-            "InvariantGate",
-            {"id_task": id_task},
-            modo=ModoFalhaMAST.FECHAMENTO_SEM_VEREDITO_APROVADO,
-        )
-
-    def _validar_posse_da_tarefa(
-        self,
-        proposta: PropostaPatch,
-        estado: GrafoEstado,
-        locks: Mapping[str, str],
-    ) -> ResultadoValidacao:
-        """Exige que o agente detenha o lock da Task cujo status ele quer mover.
-
-        Sem posse, dois executores na mesma Task não colidiam no kernel e o
-        segundo sobrescrevia o status do primeiro sem erro. O humano segue fora
-        desta regra: ele é o dono do grafo, não um dos escritores paralelos. O
-        orquestrador também: é o único escritor do Goal que conduz.
-        """
-        if proposta.papel in PAPEIS_SEM_POSSE_DE_TAREFA:
-            return ResultadoValidacao.sucesso()
-        for item in proposta.operacoes:
-            id_task = self._identificar_task_com_status_alterado(item, estado)
-            if id_task is None or locks.get(id_task) == proposta.autor:
-                continue
-            return self._recusar_por_falta_de_posse(id_task, locks.get(id_task))
-        return ResultadoValidacao.sucesso()
-
-    def _recusar_por_falta_de_posse(self, id_task: str, dono: str | None) -> ResultadoValidacao:
-        """Explica ao agente como obter a posse antes de mover o status."""
-        situacao = f"pertence a '{dono}'" if dono else "nao foi assumida por ninguem"
-        return ResultadoValidacao.falha(
-            f"Task '{id_task}' {situacao}. Chame 'assumir_tarefa' antes de alterar o status",
-            "InvariantGate",
-            {"id_task": id_task, "dono_lock": dono or ""},
-            modo=ModoFalhaMAST.POSSE_DE_TAREFA_AUSENTE,
-        )
-
-    def _identificar_task_com_status_alterado(
-        self,
-        item: ItemPatch,
-        estado: GrafoEstado,
-    ) -> str | None:
-        """Devolve o id da Task já existente cujo status a operação reescreve."""
-        segmentos = [seg for seg in item.path.split("/") if seg]
-        if len(segmentos) < SEGMENTOS_DE_ELEMENTO_INTEIRO or segmentos[0] != "nos":
-            return None
-        no = estado.nos.get(segmentos[1])
-        if no is None or no.tipo != TipoNo.TASK:
-            return None
-        return segmentos[1] if self._escreve_status(item, segmentos) else None
-
-    def _escreve_status(self, item: ItemPatch, segmentos: list[str]) -> bool:
-        """Reconhece a escrita de status na propriedade isolada ou no nó inteiro."""
-        if segmentos[-1] == "status":
-            return True
-        if len(segmentos) != SEGMENTOS_DE_ELEMENTO_INTEIRO or not isinstance(item.value, dict):
-            return False
-        propriedades = item.value.get("propriedades")
-        return isinstance(propriedades, dict) and "status" in propriedades
-
-    def _validar_locks_concorrencia(
-        self,
-        proposta: PropostaPatch,
-        estado: GrafoEstado,
-        locks: Mapping[str, str],
-    ) -> ResultadoValidacao:
-        """Garante que a Task não está bloqueada para escrita por outro autor."""
-        tocados = (id_no for item in proposta.operacoes for id_no in self._nos_que_a_operacao_redefine(item, estado))
-        for id_no in tocados:
-            dono_lock = locks.get(id_no)
-            if dono_lock is None or dono_lock == proposta.autor:
-                continue
-            return ResultadoValidacao.falha(
-                f"Nó '{id_no}' está bloqueado para escrita pelo autor '{dono_lock}'",
-                "InvariantGate",
-                {"id_no": id_no, "dono_lock": dono_lock},
-                modo=ModoFalhaMAST.CONFLITO_CONCORRENCIA_LOCK,
-            )
-        return ResultadoValidacao.sucesso()
-
-    def _nos_que_a_operacao_redefine(self, item: ItemPatch, estado: GrafoEstado) -> tuple[str, ...]:
-        """O nó que a operação edita, ou as pontas da aresta que muda o que a tarefa é.
-
-        O lock só olhava `/nos/...`: com a Task travada por um executor, o
-        planejador criava ou removia `depende_de` nela e mudava o trabalho em
-        andamento. As arestas que dizem do que a tarefa depende, de onde ela
-        vem, o que a governa e o que a restringe contam como escrever nela.
-        """
-        segmentos = item.path.split("/")[1:]
-        if len(segmentos) < SEGMENTOS_DE_ELEMENTO_INTEIRO:
-            return ()
-        if segmentos[0] == "nos":
-            return (segmentos[1],)
-        aresta = estado.arestas.get(segmentos[1])
-        if item.op == OperacaoPatch.REMOVE and aresta is not None:
-            return (aresta.origem_id, aresta.destino_id) if aresta.tipo in ARESTAS_QUE_REDEFINEM_A_TAREFA else ()
-        valor = item.value if isinstance(item.value, dict) else {}
-        if valor.get("tipo") not in {tipo.value for tipo in ARESTAS_QUE_REDEFINEM_A_TAREFA}:
-            return ()
-        return (str(valor.get("origem_id")), str(valor.get("destino_id")))
 
     def _validar_bloqueio_questoes(
         self,

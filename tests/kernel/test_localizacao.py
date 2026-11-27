@@ -162,13 +162,6 @@ def test_planejador_sem_trecho_e_recusado_edge_case(kernel: WriteKernel) -> None
     assert "trecho" in recibo.mensagem
 
 
-def test_planejador_sem_ponteiro_algum_e_recusado_edge_case(kernel: WriteKernel) -> None:
-    """Caso de borda: a Evidence do planejador é sempre leitura de código, mesmo sem citar linhas (regra do papel: sai na T4i1)."""
-    recibo = _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, {"resumo": "o fator usa base 252"})
-
-    assert recibo.modo_de_falha == "evidencia_sem_localizacao"
-
-
 def test_executor_anexa_log_de_teste_sem_ponteiro_nominal(kernel: WriteKernel) -> None:
     """A saída de teste do executor cita o arquivo de log e não precisa de faixa de linhas."""
     recibo = _registrar_evidencia(kernel, PapelAutor.HUMANO, {"arquivo": "saida/pytest.log", "resultado": "14 passed"})

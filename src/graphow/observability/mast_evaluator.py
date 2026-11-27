@@ -32,7 +32,6 @@ PISTAS_TEXTUAIS: tuple[tuple[str, ModoFalhaMAST], ...] = (
     ("bloqueante", ModoFalhaMAST.FECHAMENTO_COM_BLOQUEIO_PENDENTE),
     ("orçamento", ModoFalhaMAST.ESTOURO_ORCAMENTO_TOKENS),
     ("token", ModoFalhaMAST.ESTOURO_ORCAMENTO_TOKENS),
-    ("bloqueado para escrita", ModoFalhaMAST.CONFLITO_CONCORRENCIA_LOCK),
 )
 
 PORTAO_DESCONHECIDO: str = "Desconhecido"
