@@ -2,11 +2,14 @@
 
 from graphow.context.fechamento import ACAO_DE_CONDENSACAO
 from graphow.context.protocolo import TITULO_DO_PROTOCOLO
+from graphow.context.pendencias_de_memoria import LIMITE_DE_VIGENTES_POR_ALCANCE
+from graphow.core.orquestracao import ACAO_DE_CONDENSAR, ACAO_DE_CONSOLIDAR
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.harness.retomada import (
     LIMITE_DE_APRENDIZADOS,
     SEM_APRENDIZADOS,
     SEM_SESSAO_ANTERIOR,
+    TITULO_DA_MEMORIA_POR_FAZER,
     TITULO_DA_SESSAO_RETOMADA,
     TITULO_DA_VISTA,
     PedidoDeRetomada,
@@ -15,8 +18,6 @@ from graphow.harness.retomada import (
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
-from graphow.reactive.condensacao import montar_proposta_de_condensacao
-from graphow.reactive.consolidacao import ACAO_DE_CONSOLIDAR
 from tests.harness.ambiente_do_hook import DESCRICAO_DO_SETOR_DE_MEMORIA
 
 
@@ -147,16 +148,31 @@ def test_sessao_anterior_so_com_telemetria_e_pulada_edge_case() -> None:
     assert "sess-vazia" not in "\n".join(vista)
 
 
-def test_condensacao_pendente_da_sessao_anterior_e_apontada_pela_task_nominal() -> None:
-    """A Task que o motor abriu e ninguém pegou chega ao agente seguinte com o id para assumir."""
+def test_sessao_por_condensar_e_apontada_com_a_ferramenta_que_atende_nominal() -> None:
+    """T4f6: a sessão encerrada com trabalho e sem Note chega ao agente seguinte com o id e a ferramenta."""
+    texto = "\n".join(_vista(_ambiente()))
+
+    assert TITULO_DA_MEMORIA_POR_FAZER in texto
+    assert "- condensar a sessao sess-antes (Sessao anterior): `condensar_sessao` escreve a Note." in texto
+
+
+def test_task_antiga_de_condensar_nao_muda_a_pendencia_edge_case() -> None:
+    """Caso de borda: a Task que o motor abria e ninguém pegou fica no log; a pendência é a mesma, com ou sem ela."""
     kernel = _ambiente()
-    sessao = kernel.obter_view().obter_no("sess-antes")
-    assert sessao is not None
-    assert kernel.submeter_patch(montar_proposta_de_condensacao(sessao)).sucesso
+    antes = "\n".join(_vista(kernel))
+    _submeter(
+        kernel,
+        [
+            _no("task-condensar-x", TipoNo.TASK, "Condensar sessao", status="pendente", acao=ACAO_DE_CONDENSAR, id_alvo="sess-antes"),
+            _aresta("sess-antes", "task-condensar-x", TipoAresta.PRODUZ),
+        ],
+    )
 
     texto = "\n".join(_vista(kernel))
 
-    assert "condensacao pendente: Task task-condensar-" in texto
+    assert "- condensar a sessao sess-antes" in texto
+    assert "task-condensar-x" not in texto
+    assert texto.count("Task") == antes.count("Task")
 
 
 def test_condensacao_escrita_aparece_no_lugar_do_pedido_nominal() -> None:
@@ -180,7 +196,8 @@ def test_condensacao_escrita_aparece_no_lugar_do_pedido_nominal() -> None:
     texto = "\n".join(_vista(kernel))
 
     assert "condensacao [note-cond]: Decidimos SQLite porque o log e append-only." in texto
-    assert "condensacao pendente" not in texto
+    assert "condensar a sessao sess-antes" not in texto
+    assert TITULO_DA_MEMORIA_POR_FAZER not in texto
 
 
 def test_sessao_retomada_mostra_o_proprio_trabalho_edge_case() -> None:
@@ -229,10 +246,22 @@ def test_aprendizado_local_substituido_por_promovido_nao_volta_edge_case() -> No
     assert "[substitui apr-velho]" in texto
 
 
-def test_consolidacao_pendente_do_alcance_e_apontada_pela_task_nominal() -> None:
-    """A Task de consolidar que o grafo abriu para o Projeto chega ao agente com o id para assumir."""
+def test_alcance_por_consolidar_e_apontado_com_a_contagem_nominal() -> None:
+    """T4f6: o Projeto com mais de 12 vigentes é pedido de consolidação, com a contagem e a ferramenta."""
     kernel = _ambiente()
-    _submeter(kernel, _aprendizado("apr-prom", "sess-antes", "dec-1", alcance="proj-1"))
+    for numero in range(LIMITE_DE_VIGENTES_POR_ALCANCE + 1):
+        _submeter(kernel, _aprendizado(f"apr-{numero:02d}", "sess-antes", "dec-1", alcance="proj-1"))
+
+    texto = "\n".join(_vista(kernel))
+
+    assert "- consolidar proj-1: 13 aprendizados vigentes, passa de 12; `registrar_aprendizado` com `substitui`" in texto
+
+
+def test_task_antiga_de_consolidar_nao_esconde_o_pedido_edge_case() -> None:
+    """Caso de borda: a Task antiga pendente não vira pendência nem tira o pedido calculado."""
+    kernel = _ambiente()
+    for numero in range(LIMITE_DE_VIGENTES_POR_ALCANCE + 1):
+        _submeter(kernel, _aprendizado(f"apr-{numero:02d}", "sess-antes", "dec-1", alcance="proj-1"))
     _submeter(
         kernel,
         [
@@ -243,7 +272,8 @@ def test_consolidacao_pendente_do_alcance_e_apontada_pela_task_nominal() -> None
 
     texto = "\n".join(_vista(kernel))
 
-    assert "- consolidacao pendente: Task task-consolidar-x (1 aprendizados vigentes em proj-1): assuma-a" in texto
+    assert "- consolidar proj-1: 13 aprendizados vigentes" in texto
+    assert "task-consolidar-x" not in texto
     assert "1 Task" not in texto
 
 

@@ -3,8 +3,9 @@
 A memória em camadas existia para o agente (a vista, o MCP) e para o disco (o
 acervo de notas), mas o canvas não tinha onde vê-la nem como promovê-la. Aqui o
 painel lê os aprendizados com origem, alcance e marcas, e as sessões com o
-fechamento e o estado da condensação; e o humano registra e promove pelo mesmo
-caminho de patch de todo o resto, sob a identidade fixada no servidor.
+fechamento e o estado da condensação, calculado do estado; e o humano registra
+e promove pelo mesmo caminho de patch de todo o resto, sob a identidade fixada
+no servidor.
 """
 
 from collections.abc import Sequence
@@ -13,6 +14,7 @@ import uuid
 from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo
 from graphow.context.fechamento import localizar_condensacao
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
+from graphow.context.pendencias_de_memoria import esta_por_condensar
 from graphow.core.models import NoGrafo
 from graphow.core.types import PapelAutor, StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
@@ -20,7 +22,6 @@ from graphow.kernel.write_kernel import WriteKernel
 from graphow.notas.extracao import montar_nota
 from graphow.notas.modelo import OrigemDaNota
 from graphow.projection.graph_view import GrafoView
-from graphow.reactive.condensacao import tem_condensacao_pendente
 from graphow.web.dto import (
     AprendizadoWeb,
     NoCitadoWeb,
@@ -133,7 +134,7 @@ def descrever_aprendizado(no: NoGrafo, view: GrafoView) -> AprendizadoWeb:
 
 def descrever_sessao(no: NoGrafo, view: GrafoView) -> SessaoDeMemoriaWeb:
     """A sessão como a memória a vê: status, fechamento do rollup e a condensação."""
-    estado, id_condensacao = _estado_da_condensacao(no.id, view)
+    estado, id_condensacao = _estado_da_condensacao(no, view)
     return SessaoDeMemoriaWeb(
         id=no.id,
         rotulo=no.rotulo,
@@ -202,12 +203,12 @@ def _origem_por_aresta(id_no: str, tipo: TipoAresta, view: GrafoView) -> str | N
     return min(aresta.origem_id for aresta in arestas) if arestas else None
 
 
-def _estado_da_condensacao(id_sessao: str, view: GrafoView) -> tuple[str, str | None]:
-    """Feita quando a Note existe, pendente enquanto a Task está aberta, nenhuma no resto."""
-    condensacao = localizar_condensacao(id_sessao, view)
+def _estado_da_condensacao(sessao: NoGrafo, view: GrafoView) -> tuple[str, str | None]:
+    """Feita quando a Note existe, pendente quando a sessão encerrou com trabalho e sem Note, nenhuma no resto."""
+    condensacao = localizar_condensacao(sessao.id, view)
     if condensacao is not None:
         return CONDENSACAO_FEITA, condensacao.id
-    if tem_condensacao_pendente(id_sessao, view):
+    if esta_por_condensar(sessao, view):
         return CONDENSACAO_PENDENTE, None
     return CONDENSACAO_NENHUMA, None
 

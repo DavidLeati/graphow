@@ -3,7 +3,6 @@
 from graphow.context.fechamento import ACAO_DE_CONDENSACAO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.write_kernel import WriteKernel
-from graphow.reactive.montagem import ligar_motor_reativo_padrao
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.dto import (
     RequisicaoEdicaoNo,
@@ -155,9 +154,8 @@ def test_painel_traz_quem_promoveu_e_com_que_papel_nominal() -> None:
 
 
 def test_painel_descreve_a_sessao_com_fechamento_e_estado_da_condensacao_nominal() -> None:
-    """Sessão ativa: nenhuma condensação. Encerrada: pendente. Com a Note: feita."""
-    kernel, canvas, memoria = _montar()
-    ligar_motor_reativo_padrao(kernel)
+    """Sessão ativa: nenhuma condensação. Encerrada com trabalho: pendente, sem gravar nada. Com a Note: feita."""
+    _, canvas, memoria = _montar()
 
     ativa = memoria.obter_memoria().sessoes[0]
     assert ativa.id == "sess-01" and ativa.status == "ativa"

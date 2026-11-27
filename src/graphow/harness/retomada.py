@@ -3,7 +3,8 @@
 O ambiente injeta no contexto do agente o que o hook de SessionStart escreve na
 saída padrão. A vista é curta e sempre igual na forma: o Projeto do repositório
 e o id da sessão, os Goals abertos e as dúvidas abertas dele, os aprendizados que
-valem para o Projeto, o que a sessão anterior com trabalho deixou e o protocolo.
+valem para o Projeto, o que a sessão anterior com trabalho deixou, o que a memória
+pede (sessões por condensar, alcances por consolidar) e o protocolo.
 É o que faz a memória chegar sem depender de skill instalada nem de CLAUDE.md
 que fale dela. O Projeto é o alvo da memória: o Setor é legado, e o que foi
 promovido a um Setor vale para o Projeto que o contém. Num repositório sem
@@ -17,21 +18,21 @@ from graphow.context.aprendizados_aplicaveis import PedidoDeMemoria, montar_seca
 from graphow.context.fechamento import CAMPO_CORPO, localizar_condensacao
 from graphow.context.governanca_vigente import resolver_politica_na_vista
 from graphow.context.memoria import formatar_aprendizado, substituto_promovido
+from graphow.context.pendencias_de_memoria import (
+    LIMITE_DE_VIGENTES_POR_ALCANCE,
+    alcances_por_consolidar,
+    eh_tarefa_aberta_pelo_grafo,
+    produzidos_pela_sessao,
+    sessoes_por_condensar,
+    tem_trabalho_a_condensar,
+)
 from graphow.context.protocolo import montar_protocolo
 from graphow.context.secoes import em_uma_linha
 from graphow.core.models import NoGrafo
-from graphow.core.types import StatusSessao, StatusTask, TipoNo
+from graphow.core.types import StatusSessao, TipoNo
 from graphow.harness.pendencias_do_projeto import DescendenciaDoProjeto, duvida_esta_aberta, goal_esta_aberto
 from graphow.projection.fechamento import FechamentoDeSubarvore
 from graphow.projection.graph_view import GrafoView
-from graphow.reactive.condensacao import (
-    eh_tarefa_aberta_pelo_grafo,
-    eh_tarefa_de_condensacao,
-    produzidos_pela_sessao,
-    tem_condensacao_pendente,
-    tem_trabalho_a_condensar,
-)
-from graphow.reactive.consolidacao import alcances_do_setor, tarefas_de_consolidacao_pendentes, vigentes_no_alcance
 
 TITULO_DA_VISTA: str = "Memoria do graphow para esta sessao"
 TITULO_DOS_GOALS: str = "### Goals abertos"
@@ -39,6 +40,7 @@ TITULO_DAS_DUVIDAS: str = "### Duvidas abertas"
 TITULO_DOS_APRENDIZADOS: str = "### Aprendizados aplicaveis"
 TITULO_DA_SESSAO_ANTERIOR: str = "### Sessao anterior"
 TITULO_DA_SESSAO_RETOMADA: str = "### Esta sessao (retomada)"
+TITULO_DA_MEMORIA_POR_FAZER: str = "### Memoria por fazer"
 LIMITE_DE_APRENDIZADOS: int = 12
 LIMITE_DE_PENDENCIAS: int = 8
 LIMITE_DE_CARACTERES_DA_CONDENSACAO: int = 600
@@ -78,9 +80,9 @@ def montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]:
         *_linhas_de_goals(descendencia),
         *_linhas_de_duvidas(descendencia),
         *_linhas_de_aprendizados(projeto, descendencia, pedido.view),
-        *_linhas_de_consolidacao(projeto.id, pedido.view),
         *_linhas_da_sessao_anterior(descendencia, pedido),
         *_linhas_da_sessao_retomada(pedido),
+        *_linhas_de_memoria_por_fazer(projeto.id, pedido.view),
         "",
         *montar_protocolo(id_sessao=pedido.id_sessao, politica=politica),
     )
@@ -145,14 +147,21 @@ def _linhas_de_aprendizados(projeto: NoGrafo, descendencia: DescendenciaDoProjet
     return (TITULO_DOS_APRENDIZADOS, f"  {secao.titulo}", *mantidas)
 
 
-def _linhas_de_consolidacao(id_projeto: str, view: GrafoView) -> tuple[str, ...]:
-    """A Task de consolidar que o grafo abriu para um alcance do Projeto, com o id para assumir."""
-    return tuple(
-        f"- consolidacao pendente: Task {tarefa.id} ({len(vigentes_no_alcance(alcance.id, view))} aprendizados "
-        f"vigentes em {alcance.id}): assuma-a e registre os consolidados."
-        for alcance in alcances_do_setor(id_projeto, view)
-        for tarefa in tarefas_de_consolidacao_pendentes(alcance.id, view)
-    )
+def _linhas_de_memoria_por_fazer(id_projeto: str, view: GrafoView) -> tuple[str, ...]:
+    """O que a memória pede, calculado do estado: as sessões por condensar e os alcances por consolidar."""
+    condensar = [
+        f"- condensar a sessao {sessao.id} ({_recortar(sessao.rotulo, LIMITE_DE_CARACTERES_DA_PERGUNTA)}): "
+        "`condensar_sessao` escreve a Note."
+        for sessao in sessoes_por_condensar(id_projeto, view)
+    ]
+    consolidar = [
+        f"- consolidar {alcance.id}: {len(alcance.vigentes)} aprendizados vigentes, passa de {LIMITE_DE_VIGENTES_POR_ALCANCE}; "
+        "`registrar_aprendizado` com `substitui` para os absorvidos."
+        for alcance in alcances_por_consolidar(id_projeto, view)
+    ]
+    if not condensar and not consolidar:
+        return ()
+    return _com_excedente(TITULO_DA_MEMORIA_POR_FAZER, [*consolidar, *condensar], "")
 
 
 def _aprendizados_locais(
@@ -196,9 +205,6 @@ def _descrever_sessao(sessao: NoGrafo, view: GrafoView) -> tuple[str, ...]:
     if nota is not None:
         corpo = str(nota.obter_propriedade(CAMPO_CORPO, "")).strip() or nota.rotulo
         linhas.append(f"  condensacao [{nota.id}]: {_recortar(corpo)}")
-    elif tem_condensacao_pendente(sessao.id, view):
-        pendente = _tarefa_de_condensacao_pendente(sessao, view)
-        linhas.append(f"  condensacao pendente: Task {pendente}: assuma-a e escreva a Note de condensacao.")
     return tuple(linhas)
 
 
@@ -218,17 +224,6 @@ def _fechamento(sessao: NoGrafo, view: GrafoView) -> FechamentoDeSubarvore:
     """O esqueleto determinístico do rollup, ou um vazio quando a sessão não contém nada."""
     resumo = view.obter_resumo(sessao.id)
     return resumo.fechamento if resumo is not None else FechamentoDeSubarvore()
-
-
-def _tarefa_de_condensacao_pendente(sessao: NoGrafo, view: GrafoView) -> str:
-    """O id da Task de condensar ainda aberta, para o agente assumi-la sem procurar."""
-    pendentes = [
-        no.id
-        for no in produzidos_pela_sessao(sessao.id, view)
-        if eh_tarefa_de_condensacao(no)
-        and str(no.obter_propriedade("status", StatusTask.PENDENTE.value)) != StatusTask.CONCLUIDO.value
-    ]
-    return pendentes[0] if pendentes else ""
 
 
 def _recortar(texto: str, limite: int = LIMITE_DE_CARACTERES_DA_CONDENSACAO) -> str:
