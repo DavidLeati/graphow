@@ -10,14 +10,14 @@ Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Exis
 
 ## Inventário
 
-13 módulos · 1730 linhas · 38 classes
+13 módulos · 1785 linhas · 39 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`documentacao/__init__.py`](#documentacaoinit) | 58 | Geração do catálogo de documentação a partir do próprio código-fonte. |
 | [`documentacao/ambiente.py`](#documentacaoambiente) | 92 | Configuração do Claude Code para o graphow: hooks, permissões e servidor da sessão. |
 | [`documentacao/extrator.py`](#documentacaoextrator) | 155 | Extração do catálogo de código a partir da árvore sintática dos módulos. |
-| [`documentacao/instalacao_ambiente.py`](#documentacaoinstalacaoambiente) | 127 | Instalação das skills do graphow no diretório do Claude Code, e a limpeza do que ficou obsoleto. |
+| [`documentacao/instalacao_ambiente.py`](#documentacaoinstalacaoambiente) | 146 | Instalação das skills do graphow no diretório do Claude Code, e a limpeza do que ficou obsoleto. |
 | [`documentacao/leitura_fonte.py`](#documentacaoleiturafonte) | 89 | Acesso ao código-fonte do repositório, atrás de interface injetável. |
 | [`documentacao/modelo.py`](#documentacaomodelo) | 170 | Modelos imutáveis do catálogo de código extraído do repositório. |
 | [`documentacao/publicacao.py`](#documentacaopublicacao) | 141 | Publicação dos documentos gerados, com escrita atrás de interface injetável. |
@@ -25,7 +25,7 @@ Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Exis
 | [`documentacao/renderizador_setor.py`](#documentacaorenderizadorsetor) | 128 | Renderização do dossiê Markdown de uma ala temática. |
 | [`documentacao/setores.py`](#documentacaosetores) | 167 | Definição das alas temáticas da biblioteca e montagem do catálogo. |
 | [`documentacao/settings_claude.py`](#documentacaosettingsclaude) | 124 | Mescla dos hooks e das permissões do graphow no settings.json do Claude Code. |
-| [`documentacao/skill.py`](#documentacaoskill) | 71 | Instalação da skill do agente no diretório de skills do ambiente. |
+| [`documentacao/skill.py`](#documentacaoskill) | 107 | Instalação das skills do agente no diretório de skills do ambiente. |
 | [`documentacao/verificacao_guias.py`](#documentacaoverificacaoguias) | 263 | Confere os exemplos de linha de comando dos guias contra o parser real. |
 
 ## `documentacao/__init__.py`
@@ -94,10 +94,10 @@ Instalação das skills do graphow no diretório do Claude Code, e a limpeza do 
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `SKILLS_DO_REPOSITORIO` | `tuple[str, ...]` | `('graphow-mcp', 'graphow-gerente')` |
+| `SKILLS_DO_REPOSITORIO` | `tuple[str, ...]` | `NOMES_DAS_SKILLS` |
 | `SKILLS_OBSOLETAS` | `tuple[str, ...]` | `('graphow-orquestracao',)` |
 | `AGENTES_OBSOLETOS` | `tuple[str, ...]` | `('graphow-arbitro.md', 'graphow-condutor.md', 'graphow-executor.md', 'g…` |
-| `PASTA_DAS_SKILLS` | `Path` | `Path('.agents') / 'skills'` |
+| `PASTA_DAS_SKILLS` | `Path` | `PASTA_DAS_SKILLS_NO_REPOSITORIO` |
 | `DIRETORIO_CLAUDE_PADRAO` | `str` | `'~/.claude'` |
 
 ### `CopiaPlanejada`
@@ -114,7 +114,7 @@ Instalação das skills do graphow no diretório do Claude Code, e a limpeza do 
 
 - `instalar() -> ResultadoDoAmbiente` — Grava o plano inteiro, sobrescrevendo as cópias anteriores, e remove as obsoletas.
 - `desatualizados() -> tuple[Path, ...]` — Os arquivos que faltam ou diferem do repositório, e as cópias obsoletas que ainda estão lá.
-- `obsoletos() -> tuple[Path, ...]` — As cópias, no diretório do Claude Code, dos componentes que saíram do repositório.
+- `obsoletos() -> tuple[Path, ...]` — As cópias dos componentes que saíram do repositório e os arquivos das nossas skills que ele já não tem.
 - `planejar() -> tuple[CopiaPlanejada, ...]` — Todas as cópias, skill a skill.
 
 ### `RepositorioSemAmbiente` (GraphowError)
@@ -369,12 +369,13 @@ Mescla dos hooks e das permissões do graphow no settings.json do Claude Code.
 
 ## `documentacao/skill.py`
 
-Instalação da skill do agente no diretório de skills do ambiente.
+Instalação das skills do agente no diretório de skills do ambiente.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `NOME_DA_SKILL` | `str` | `'graphow-mcp'` |
-| `CAMINHO_DA_SKILL_NO_REPOSITORIO` | `Path` | `Path('.agents') / 'skills' / NOME_DA_SKILL` |
+| `NOMES_DAS_SKILLS` | `tuple[str, ...]` | `(NOME_DA_SKILL, 'graphow-gerente')` |
+| `PASTA_DAS_SKILLS_NO_REPOSITORIO` | `Path` | `Path('.agents') / 'skills'` |
 | `DIRETORIO_DE_SKILLS_PADRAO` | `str` | `'~/.claude/skills'` |
 | `ARQUIVO_PRINCIPAL` | `str` | `'SKILL.md'` |
 | `PASTAS_IGNORADAS` | `frozenset[str]` | `frozenset({'__pycache__'})` |
@@ -385,11 +386,17 @@ Instalação da skill do agente no diretório de skills do ambiente.
 
 - `instalar() -> ResultadoDaInstalacao` — Copia arquivo por arquivo, sobrescrevendo a cópia anterior; devolve o que copiou.
 
+### `InstaladorDeSkills`
+
+*serviço* — Instala as duas skills do repositório: `pasta_das_skills` é a `.agents/skills` e cada skill, uma pasta dela.
+
+- `instalar() -> tuple[ResultadoDaInstalacao, ...]` — Uma instalação por skill, na ordem de `NOMES_DAS_SKILLS`; a primeira que falta recusa o conjunto.
+
 ### `ResultadoDaInstalacao`
 
 *DTO imutável* — Onde a skill ficou e o que foi copiado, em caminhos relativos à skill.
 
-**Campos:** `destino: Path`, `arquivos_copiados: tuple[str, ...]`
+**Campos:** `destino: Path`, `arquivos_copiados: tuple[str, ...]`, `arquivos_removidos: tuple[str, ...]`
 
 ### `SkillNaoEncontrada` (GraphowError)
 
@@ -398,6 +405,7 @@ Instalação da skill do agente no diretório de skills do ambiente.
 ### Funções do módulo
 
 - `listar_arquivos_da_skill(origem: Path) -> tuple[Path, ...]` — Os arquivos da skill, em ordem estável em qualquer sistema, sem os caches do interpretador.
+- `arquivos_que_sobraram(origem: Path, alvo: Path) -> tuple[Path, ...]` — Os arquivos da cópia que a skill do repositório já não tem, sem os caches do interpretador.
 
 ## `documentacao/verificacao_guias.py`
 

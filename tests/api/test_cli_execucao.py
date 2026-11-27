@@ -306,16 +306,18 @@ def test_harness_de_fim_nao_imprime_a_vista_edge_case(tmp_path: Path) -> None:
     assert not any("Protocolo de memoria" in linha for linha in console.linhas)
 
 
-def test_skill_instalar_copia_a_skill_do_repositorio_para_o_destino_nominal(tmp_path: Path) -> None:
-    """Sem --origem, a skill vem do checkout em que o pacote foi instalado; --destino diz onde todo projeto a vê."""
+def test_skill_instalar_copia_as_duas_skills_do_repositorio_para_o_destino_nominal(tmp_path: Path) -> None:
+    """T4l1.3: sem --origem, as skills vem do checkout em que o pacote foi instalado; --destino diz onde todo projeto as ve."""
     destino = tmp_path / "skills"
 
     codigo, console = _executar(["skill-instalar", "--destino", str(destino)], tmp_path)
 
     assert codigo == CODIGO_SUCESSO
     assert any("Skill graphow-mcp instalada em" in linha for linha in console.linhas)
-    assert (destino / "graphow-mcp" / "SKILL.md").is_file()
+    assert any("Skill graphow-gerente instalada em" in linha for linha in console.linhas)
     assert (destino / "graphow-mcp" / "references" / "ferramentas.md").is_file()
+    assert (destino / "graphow-gerente" / "SKILL.md").is_file()
+    assert not (destino / "graphow-mcp" / "references" / "patch_cookbook.md").exists()
 
 
 def test_skill_instalar_com_origem_sem_skill_recusa_edge_case(tmp_path: Path) -> None:

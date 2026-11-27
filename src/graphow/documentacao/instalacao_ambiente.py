@@ -10,7 +10,9 @@ As versões anteriores instalavam também a skill `graphow-orquestracao` e sete
 subagentes (condutor, árbitro, explorador, executores e revisores), cópias que
 envelheciam em `~/.claude` e divergiam do kernel em silêncio. Eles saíram do
 repositório, e o instalador remove as cópias deles quando roda: só esses
-nomes, um a um, nada além.
+nomes, um a um, nada além. Dentro das duas skills que ele instala, remove também
+o arquivo que o repositório já não tem (a referência que saiu na reescrita da
+fase 4), porque uma cópia que sobra continua sendo lida pelo agente.
 """
 
 from dataclasses import dataclass
@@ -18,9 +20,15 @@ from pathlib import Path
 import shutil
 
 from graphow.core.exceptions import GraphowError
-from graphow.documentacao.skill import ARQUIVO_PRINCIPAL, listar_arquivos_da_skill
+from graphow.documentacao.skill import (
+    ARQUIVO_PRINCIPAL,
+    NOMES_DAS_SKILLS,
+    PASTA_DAS_SKILLS_NO_REPOSITORIO,
+    arquivos_que_sobraram,
+    listar_arquivos_da_skill,
+)
 
-SKILLS_DO_REPOSITORIO: tuple[str, ...] = ("graphow-mcp", "graphow-gerente")
+SKILLS_DO_REPOSITORIO: tuple[str, ...] = NOMES_DAS_SKILLS
 SKILLS_OBSOLETAS: tuple[str, ...] = ("graphow-orquestracao",)
 AGENTES_OBSOLETOS: tuple[str, ...] = (
     "graphow-arbitro.md",
@@ -31,7 +39,7 @@ AGENTES_OBSOLETOS: tuple[str, ...] = (
     "graphow-revisor.md",
     "graphow-revisor-sonnet.md",
 )
-PASTA_DAS_SKILLS: Path = Path(".agents") / "skills"
+PASTA_DAS_SKILLS: Path = PASTA_DAS_SKILLS_NO_REPOSITORIO
 DIRETORIO_CLAUDE_PADRAO: str = "~/.claude"
 
 
@@ -82,12 +90,23 @@ class InstaladorDoAmbiente:
         return tuple(copia.destino for copia in self.planejar() if not copia.em_dia()) + self.obsoletos()
 
     def obsoletos(self) -> tuple[Path, ...]:
-        """As cópias, no diretório do Claude Code, dos componentes que saíram do repositório."""
+        """As cópias dos componentes que saíram do repositório e os arquivos das nossas skills que ele já não tem."""
         candidatos = (
             *(self._diretorio_claude / "skills" / nome for nome in SKILLS_OBSOLETAS),
             *(self._diretorio_claude / "agents" / nome for nome in AGENTES_OBSOLETOS),
         )
-        return tuple(caminho for caminho in candidatos if caminho.exists())
+        return tuple(caminho for caminho in candidatos if caminho.exists()) + self._arquivos_que_sobraram()
+
+    def _arquivos_que_sobraram(self) -> tuple[Path, ...]:
+        """O que a cópia instalada guarda e a skill do repositório já não tem: a referência que saiu."""
+        origens = tuple(self._origem_da_skill(nome) for nome in SKILLS_DO_REPOSITORIO)
+        copias = tuple(self._diretorio_claude / "skills" / nome for nome in SKILLS_DO_REPOSITORIO)
+        return tuple(
+            sobra
+            for origem, copia in zip(origens, copias)
+            if (origem / ARQUIVO_PRINCIPAL).is_file()
+            for sobra in arquivos_que_sobraram(origem, copia)
+        )
 
     def planejar(self) -> tuple[CopiaPlanejada, ...]:
         """Todas as cópias, skill a skill."""

@@ -10,13 +10,13 @@ Interface de terminal, resolução de dependências por subcomando e formataçã
 
 ## Inventário
 
-10 módulos · 1628 linhas · 11 classes
+10 módulos · 1630 linhas · 11 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`api/cli.py`](#apicli) | 118 | Interface de Linha de Comando (CLI) para operação do Graphow. |
 | [`api/cli_bancada.py`](#apiclibancada) | 278 | O subcomando `graphow bancada`: rodar uma arquitetura nas demandas do laboratório, auditar e comparar. |
-| [`api/cli_execucao.py`](#apicliexecucao) | 271 | Despacho e execução dos subcomandos da linha de comando do Graphow. |
+| [`api/cli_execucao.py`](#apicliexecucao) | 273 | Despacho e execução dos subcomandos da linha de comando do Graphow. |
 | [`api/cli_execucao_grafo.py`](#apicliexecucaografo) | 223 | Manipuladores dos subcomandos que operam sobre um grafo já aberto. |
 | [`api/cli_orquestrar.py`](#apicliorquestrar) | 258 | O subcomando `graphow orquestrar`: rodar um Goal de uma spec ou do gerente, aprovar o plano e ver o status. |
 | [`api/cli_parser.py`](#apicliparser) | 246 | Construção do analisador de argumentos da linha de comando do Graphow. |

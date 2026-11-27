@@ -120,15 +120,15 @@ def _registrar_comando_de_skill(
     subparsers: argparse._SubParsersAction,
     parser_base: argparse.ArgumentParser,
 ) -> None:
-    """Registra a instalação da skill do agente no diretório de skills do ambiente.
+    """Registra a instalação das skills do agente no diretório de skills do ambiente.
 
-    Vive à parte da manutenção porque não toca o banco nem `docs/`: copia a
-    skill do repositório para onde todo projeto a vê, e rodar de novo atualiza.
+    Vive à parte da manutenção porque não toca o banco nem `docs/`: copia as
+    skills do repositório para onde todo projeto as vê, e rodar de novo atualiza.
     """
     parser_skill = subparsers.add_parser(
         "skill-instalar",
         parents=[parser_base],
-        help="Instala ou atualiza a skill graphow-mcp no diretorio de skills do ambiente",
+        help="Instala ou atualiza as skills graphow-mcp e graphow-gerente no diretorio de skills do ambiente",
     )
     parser_skill.add_argument(
         "--destino",
@@ -138,7 +138,7 @@ def _registrar_comando_de_skill(
     parser_skill.add_argument(
         "--origem",
         default="",
-        help="Pasta da skill a copiar (padrao: .agents/skills/graphow-mcp do repositorio em que o pacote foi instalado)",
+        help="Pasta das skills a copiar (padrao: .agents/skills do repositorio em que o pacote foi instalado)",
     )
 
 

@@ -12,7 +12,7 @@ from graphow.api.cli_setup import executar_setup
 from graphow.api.console import EscritorConsole, EscritorConsolePadrao
 from graphow.documentacao import MontadorDocumentacaoDoRepositorio
 from graphow.documentacao.publicacao import DocumentoGerado
-from graphow.documentacao.skill import CAMINHO_DA_SKILL_NO_REPOSITORIO, NOME_DA_SKILL, InstaladorDeSkill
+from graphow.documentacao.skill import PASTA_DAS_SKILLS_NO_REPOSITORIO, InstaladorDeSkills
 from graphow.documentacao.verificacao_guias import VerificadorDeGuias
 from graphow.core.exceptions import GraphowError
 from graphow.kernel.composicao import montar_kernel_sqlite
@@ -153,18 +153,20 @@ class ExecutorLinhaDeComando:
         )
 
     def _executar_skill_instalar(self, contexto: ContextoExecucao) -> int:
-        """Copia a skill do agente para o diretorio de skills, atualizando a copia anterior.
+        """Copia as duas skills do agente para o diretorio de skills, atualizando a copia anterior.
 
         As copias feitas a mao por projeto envelhecem: uma dizia 19 ferramentas
-        e nao sabia que Aprendizado existia. Sem --origem, a skill vem do
-        repositorio em que o pacote foi instalado.
+        e nao sabia que Aprendizado existia. Sem --origem, as skills vem do
+        repositorio em que o pacote foi instalado; o arquivo que o repositorio
+        ja nao tem sai da copia.
         """
         argumentos = contexto.argumentos
-        origem = Path(argumentos.origem).expanduser() if argumentos.origem else RAIZ_PROJETO / CAMINHO_DA_SKILL_NO_REPOSITORIO
-        resultado = InstaladorDeSkill(origem, Path(argumentos.destino).expanduser()).instalar()
-        contexto.console.escrever_linha(
-            f"Skill {NOME_DA_SKILL} instalada em {resultado.destino} ({len(resultado.arquivos_copiados)} arquivos)"
-        )
+        origem = Path(argumentos.origem).expanduser() if argumentos.origem else RAIZ_PROJETO / PASTA_DAS_SKILLS_NO_REPOSITORIO
+        for resultado in InstaladorDeSkills(origem, Path(argumentos.destino).expanduser()).instalar():
+            contexto.console.escrever_linha(
+                f"Skill {resultado.destino.name} instalada em {resultado.destino} "
+                f"({len(resultado.arquivos_copiados)} arquivos, {len(resultado.arquivos_removidos)} removidos)"
+            )
         return CODIGO_SUCESSO
 
     def _executar_docs_gerar(self, contexto: ContextoExecucao) -> int:

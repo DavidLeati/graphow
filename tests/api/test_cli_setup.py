@@ -66,3 +66,27 @@ def test_conferir_sai_com_1_antes_e_0_depois_da_instalacao_edge_case(tmp_path: P
     codigo_depois, _ = _executar(["--conferir"], tmp_path)
 
     assert codigo_depois == CODIGO_SUCESSO
+
+
+def test_setup_conferir_lista_as_duas_skills_antigas_e_o_setup_as_atualiza_nominal(tmp_path: Path) -> None:
+    """T4l1.3: numa casa falsa com as duas skills de antes, --conferir as lista; depois do setup, ficam em dia."""
+    skills = tmp_path / "claude" / "skills"
+    for nome in ("graphow-mcp", "graphow-gerente"):
+        (skills / nome).mkdir(parents=True)
+        (skills / nome / "SKILL.md").write_text("versao antiga\n", encoding="utf-8")
+    antiga = skills / "graphow-mcp" / "references" / "patch_cookbook.md"
+    antiga.parent.mkdir()
+    antiga.write_text("antigo\n", encoding="utf-8")
+
+    codigo_antes, console = _executar(["--conferir"], tmp_path)
+
+    assert codigo_antes == 1
+    listadas = "\n".join(linha for linha in console.linhas if linha.startswith("Desatualizado:"))
+    assert "graphow-mcp" in listadas and "graphow-gerente" in listadas and "patch_cookbook.md" in listadas
+
+    codigo_setup, console_setup = _executar([], tmp_path)
+    codigo_depois, _ = _executar(["--conferir"], tmp_path)
+
+    assert codigo_setup == CODIGO_SUCESSO and codigo_depois == CODIGO_SUCESSO
+    assert f"Removido (obsoleto): {antiga}" in console_setup.linhas
+    assert not antiga.exists()
