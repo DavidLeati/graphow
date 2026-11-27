@@ -31,16 +31,16 @@ def _configurar_servidor_com_dados(papel: str = "humano") -> tuple[GraphowMCPSer
                     ),
                     ItemPatch(
                         op=OperacaoPatch.ADD,
-                        path="/nos/setor-1",
-                        value={"id": "setor-1", "tipo": TipoNo.SETOR.value, "rotulo": "Setor 1"},
+                        path="/nos/goal-1",
+                        value={"id": "goal-1", "tipo": TipoNo.GOAL.value, "rotulo": "Goal 1"},
                     ),
                     ItemPatch(
                         op=OperacaoPatch.ADD,
-                        path="/arestas/e-contem-setor",
+                        path="/arestas/e-contem-goal",
                         value={
-                            "id": "e-contem-setor",
+                            "id": "e-contem-goal",
                             "origem_id": "proj-1",
-                            "destino_id": "setor-1",
+                            "destino_id": "goal-1",
                             "tipo": TipoAresta.CONTEM.value,
                         },
                     ),
@@ -54,7 +54,7 @@ def _configurar_servidor_com_dados(papel: str = "humano") -> tuple[GraphowMCPSer
                         path="/arestas/e-contem-sessao",
                         value={
                             "id": "e-contem-sessao",
-                            "origem_id": "setor-1",
+                            "origem_id": "proj-1",
                             "destino_id": "sess-1",
                             "tipo": TipoAresta.CONTEM.value,
                         },
@@ -69,9 +69,9 @@ def _configurar_servidor_com_dados(papel: str = "humano") -> tuple[GraphowMCPSer
                         path="/arestas/e1",
                         value={
                             "id": "e1",
-                            "origem_id": "sess-1",
+                            "origem_id": "goal-1",
                             "destino_id": "t1",
-                            "tipo": TipoAresta.PRODUZ.value,
+                            "tipo": TipoAresta.CONTEM.value,
                         },
                     ),
                 ],
@@ -158,7 +158,7 @@ def test_mcp_responder_questao_destrava_o_que_ela_bloqueia_nominal() -> None:
     servidor, kernel = _configurar_servidor_com_dados()
     operacoes = [
         ItemPatch(op=OperacaoPatch.ADD, path="/nos/q1", value={"id": "q1", "tipo": TipoNo.QUESTION.value, "rotulo": "Qual formato?", "propriedades": {"status": "aberta"}}),
-        ItemPatch(op=OperacaoPatch.ADD, path="/arestas/e-prod-q1", value={"id": "e-prod-q1", "origem_id": "sess-1", "destino_id": "q1", "tipo": TipoAresta.PRODUZ.value}),
+        ItemPatch(op=OperacaoPatch.ADD, path="/arestas/e-prod-q1", value={"id": "e-prod-q1", "origem_id": "goal-1", "destino_id": "q1", "tipo": TipoAresta.CONTEM.value}),
         ItemPatch(op=OperacaoPatch.ADD, path="/arestas/e-bloq-q1", value={"id": "e-bloq-q1", "origem_id": "q1", "destino_id": "t1", "tipo": TipoAresta.BLOQUEIA.value}),
     ]
     dados = DadosPropostaPatch("david", PapelAutor.HUMANO, operacoes, "duvida")

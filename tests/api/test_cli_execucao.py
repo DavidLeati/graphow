@@ -97,23 +97,17 @@ def _criar_sessao_no_banco(diretorio_dados: Path) -> None:
     from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
     from graphow.kernel.write_kernel import WriteKernel
 
-    nos = (
-        ("proj-1", TipoNo.PROJETO, "Projeto 1"),
-        ("setor-1", TipoNo.SETOR, "Setor 1"),
-        ("sess-1", TipoNo.SESSAO, "Sessao 1"),
-    )
-    arestas = (("contem-proj-setor", "proj-1", "setor-1"), ("contem-setor-sessao", "setor-1", "sess-1"))
+    nos = (("proj-1", TipoNo.PROJETO, "Projeto 1"), ("sess-1", TipoNo.SESSAO, "Sessao 1"))
     operacoes = [
         ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value={"id": id_no, "tipo": tipo.value, "rotulo": rotulo})
         for id_no, tipo, rotulo in nos
     ]
-    operacoes.extend(
+    operacoes.append(
         ItemPatch(
             op=OperacaoPatch.ADD,
-            path=f"/arestas/{id_aresta}",
-            value={"id": id_aresta, "origem_id": origem, "destino_id": destino, "tipo": TipoAresta.CONTEM.value},
+            path="/arestas/contem-proj-sessao",
+            value={"id": "contem-proj-sessao", "origem_id": "proj-1", "destino_id": "sess-1", "tipo": TipoAresta.CONTEM.value},
         )
-        for id_aresta, origem, destino in arestas
     )
 
     caminho = diretorio_dados / "graphow" / "graphow.db"
@@ -193,7 +187,7 @@ def test_fim_pelo_harness_encerra_sem_criar_no_e_a_sessao_vira_pendencia_nominal
     from graphow.kernel.write_kernel import WriteKernel
 
     _criar_sessao_no_banco(tmp_path)
-    _executar(["task-create", "--titulo", "Trabalho feito", "--sessao", "sess-1"], tmp_path)
+    _registrar_decisao_da_sessao_no_banco(tmp_path)
     caminho = str(tmp_path / "graphow" / "graphow.db")
     with SQLiteEventStore(caminho) as store:
         antes = {no.id for no in WriteKernel(store).obter_view().listar_todos_os_nos()}
@@ -207,6 +201,25 @@ def test_fim_pelo_harness_encerra_sem_criar_no_e_a_sessao_vira_pendencia_nominal
     assert sessao.obter_propriedade("status") == "concluida"
     assert {no.id for no in view.listar_todos_os_nos()} == antes
     assert esta_por_condensar(sessao, view)
+
+
+def _registrar_decisao_da_sessao_no_banco(diretorio_dados: Path) -> None:
+    """Uma Decision que a Sessao produz no banco resolvido: o trabalho que a sessão deixou."""
+    from graphow.core.types import PapelAutor
+    from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+    from graphow.kernel.write_kernel import WriteKernel
+
+    no = {"id": "dec-trabalho", "tipo": "Decision", "rotulo": "Trabalho feito"}
+    aresta = {"id": "produz-sess-1-dec-trabalho", "origem_id": "sess-1", "destino_id": "dec-trabalho", "tipo": "produz"}
+    operacoes = [
+        ItemPatch(op=OperacaoPatch.ADD, path="/nos/dec-trabalho", value=no),
+        ItemPatch(op=OperacaoPatch.ADD, path="/arestas/produz-sess-1-dec-trabalho", value=aresta),
+    ]
+    with SQLiteEventStore(str(diretorio_dados / "graphow" / "graphow.db")) as store:
+        recibo = WriteKernel(store).submeter_patch(
+            PropostaPatch.criar(DadosPropostaPatch("david", PapelAutor.HUMANO, operacoes))
+        )
+    assert recibo.sucesso, recibo.mensagem
 
 
 def _registrar_aprendizado_promovido_no_banco(diretorio_dados: Path) -> None:

@@ -27,16 +27,12 @@ def _construir_submissor(papel: str) -> tuple[SubmissorPatchMCP, WriteKernel]:
 
 
 def _operacoes_sessao_na_hierarquia() -> tuple[ItemPatch, ...]:
-    """Projeto → Setor → Sessão, para o trabalho criado nos testes ter onde se pendurar."""
+    """Projeto → Sessão, para o que a Sessão produz nos testes ter onde se pendurar."""
     return (
         montar_operacao_criar_no(EspecificacaoNo(id="proj-1", tipo=TipoNo.PROJETO, rotulo="Projeto")),
-        montar_operacao_criar_no(EspecificacaoNo(id="setor-1", tipo=TipoNo.SETOR, rotulo="Setor")),
-        montar_operacao_criar_aresta(
-            EspecificacaoAresta(id="contem-setor-1", origem_id="proj-1", destino_id="setor-1", tipo=TipoAresta.CONTEM)
-        ),
         montar_operacao_criar_no(EspecificacaoNo(id="sess-1", tipo=TipoNo.SESSAO, rotulo="Sessao")),
         montar_operacao_criar_aresta(
-            EspecificacaoAresta(id="contem-sess-1", origem_id="setor-1", destino_id="sess-1", tipo=TipoAresta.CONTEM)
+            EspecificacaoAresta(id="contem-sess-1", origem_id="proj-1", destino_id="sess-1", tipo=TipoAresta.CONTEM)
         ),
     )
 
@@ -50,19 +46,19 @@ def _operacao_produz(id_destino: str) -> ItemPatch:
 
 def test_submissao_registra_o_papel_da_sessao_nominal() -> None:
     """O evento persistido carrega o papel da sessão, não o do argumento."""
-    submissor, kernel = _construir_submissor("planejador")
+    submissor, kernel = _construir_submissor("humano")
     kernel.submeter_patch(
         PropostaPatch.criar(DadosPropostaPatch("david", PapelAutor.HUMANO, _operacoes_sessao_na_hierarquia()))
     )
-    operacao = montar_operacao_criar_no(EspecificacaoNo(id="t1", tipo=TipoNo.TASK, rotulo="Tarefa"))
+    operacao = montar_operacao_criar_no(EspecificacaoNo(id="d1", tipo=TipoNo.DECISION, rotulo="Decisao"))
     recibo = submissor.submeter(
-        PedidoSubmissaoMCP(operacoes=(operacao, _operacao_produz("t1")), justificativa="teste")
+        PedidoSubmissaoMCP(operacoes=(operacao, _operacao_produz("d1")), justificativa="teste")
     )
 
     assert recibo.sucesso is True
     evento = kernel.obter_evento(recibo.eventos_gerados[0])
     assert evento is not None
-    assert evento.papel == PapelAutor.PLANEJADOR
+    assert evento.papel == PapelAutor.HUMANO
     assert evento.autor == "agente"
 
 
@@ -83,23 +79,23 @@ def test_relatorio_inclui_identificadores_criados_nominal() -> None:
 
 
 def test_relatorio_de_patch_rejeitado_preserva_mensagem_edge_case() -> None:
-    """Caso de borda: patch barrado pelos portões devolve sucesso falso e motivo."""
-    submissor, _ = _construir_submissor("revisor")
+    """Caso de borda: patch barrado pelos portões (o nó sem pai) devolve sucesso falso e motivo."""
+    submissor, _ = _construir_submissor("humano")
     operacao = montar_operacao_criar_no(EspecificacaoNo(id="t1", tipo=TipoNo.TASK, rotulo="Tarefa"))
     resposta = submissor.submeter_e_relatar(
         PedidoSubmissaoMCP(operacoes=(operacao,), justificativa="tentativa indevida")
     )
     assert resposta["sucesso"] is False
-    assert "permissão" in resposta["mensagem"]
+    assert "fora da hierarquia" in resposta["mensagem"]
 
 
 def test_submissao_em_ramo_alternativo_edge_case() -> None:
     """Caso de borda: o ramo informado no pedido é respeitado pelo kernel."""
     submissor, kernel = _construir_submissor("humano")
-    operacao = montar_operacao_criar_no(EspecificacaoNo(id="n1", tipo=TipoNo.NOTE, rotulo="Nota"))
+    operacao = montar_operacao_criar_no(EspecificacaoNo(id="n1", tipo=TipoNo.DECISION, rotulo="Decisao"))
     operacoes = (*_operacoes_sessao_na_hierarquia(), operacao, _operacao_produz("n1"))
     recibo = submissor.submeter(
-        PedidoSubmissaoMCP(operacoes=operacoes, justificativa="nota", ramo_id="experimento")
+        PedidoSubmissaoMCP(operacoes=operacoes, justificativa="decisao", ramo_id="experimento")
     )
     assert recibo.sucesso is True
     assert kernel.obter_view("experimento").contem_no("n1") is True

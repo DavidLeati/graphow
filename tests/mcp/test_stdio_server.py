@@ -31,15 +31,15 @@ def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
 
 
 def _preparar_banco(caminho: Path) -> None:
-    """Projeto, Setor, Sessao e uma Task pendente, escritos pelo humano no arquivo."""
+    """Projeto, Sessao, Goal e uma Task pendente sob ele, escritos pelo humano no arquivo."""
     operacoes = (
         _no("proj", TipoNo.PROJETO),
-        _no("setor", TipoNo.SETOR),
-        _aresta("proj", "setor", TipoAresta.CONTEM),
         _no("sess", TipoNo.SESSAO),
-        _aresta("setor", "sess", TipoAresta.CONTEM),
+        _aresta("proj", "sess", TipoAresta.CONTEM),
+        _no("goal", TipoNo.GOAL),
+        _aresta("proj", "goal", TipoAresta.CONTEM),
         _no("t1", TipoNo.TASK, {"status": StatusTask.PENDENTE.value}),
-        _aresta("sess", "t1", TipoAresta.PRODUZ),
+        _aresta("goal", "t1", TipoAresta.CONTEM),
     )
     with SQLiteEventStore(str(caminho)) as store:
         kernel = montar_kernel_sqlite(store)

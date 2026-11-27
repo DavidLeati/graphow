@@ -11,24 +11,18 @@ from pathlib import Path
 
 
 def _operacoes_sessao_na_hierarquia(id_sessao: str) -> list[ItemPatch]:
-    """Monta Projeto → Setor → Sessão num só lote, para a Sessão não nascer órfã."""
-    nos = (
-        ("proj-1", TipoNo.PROJETO, "Projeto 1"),
-        ("setor-1", TipoNo.SETOR, "Setor 1"),
-        (id_sessao, TipoNo.SESSAO, "Sessao 1"),
-    )
-    arestas = (("contem-proj-setor", "proj-1", "setor-1"), ("contem-setor-sessao", "setor-1", id_sessao))
+    """Monta Projeto → Sessão num só lote, para a Sessão não nascer órfã."""
+    nos = (("proj-1", TipoNo.PROJETO, "Projeto 1"), (id_sessao, TipoNo.SESSAO, "Sessao 1"))
     operacoes = [
         ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value={"id": id_no, "tipo": tipo.value, "rotulo": rotulo})
         for id_no, tipo, rotulo in nos
     ]
-    operacoes.extend(
+    operacoes.append(
         ItemPatch(
             op=OperacaoPatch.ADD,
-            path=f"/arestas/{id_aresta}",
-            value={"id": id_aresta, "origem_id": origem, "destino_id": destino, "tipo": TipoAresta.CONTEM.value},
+            path="/arestas/contem-proj-sessao",
+            value={"id": "contem-proj-sessao", "origem_id": "proj-1", "destino_id": id_sessao, "tipo": TipoAresta.CONTEM.value},
         )
-        for id_aresta, origem, destino in arestas
     )
     return operacoes
 

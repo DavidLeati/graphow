@@ -35,10 +35,8 @@ def _montar_kernel() -> WriteKernel:
         papel=PapelAutor.HUMANO,
         operacoes=[
             _no("proj", TipoNo.PROJETO, "Projeto"),
-            _no("setor", TipoNo.SETOR, "Setor"),
-            _aresta("proj", "setor", TipoAresta.CONTEM),
             _no("sess", TipoNo.SESSAO, "Sessao"),
-            _aresta("setor", "sess", TipoAresta.CONTEM),
+            _aresta("proj", "sess", TipoAresta.CONTEM),
             _no("dec-1", TipoNo.DECISION, "Transacao unica por lote"),
             _aresta("sess", "dec-1", TipoAresta.PRODUZ),
             _no("ev-1", TipoNo.EVIDENCE, "Sonda de 17 casos"),
