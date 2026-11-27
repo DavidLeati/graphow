@@ -1,4 +1,4 @@
-"""Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano.
+"""Ferramentas MCP do gerente: definir o Goal, registrar uma decisão (do Goal ou da sessão), ler as dúvidas e aprovar o plano.
 
 O servidor abre com o papel humano, e o que estas ferramentas gravam é do
 humano. O Goal pende do Projeto do repositório e o que ele guarda pende dele
@@ -13,6 +13,7 @@ from typing import Any
 from graphow.core import aceite as a
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
+from graphow.mcp.decisao_da_sessao import operacoes_de_decisao_da_sessao
 from graphow.mcp.espera import PoliticaEspera, Relogio, RelogioMonotonico
 from graphow.mcp.goal_do_gerente import (
     ArgumentoRecusado,
@@ -28,6 +29,7 @@ from graphow.mcp.goal_do_gerente import (
     recusar_spec_fixada,
 )
 from graphow.mcp.questoes_do_goal import goals_do_pedido, ha_questao_aberta, questoes_dos_goals
+from graphow.mcp.sessao_da_escrita import operacoes_da_sessao
 from graphow.mcp.submissao import ContextoFerramentaMCP, PedidoSubmissaoMCP, SubmissorPatchMCP
 from graphow.orquestrador.aprovacao_do_plano import aprovar_o_plano
 from graphow.orquestrador.livro_razao import aresta, no, operacoes_do_projeto, propriedade
@@ -134,7 +136,13 @@ class FerramentasDoGerente:
         return operacoes, ids
 
     def registrar_decisao(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
-        """Grava uma Decision (ou restrição) num Goal que já existe; `substitui` aponta a que ela troca."""
+        """Grava uma Decision (ou restrição) num Goal que já existe, ou produzida pela Sessao; `substitui` aponta a que ela troca."""
+        if bool(argumentos.get("id_goal")) == bool(argumentos.get("id_sessao")):
+            raise ArgumentoRecusado("informe o id_goal (a decisao do Goal) ou o id_sessao (a da sessao): um so", {"campo": "id_goal", "ou": "id_sessao"})
+        if argumentos.get("id_sessao"):
+            return self._decisao_da_sessao(argumentos)
+        if "repositorio" in argumentos:
+            raise ArgumentoRecusado("o repositorio vale so com id_sessao: o Goal ja tem o Projeto dele", {"campo": "repositorio"})
         view = self._view()
         id_goal = str(argumentos["id_goal"])
         recusar_spec_fixada(goal_existente(view, id_goal), "id_goal", "a decisao ou restricao nova")
@@ -143,6 +151,19 @@ class FerramentasDoGerente:
             operacoes=tuple(operacoes),
             justificativa=f"Decisao do Goal {id_goal}: {str(argumentos['texto'])[:80]}",
             identificadores_criados={"id_goal": id_goal, "id_decisao": id_decisao},
+        )
+        return self._submissor.submeter_e_relatar(pedido)
+
+    def _decisao_da_sessao(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
+        """A Decision produzida pela Sessao; a Sessao e o Projeto dela nascem no mesmo lote se faltam."""
+        view = self._view()
+        id_sessao = str(argumentos["id_sessao"])
+        sessao = operacoes_da_sessao(view, id_sessao, str(argumentos.get("repositorio") or ""))
+        operacoes, id_decisao = operacoes_de_decisao_da_sessao(view, id_sessao, argumentos)
+        pedido = PedidoSubmissaoMCP(
+            operacoes=tuple(sessao + operacoes),
+            justificativa=f"Decisao da sessao {id_sessao}: {str(argumentos['texto'])[:80]}",
+            identificadores_criados={"id_sessao": id_sessao, "id_decisao": id_decisao},
         )
         return self._submissor.submeter_e_relatar(pedido)
 

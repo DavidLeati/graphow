@@ -47,7 +47,7 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
         },
         obrigatorias=("id_alvo",),
     ),
-    _ferramenta("expandir_no", "Devolve a ficha completa de um no e as arestas que chegam e saem dele.", {"id_no": _texto("ID do no.")}, obrigatorias=("id_no",)),
+    _ferramenta("expandir_no", "A ficha completa de um no e as arestas que chegam e saem dele.", {"id_no": _texto("ID do no.")}, obrigatorias=("id_no",)),
     _ferramenta(
         "buscar",
         "Busca textual ranqueada em rotulos e propriedades; devolve 'total' e 'truncado'.",
@@ -62,17 +62,17 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
     ),
     _ferramenta(
         "responder_questao",
-        "Responde uma Question e destrava a Task que ela bloqueia. E do humano.",
+        "Responde uma Question e destrava a Task que ela bloqueia.",
         {"id_questao": _texto("ID da Question."), "resposta": _texto("A resposta, por extenso.")},
         obrigatorias=("id_questao", "resposta"),
     ),
     _ferramenta(
         "definir_goal",
-        "Cria ou atualiza um Goal num lote so, sob o Projeto do repositorio: criterios, decisoes e restricoes pendem do Goal. "
+        "Cria ou atualiza um Goal, sob o Projeto do repositorio: criterios, decisoes e restricoes pendem do Goal. "
         "Criar exige repositorio, titulo e criterios e recusa titulo ja usado no Projeto (use id_goal). "
         "Atualizar exige id_goal; o Goal adotado pelo orquestrador tem a spec fixada e recusa.",
         {
-            "repositorio": _texto("Pasta dentro do repositorio; acha ou cria o Projeto. So para criar."),
+            "repositorio": _texto("Pasta do repositorio; acha ou cria o Projeto. So para criar."),
             "id_goal": _texto("Goal a atualizar. Omitido, cria um Goal novo."),
             "titulo": _texto_cheio("Titulo do Goal."),
             "descricao": _texto("O que o Goal pede."),
@@ -84,15 +84,17 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
     ),
     _ferramenta(
         "registrar_decisao",
-        "Grava uma Decision (ou restricao) num Goal que ja existe.",
+        "Grava uma Decision (ou restricao) num Goal (id_goal) ou da sessao (id_sessao).",
         {
             "id_goal": _texto("ID do Goal."),
+            "id_sessao": _texto("ID da Sessao (nasce se nao existe)."),
+            "repositorio": _texto("Com id_sessao nova: pasta do repositorio."),
             "texto": _texto_cheio("A decisao, por extenso."),
             "motivo": _texto_cheio("Por que."),
             "tipo": _escolha(a.TIPOS_DA_DECISION, "decisao (padrao) ou restricao."),
             "substitui": _texto("ID da Decision que esta substitui."),
         },
-        obrigatorias=("id_goal", "texto", "motivo"),
+        obrigatorias=("texto", "motivo"),
     ),
     _ferramenta(
         "questoes",
@@ -100,14 +102,14 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
         "Exige id_goal ou repositorio.",
         {
             "id_goal": _texto("Goal cujas duvidas listar."),
-            "repositorio": _texto("Pasta dentro do repositorio: lista as duvidas dos Goals do Projeto dele."),
+            "repositorio": _texto("Pasta do repositorio: as duvidas dos Goals do Projeto dele."),
             "status": _escolha(STATUS_DA_QUESTAO, "So as duvidas neste status."),
             "aguardar_segundos": {"type": "number", "description": "Espera ate esse prazo, no maximo 300, por uma duvida aberta."},
         },
     ),
     _ferramenta(
         "aprovar_plano",
-        "Aprova o plano e os testes de aceite do Goal, no commit deles: o portao do graphow orquestrar. E do humano.",
+        "Aprova o plano e os testes de aceite do Goal, no commit deles: o portao do graphow orquestrar.",
         {"id_goal": _texto("ID do Goal parado no portao do plano.")},
         obrigatorias=("id_goal",),
     ),

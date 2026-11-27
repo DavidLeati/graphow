@@ -10,18 +10,19 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-27 módulos · 3309 linhas · 28 classes
+28 módulos · 3370 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
 | [`mcp/construtores_de_schema.py`](#mcpconstrutoresdeschema) | 46 | Construtores do schema das ferramentas MCP de schema completo: tipo e descrição em cada propriedade. |
+| [`mcp/decisao_da_sessao.py`](#mcpdecisaodasessao) | 38 | A Decision que a sessão grava sem Goal: produzida pela Sessao, como a Evidence. |
 | [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 54 | As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`. |
-| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 116 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
+| [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 118 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/descricao_da_questao.py`](#mcpdescricaodaquestao) | 51 | A dúvida (Question) como a ferramenta MCP a devolve. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
 | [`mcp/evidencia_da_sessao.py`](#mcpevidenciadasessao) | 72 | A Evidence que a sessão grava: o ponteiro inteiro, conferido antes de o lote chegar ao kernel. |
-| [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 169 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano. |
+| [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 190 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão (do Goal ou da sessão), ler as dúvidas e aprovar o plano. |
 | [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
 | [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
@@ -79,6 +80,14 @@ Construtores do schema das ferramentas MCP de schema completo: tipo e descriçã
 - `lista(item: Mapping[str, Any], descricao: str) -> dict[str, Any]` — Propriedade de lista, com o schema de cada item.
 - `objeto(propriedades: Mapping[str, Any], obrigatorias: tuple[str, ...]) -> dict[str, Any]` — Objeto fechado: so as propriedades declaradas, e as obrigatorias presentes.
 - `ferramenta(nome: str, descricao: str, propriedades: Mapping[str, Any]) -> Definicao` — A definicao MCP de uma ferramenta: nome, descricao e o `inputSchema` fechado.
+
+## `mcp/decisao_da_sessao.py`
+
+A Decision que a sessão grava sem Goal: produzida pela Sessao, como a Evidence.
+
+### Funções do módulo
+
+- `operacoes_de_decisao_da_sessao(view: GrafoView, id_sessao: str, decisao: Mapping[str, Any]) -> tuple[list[ItemPatch], str]` — A Decision produzida pela Sessao, com o motivo, e o id dela; `substitui` aponta a que ela troca.
 
 ## `mcp/definicoes_da_memoria.py`
 
@@ -175,7 +184,7 @@ A Evidence que a sessão grava: o ponteiro inteiro, conferido antes de o lote ch
 
 ## `mcp/ferramentas_do_gerente.py`
 
-Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvidas e aprovar o plano.
+Ferramentas MCP do gerente: definir o Goal, registrar uma decisão (do Goal ou da sessão), ler as dúvidas e aprovar o plano.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
@@ -187,7 +196,7 @@ Ferramentas MCP do gerente: definir o Goal, registrar uma decisão, ler as dúvi
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas do gerente aos seus executores.
 - `definir_goal(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria ou atualiza o Goal e o que pende dele, num lote só.
-- `registrar_decisao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava uma Decision (ou restrição) num Goal que já existe; `substitui` aponta a que ela troca.
+- `registrar_decisao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava uma Decision (ou restrição) num Goal que já existe, ou produzida pela Sessao; `substitui` aponta a que ela troca.
 - `aprovar_plano(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Aprova o plano e os testes de aceite do Goal, pelo mesmo caminho do `graphow orquestrar --aprovar-plano`.
 - `questoes(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As dúvidas do Goal ou do repositório; com `aguardar_segundos`, espera uma aberta ou o prazo.
 
