@@ -8,6 +8,7 @@ from graphow.core.types import PapelAutor, StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 
 ORCAMENTO: int = 1500
 
@@ -39,18 +40,25 @@ def _submeter(kernel: WriteKernel, operacoes: list[ItemPatch], papel: PapelAutor
 
 
 def _montar_kernel(status_da_sessao: str = StatusSessao.CONCLUIDA.value) -> WriteKernel:
-    """Projeto, setor e uma sessão com decisão, dúvida aberta, restrição e artefato."""
+    """Projeto e uma Sessao sob ele, com a decisão que ela produz e o que o banco antigo a faz produzir.
+
+    A decisão entra pelos portões. A dúvida aberta, a restrição, o artefato e a tarefa que a
+    Sessao produz são da forma antiga: entram como evento, sem portão, e seguem lidos.
+    """
     kernel = montar_kernel_em_memoria()
     _submeter(
         kernel,
         [
             _no("proj", TipoNo.PROJETO, "Projeto"),
-            _no("setor", TipoNo.SETOR, "Setor"),
-            _aresta("proj", "setor", TipoAresta.CONTEM),
             _no("sess", TipoNo.SESSAO, "Fatia 2", status=status_da_sessao, resumo="tres tarefas fechadas"),
-            _aresta("setor", "sess", TipoAresta.CONTEM),
+            _aresta("proj", "sess", TipoAresta.CONTEM),
             _no("dec-a", TipoNo.DECISION, "Transacao unica por lote"),
             _aresta("sess", "dec-a", TipoAresta.PRODUZ),
+        ],
+    )
+    gravar_legado(
+        kernel,
+        [
             _no("q-1", TipoNo.QUESTION, "TTL estrito?", status="aberta"),
             _aresta("sess", "q-1", TipoAresta.PRODUZ),
             _no("const-1", TipoNo.CONSTRAINT, "Zero dependencias"),
@@ -59,6 +67,26 @@ def _montar_kernel(status_da_sessao: str = StatusSessao.CONCLUIDA.value) -> Writ
             _aresta("sess", "art-1", TipoAresta.PRODUZ),
             _no("t-1", TipoNo.TASK, "Tarefa feita", status="concluido"),
             _aresta("sess", "t-1", TipoAresta.PRODUZ),
+        ],
+    )
+    return kernel
+
+
+def _kernel_com_a_sessao_sob_um_setor() -> WriteKernel:
+    """A mesma Sessao, pendurada num Setor como o banco antigo a guarda."""
+    kernel = montar_kernel_em_memoria()
+    gravar_legado(
+        kernel,
+        [
+            _no("proj", TipoNo.PROJETO, "Projeto"),
+            _no("setor", TipoNo.SETOR, "Setor"),
+            _aresta("proj", "setor", TipoAresta.CONTEM),
+            _no("sess", TipoNo.SESSAO, "Fatia 2", status=StatusSessao.CONCLUIDA.value),
+            _aresta("setor", "sess", TipoAresta.CONTEM),
+            _no("dec-a", TipoNo.DECISION, "Transacao unica por lote"),
+            _aresta("sess", "dec-a", TipoAresta.PRODUZ),
+            _no("art-1", TipoNo.ARTIFACT, "kernel.py", commit="c0ffee0000000000000000000000000000000000"),
+            _aresta("sess", "art-1", TipoAresta.PRODUZ),
         ],
     )
     return kernel
@@ -89,19 +117,27 @@ def test_sessao_ativa_nao_ganha_fechamento_edge_case() -> None:
     assert TITULO_FECHAMENTO not in conteudo
 
 
-def test_panorama_do_setor_carrega_o_fechamento_da_sessao_nominal() -> None:
+def test_panorama_do_projeto_carrega_o_fechamento_da_sessao_nominal() -> None:
     """A linha da sessão no panorama diz o que vigora, sem que ninguém a abra."""
-    conteudo = _vista(_montar_kernel(), "setor")
+    conteudo = _vista(_montar_kernel(), "proj")
 
     assert "vigora: dec-a" in conteudo
     assert "aberto: 1 duvidas" in conteudo
     assert "ultimo artefato: art-1" in conteudo
 
 
+def test_panorama_do_setor_legado_carrega_o_fechamento_da_sessao_antiga_edge_case() -> None:
+    """Caso de borda: a Sessao que o banco antigo guarda sob um Setor segue lida pelo fechamento."""
+    conteudo = _vista(_kernel_com_a_sessao_sob_um_setor(), "setor")
+
+    assert "vigora: dec-a" in conteudo
+    assert "ultimo artefato: art-1" in conteudo
+
+
 def test_condensacao_de_agente_abre_a_vista_marcada_como_nao_confiavel_nominal() -> None:
     """A prosa escrita por agente vira a leitura padrão, com a marca que a qualifica."""
     kernel = _montar_kernel()
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no(

@@ -7,6 +7,7 @@ promoção para o Projeto que o contém.
 """
 
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no
 
 SETOR: str = "setor-a"
@@ -16,10 +17,22 @@ APRENDIZADO: str = "apr-a"
 
 
 def kernel_do_aprendizado_promovido_ao_setor() -> WriteKernel:
-    """Projeto A com Setor, Sessao e o Aprendizado promovido ao Setor; Goal e Task sob cada Projeto."""
-    return kernel_com(
+    """Goal e Task sob cada Projeto, e o Setor, a Sessao e o Aprendizado promovido ao Setor gravados como o banco antigo."""
+    kernel = kernel_com(
         (
             no(PROJETO_A, "Projeto"),
+            no("goal-a", "Goal", descricao="Validar o e-mail"),
+            aresta(PROJETO_A, "goal-a", "contem"),
+            no("task-a", "Task", status="pendente"),
+            aresta("goal-a", "task-a", "contem"),
+            no(PROJETO_B, "Projeto"),
+            no("goal-b", "Goal", descricao="Validar o telefone"),
+            aresta(PROJETO_B, "goal-b", "contem"),
+        )
+    )
+    gravar_legado(
+        kernel,
+        (
             no(SETOR, "Setor"),
             aresta(PROJETO_A, SETOR, "contem"),
             no("sess-a", "Sessao", status="concluida"),
@@ -30,12 +43,6 @@ def kernel_do_aprendizado_promovido_ao_setor() -> WriteKernel:
             aresta("sess-a", APRENDIZADO, "produz"),
             aresta(APRENDIZADO, "ev-a", "deriva_de"),
             aresta(APRENDIZADO, SETOR, "vale_para"),
-            no("goal-a", "Goal", descricao="Validar o e-mail"),
-            aresta(PROJETO_A, "goal-a", "contem"),
-            no("task-a", "Task", status="pendente"),
-            aresta("goal-a", "task-a", "contem"),
-            no(PROJETO_B, "Projeto"),
-            no("goal-b", "Goal", descricao="Validar o telefone"),
-            aresta(PROJETO_B, "goal-b", "contem"),
-        )
+        ),
     )
+    return kernel

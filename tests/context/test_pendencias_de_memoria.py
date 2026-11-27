@@ -12,6 +12,7 @@ from graphow.context.pendencias_de_memoria import (
 from graphow.core.orquestracao import ACAO_DE_CONDENSAR, ACAO_DE_CONSOLIDAR
 from graphow.kernel.patch_models import ItemPatch
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no, submeter
 
 
@@ -49,7 +50,7 @@ def test_sessao_com_a_note_de_condensacao_nao_e_pendencia_nominal() -> None:
         aresta("nota", "dec-s-1", "deriva_de"),
     )
     kernel = _kernel(_sessao("s-1"), _sessao("s-2"))
-    assert submeter(kernel, nota).sucesso
+    gravar_legado(kernel, nota)
 
     assert _ids(kernel) == ["s-2"]
 
@@ -63,16 +64,17 @@ def test_as_mais_recentes_vem_primeiro_nominal() -> None:
 
 def test_a_sessao_sob_um_setor_do_projeto_tambem_conta_nominal() -> None:
     """O banco do dono guarda as sessões sob o Setor; o Projeto que o contém as pede."""
-    kernel = kernel_com(
+    kernel = kernel_com((no("proj", "Projeto"),))
+    gravar_legado(
+        kernel,
         (
-            no("proj", "Projeto"),
             no("setor", "Setor"),
             aresta("proj", "setor", "contem"),
             no("s-velha", "Sessao", status="concluida"),
             aresta("setor", "s-velha", "contem"),
             no("dec-velha", "Decision"),
             aresta("s-velha", "dec-velha", "produz"),
-        )
+        ),
     )
 
     assert _ids(kernel) == ["s-velha"]
@@ -98,8 +100,8 @@ def _task_antiga(id_task: str, id_sessao: str, acao: str, status: str) -> tuple[
 def test_task_antiga_de_condensar_nao_e_lida_nem_conta_como_trabalho_edge_case() -> None:
     """T4f6.1: a Task pendente antiga não é pendência, e sozinha não é trabalho a condensar."""
     kernel = _kernel(_sessao("s-so-task", com_trabalho=False), _sessao("s-com-task"))
-    assert submeter(kernel, _task_antiga("task-condensar-1", "s-so-task", ACAO_DE_CONDENSAR, "pendente")).sucesso
-    assert submeter(kernel, _task_antiga("task-condensar-2", "s-com-task", ACAO_DE_CONDENSAR, "concluido")).sucesso
+    gravar_legado(kernel, _task_antiga("task-condensar-1", "s-so-task", ACAO_DE_CONDENSAR, "pendente"))
+    gravar_legado(kernel, _task_antiga("task-condensar-2", "s-com-task", ACAO_DE_CONDENSAR, "concluido"))
 
     view = kernel.obter_view()
     assert tem_trabalho_a_condensar("s-so-task", view) is False
@@ -200,7 +202,7 @@ def test_o_global_lotado_aparece_uma_vez_nos_lotados_do_ramo_edge_case() -> None
 def test_task_antiga_de_consolidar_nao_conta_como_pedido_pendente_edge_case() -> None:
     """T4f6.1: a Task antiga pendente não esconde o alcance lotado."""
     kernel = kernel_com((no("proj", "Projeto"), *_vigentes(LIMITE_DE_VIGENTES_POR_ALCANCE + 1)))
-    assert submeter(kernel, _task_antiga("task-consolidar-1", "s-velha", ACAO_DE_CONSOLIDAR, "pendente")).sucesso
+    gravar_legado(kernel, _task_antiga("task-consolidar-1", "s-velha", ACAO_DE_CONSOLIDAR, "pendente"))
 
     assert _consolidar(kernel) == [("proj", 13)]
 
@@ -226,7 +228,7 @@ def test_aprendizado_registrado_e_nao_promovido_espera_promocao_nominal() -> Non
     assert submeter(kernel, _aprendizado("apr-velho")).sucesso
     assert submeter(kernel, _aprendizado("apr-novo")).sucesso
     assert submeter(kernel, _aprendizado("apr-no-projeto", alcance="proj")).sucesso
-    assert submeter(kernel, (no("setor", "Setor"), aresta("proj", "setor", "contem"), *_aprendizado("apr-no-setor", alcance="setor"))).sucesso
+    gravar_legado(kernel, (no("setor", "Setor"), aresta("proj", "setor", "contem"), *_aprendizado("apr-no-setor", alcance="setor")))
 
     assert _por_promover(kernel) == ["apr-novo", "apr-velho"]
 

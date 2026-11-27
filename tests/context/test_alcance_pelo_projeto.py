@@ -5,7 +5,8 @@ from graphow.context.materializer import MaterializadorContexto, RequisicaoVista
 from graphow.core.types import PapelAutor
 from graphow.projection.graph_view import GrafoView
 from tests.context.cenario_de_alcance import APRENDIZADO, PROJETO_A, kernel_do_aprendizado_promovido_ao_setor
-from tests.kernel.lotes_sob_o_projeto import aresta, no, submeter
+from tests.apoio_do_livro import gravar_legado
+from tests.kernel.lotes_sob_o_projeto import aresta, no
 
 ORCAMENTO: int = 2000
 
@@ -53,7 +54,7 @@ def test_aprendizado_do_setor_chega_a_outro_setor_do_mesmo_projeto_edge_case() -
     """Caso de borda: valer para o Projeto é valer para todos os Setores dele, não só para o Setor gravado."""
     kernel = kernel_do_aprendizado_promovido_ao_setor()
 
-    assert submeter(kernel, (no("setor-b", "Setor"), aresta(PROJETO_A, "setor-b", "contem"))).sucesso
+    gravar_legado(kernel, (no("setor-b", "Setor"), aresta(PROJETO_A, "setor-b", "contem")))
     view = kernel.obter_view()
     alvo = view.obter_no("setor-b")
     assert alvo is not None

@@ -19,6 +19,7 @@ from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import WriteKernel
+from tests.apoio_do_livro import gravar_legado
 
 ORCAMENTO: int = 2000
 
@@ -50,15 +51,15 @@ def _submeter(kernel: WriteKernel, operacoes: list[ItemPatch], papel: PapelAutor
 
 
 def _hierarquia(sufixo: str, titulo_da_tarefa: str) -> list[ItemPatch]:
-    """Projeto, setor, sessão e uma tarefa, todos com o sufixo informado."""
+    """Projeto, Goal com uma tarefa e a Sessao da memória, todos com o sufixo informado."""
     return [
         _no(f"proj-{sufixo}", TipoNo.PROJETO, f"Projeto {sufixo}"),
-        _no(f"setor-{sufixo}", TipoNo.SETOR, f"Setor {sufixo}"),
-        _aresta(f"proj-{sufixo}", f"setor-{sufixo}", TipoAresta.CONTEM),
+        _no(f"goal-{sufixo}", TipoNo.GOAL, f"Goal {sufixo}"),
+        _aresta(f"proj-{sufixo}", f"goal-{sufixo}", TipoAresta.CONTEM),
         _no(f"sess-{sufixo}", TipoNo.SESSAO, f"Sessao {sufixo}"),
-        _aresta(f"setor-{sufixo}", f"sess-{sufixo}", TipoAresta.CONTEM),
+        _aresta(f"proj-{sufixo}", f"sess-{sufixo}", TipoAresta.CONTEM),
         _no(f"task-{sufixo}", TipoNo.TASK, titulo_da_tarefa, status="pendente"),
-        _aresta(f"sess-{sufixo}", f"task-{sufixo}", TipoAresta.PRODUZ),
+        _aresta(f"goal-{sufixo}", f"task-{sufixo}", TipoAresta.CONTEM),
     ]
 
 
@@ -84,7 +85,7 @@ def _montar_kernel() -> WriteKernel:
             _aresta("sess-a", "ev-a", TipoAresta.PRODUZ),
             *_hierarquia("b", "Escolher a politica de eviccao"),
             _no("task-b2", TipoNo.TASK, "Migrar o banco antigo", status="pendente"),
-            _aresta("sess-b", "task-b2", TipoAresta.PRODUZ),
+            _aresta("goal-b", "task-b2", TipoAresta.CONTEM),
         ],
     )
     _submeter(
@@ -94,7 +95,7 @@ def _montar_kernel() -> WriteKernel:
             *_aprendizado("apr-proj", "Lote recusado inteiro sem contencao"),
             _aresta("apr-proj", "proj-a", TipoAresta.VALE_PARA),
             *_aprendizado("apr-setor", "Politica de eviccao por LRU com teto", como_aplicar="Meca o teto antes"),
-            _aresta("apr-setor", "setor-a", TipoAresta.VALE_PARA),
+            _aresta("apr-setor", "proj-a", TipoAresta.VALE_PARA),
             *_aprendizado("apr-velho", "Rollup incremental por aresta"),
             _aresta("apr-velho", "proj-a", TipoAresta.VALE_PARA),
             _aresta("apr-proj", "apr-velho", TipoAresta.SUBSTITUI),
@@ -105,7 +106,7 @@ def _montar_kernel() -> WriteKernel:
             *_aprendizado("apr-solto", "Nunca promovido"),
         ],
     )
-    _submeter(kernel, _aprendizado("apr-agente", "Escrito por agente", origem="ev-a"), PapelAutor.EXECUTOR)
+    gravar_legado(kernel, _aprendizado("apr-agente", "Escrito por agente", origem="ev-a"), PapelAutor.EXECUTOR)
     _submeter(kernel, [_aresta("apr-agente", "proj-a", TipoAresta.VALE_PARA)])
     return kernel
 
@@ -149,7 +150,7 @@ def test_substituto_sem_promocao_nao_tira_o_antigo_da_vista_edge_case() -> None:
     """Caso de borda: substituir é propor; até o humano promover o novo, o antigo vale, avisado."""
     kernel = _montar_kernel()
     novo = _aprendizado("apr-novo", "Politica de eviccao por LRU com teto e janela", origem="ev-a")
-    _submeter(kernel, novo, PapelAutor.EXECUTOR)
+    gravar_legado(kernel, novo, PapelAutor.EXECUTOR)
     _submeter(kernel, [_aresta("apr-novo", "apr-setor", TipoAresta.SUBSTITUI)])
 
     conteudo = _vista(kernel, "task-a")
@@ -175,28 +176,30 @@ def test_outro_projeto_recebe_o_global_e_nao_casa_lexicalmente_entre_projetos_no
     assert "[apr-proj]" not in conteudo
 
 
-def test_promovido_a_outro_setor_do_mesmo_projeto_chega_por_heranca_sem_casar_palavras_nominal() -> None:
-    """T4o1: promover a um Setor é promover ao Projeto que o contém, então nem a T4p1.2 (duas palavras) o segura."""
+def test_promovido_a_um_setor_legado_do_projeto_chega_por_heranca_sem_casar_palavras_nominal() -> None:
+    """T4o1: o Setor que o banco antigo guarda é lido como o Projeto que o contém, então nem a T4p1.2 o segura."""
     kernel = _montar_kernel()
-    _submeter(
+    gravar_legado(
         kernel,
         [
             _no("setor-a2", TipoNo.SETOR, "Outro Setor"),
             _aresta("proj-a", "setor-a2", TipoAresta.CONTEM),
-            *_aprendizado("apr-duas", "Estrategia de eviccao com cache dedicado"),
-            _aresta("apr-duas", "setor-a2", TipoAresta.VALE_PARA),
-            *_aprendizado("apr-uma", "Estrategia com cache simples"),
-            _aresta("apr-uma", "setor-a2", TipoAresta.VALE_PARA),
         ],
     )
     _submeter(
         kernel,
         [
-            _no("sess-a2", TipoNo.SESSAO, "Sessao A2"),
-            _aresta("setor-a2", "sess-a2", TipoAresta.CONTEM),
+            *_aprendizado("apr-duas", "Estrategia de eviccao com cache dedicado"),
+            *_aprendizado("apr-uma", "Estrategia com cache simples"),
+            _no("goal-a2", TipoNo.GOAL, "Goal A2"),
+            _aresta("proj-a", "goal-a2", TipoAresta.CONTEM),
             _no("task-a2", TipoNo.TASK, "Ajustar cache sem eviccao", status="pendente"),
-            _aresta("sess-a2", "task-a2", TipoAresta.PRODUZ),
+            _aresta("goal-a2", "task-a2", TipoAresta.CONTEM),
         ],
+    )
+    gravar_legado(
+        kernel,
+        [_aresta("apr-duas", "setor-a2", TipoAresta.VALE_PARA), _aresta("apr-uma", "setor-a2", TipoAresta.VALE_PARA)],
     )
 
     conteudo = _vista(kernel, "task-a")
@@ -214,20 +217,18 @@ def test_casamento_lexical_ordena_pela_raridade_das_palavras_entre_vigentes_nomi
     _submeter(
         kernel,
         [
-            _no("setor-a2", TipoNo.SETOR, "Outro Setor"),
-            _aresta("proj-a", "setor-a2", TipoAresta.CONTEM),
-            _no("sess-a2", TipoNo.SESSAO, "Sessao A2"),
-            _aresta("setor-a2", "sess-a2", TipoAresta.CONTEM),
+            _no("goal-a2", TipoNo.GOAL, "Goal A2"),
+            _aresta("proj-a", "goal-a2", TipoAresta.CONTEM),
             _no("task-a2", TipoNo.TASK, "Calibrar shard quorum eviccao cache", status="pendente"),
-            _aresta("sess-a2", "task-a2", TipoAresta.PRODUZ),
+            _aresta("goal-a2", "task-a2", TipoAresta.CONTEM),
             *_aprendizado("apr-raro", "Ajuste de shard com quorum fixo"),
-            _aresta("apr-raro", "setor-a", TipoAresta.VALE_PARA),
+            _aresta("apr-raro", "proj-a", TipoAresta.VALE_PARA),
             *_aprendizado("apr-comum-1", "Politica de eviccao de cache 1"),
             _aresta("apr-comum-1", "proj-b", TipoAresta.VALE_PARA),
             *_aprendizado("apr-comum-2", "Politica de eviccao de cache 2"),
             _aresta("apr-comum-2", "proj-b", TipoAresta.VALE_PARA),
             *_aprendizado("apr-comum", "Politica de eviccao do cache local"),
-            _aresta("apr-comum", "setor-a", TipoAresta.VALE_PARA),
+            _aresta("apr-comum", "proj-a", TipoAresta.VALE_PARA),
         ],
     )
     view = kernel.obter_view()
@@ -244,16 +245,14 @@ def test_casamento_lexical_recusa_candidato_com_uma_palavra_so_edge_case() -> No
     _submeter(
         kernel,
         [
-            _no("setor-a2", TipoNo.SETOR, "Outro Setor"),
-            _aresta("proj-a", "setor-a2", TipoAresta.CONTEM),
-            _no("sess-a2", TipoNo.SESSAO, "Sessao A2"),
-            _aresta("setor-a2", "sess-a2", TipoAresta.CONTEM),
+            _no("goal-a2", TipoNo.GOAL, "Goal A2"),
+            _aresta("proj-a", "goal-a2", TipoAresta.CONTEM),
             _no("task-a2", TipoNo.TASK, "Calibrar shard quorum eviccao cache", status="pendente"),
-            _aresta("sess-a2", "task-a2", TipoAresta.PRODUZ),
+            _aresta("goal-a2", "task-a2", TipoAresta.CONTEM),
             *_aprendizado("apr-duas", "Ajuste de shard com quorum fixo"),
-            _aresta("apr-duas", "setor-a", TipoAresta.VALE_PARA),
+            _aresta("apr-duas", "proj-a", TipoAresta.VALE_PARA),
             *_aprendizado("apr-uma", "Revisar o cache de leitura"),
-            _aresta("apr-uma", "setor-a", TipoAresta.VALE_PARA),
+            _aresta("apr-uma", "proj-a", TipoAresta.VALE_PARA),
         ],
     )
     view = kernel.obter_view()
@@ -308,7 +307,7 @@ def test_como_aplicar_origem_e_alcance_viajam_na_linha_do_que_casa_com_o_alvo_no
     linha = _linha_de(_vista(_montar_kernel(), "task-a"), "apr-setor")
 
     assert "-> como aplicar: Meca o teto antes" in linha
-    assert "[vale_para setor-a]" in linha
+    assert "[vale_para proj-a]" in linha
     assert "[origem: dec-a]" in linha
 
 
