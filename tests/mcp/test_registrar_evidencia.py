@@ -87,13 +87,13 @@ def test_a_recusa_do_ponteiro_diz_o_campo_no_contexto_edge_case(tmp_path: Path) 
     assert "campo=linhas" in resposta["erro"]
 
 
-def test_o_kernel_segue_recusando_o_que_a_ferramenta_deixaria_passar_edge_case(tmp_path: Path) -> None:
-    """A recusa do kernel chega com o modo de falha e a mensagem: o trecho tem mais linhas que a faixa."""
+def test_trecho_com_mais_linhas_que_a_faixa_e_recusado_nomeando_as_linhas_edge_case(tmp_path: Path) -> None:
+    """A conferencia da faixa e a do kernel (as mesmas funcoes): o trecho de 3 linhas nao cabe na faixa de 1."""
     servidor, kernel = banco_vazio()
     ponteiro = {**EVIDENCIA_DE_ARQUIVO, "linhas": "1", "trecho": "a\nb\nc"}
 
     resposta = servidor.executar_ferramenta("registrar_evidencia", _pedido(tmp_path, ponteiro))
 
     assert resposta["sucesso"] is False
-    assert "linhas" in (resposta.get("mensagem") or resposta.get("erro", ""))
+    assert "3 linhas" in resposta["erro"]
     assert total_de_nos(kernel) == 0
