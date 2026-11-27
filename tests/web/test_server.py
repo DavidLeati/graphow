@@ -95,7 +95,9 @@ def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> N
             canvas = json.loads(resp.read().decode("utf-8"))
 
         assert busca["total"] == 2 and busca["truncado"] is True
-        assert ["Projeto", "Setor"] in ontologia["arestas"]["contem"]
+        assert ["Projeto", "Goal"] in ontologia["arestas"]["contem"] and ["Projeto", "Sessao"] in ontologia["arestas"]["contem"]
+        assert ["Projeto", "Setor"] not in ontologia["arestas"]["contem"]
+        assert "Setor" not in ontologia["tipos_no"] and "Setor" in ontologia["tipos_legados"]
         assert [no["id"] for no in canvas["nos"]] == ["s"]
     finally:
         servidor.parar()

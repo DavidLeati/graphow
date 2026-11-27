@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-28 módulos · 3335 linhas · 57 classes
+28 módulos · 3341 linhas · 57 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/mapeamento_escopo.py`](#webmapeamentoescopo) | 89 | Mapeamento de cada nó do grafo à Sessão, ao Setor e ao Projeto que o contêm. |
 | [`web/memoria_do_projeto.py`](#webmemoriadoprojeto) | 91 | O recorte da tela de Memória por Projeto: o que é dele, o que é trabalho e o que está pendente. |
 | [`web/observador_sse.py`](#webobservadorsse) | 24 | Adaptador que publica no canal SSE os eventos aceitos pelo kernel. |
-| [`web/ontologia_publica.py`](#webontologiapublica) | 44 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
+| [`web/ontologia_publica.py`](#webontologiapublica) | 50 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
 | [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 119 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
 | [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 396 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
@@ -386,7 +386,7 @@ Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel
 
 ### Funções do módulo
 
-- `montar_ontologia_publica() -> dict[str, Any]` — Tipos de nó, pares permitidos de cada aresta e os vocabulários de status.
+- `montar_ontologia_publica() -> dict[str, Any]` — Tipos de nó da escrita e, à parte, os legados; pares de cada aresta e os vocabulários de status.
 
 ## `web/rest_busca_controller.py`
 

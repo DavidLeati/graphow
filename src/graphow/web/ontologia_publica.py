@@ -8,6 +8,7 @@ pergunta aqui, e aqui a resposta sai da mesma tabela que o `SchemaGate` aplica.
 
 from typing import Any
 
+from graphow.core.ontologia import TIPOS_DA_ESCRITA, TIPOS_LEGADOS
 from graphow.core.types import (
     NivelAutonomiaProjeto,
     StatusQuestion,
@@ -24,9 +25,14 @@ STATUS_DO_GOAL: tuple[StatusTask, ...] = (StatusTask.PENDENTE, StatusTask.EM_AND
 
 
 def montar_ontologia_publica() -> dict[str, Any]:
-    """Tipos de nó, pares permitidos de cada aresta e os vocabulários de status."""
+    """Tipos de nó da escrita e, à parte, os legados; pares de cada aresta e os vocabulários de status.
+
+    `tipos_no` é o que a tela oferece para criar. Os legados (ontologia 2.0.0) o
+    SchemaGate recusa criar, e o banco os guarda: a tela os lê, e não os oferece.
+    """
     return {
-        "tipos_no": [tipo.value for tipo in TipoNo],
+        "tipos_no": [tipo.value for tipo in TipoNo if tipo in TIPOS_DA_ESCRITA],
+        "tipos_legados": [tipo.value for tipo in TipoNo if tipo in TIPOS_LEGADOS],
         "arestas": {tipo.value: _pares_permitidos(tipo) for tipo in TipoAresta},
         "status": {
             TipoNo.TASK.value: [status.value for status in StatusTask],

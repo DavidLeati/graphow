@@ -10,7 +10,32 @@ def test_toda_aresta_da_ontologia_e_publicada_nominal() -> None:
     publicada = montar_ontologia_publica()
 
     assert set(publicada["arestas"]) == {tipo.value for tipo in TipoAresta}
-    assert publicada["tipos_no"] == [tipo.value for tipo in TipoNo]
+
+
+def test_tipos_publicados_sao_so_os_da_escrita_e_os_legados_vem_a_parte_nominal() -> None:
+    """T4i2.7: a tela oferece para criar o que a escrita aceita; Setor, Note, Constraint, Run e Governanca vao em `tipos_legados`."""
+    publicada = montar_ontologia_publica()
+
+    assert set(publicada["tipos_no"]) == {
+        "Projeto", "Goal", "Criterio", "Decision", "Task", "Artifact", "Evidence", "Achado", "Question", "Sessao", "Aprendizado",
+    }
+    assert set(publicada["tipos_legados"]) == {"Setor", "Note", "Constraint", "Run", "Governanca"}
+    assert set(publicada["tipos_no"]) | set(publicada["tipos_legados"]) == {tipo.value for tipo in TipoNo}
+    assert not set(publicada["tipos_no"]) & set(publicada["tipos_legados"])
+
+
+def test_o_que_a_tela_oferece_para_criar_o_portao_aceita_nominal() -> None:
+    """T4i2.7: cada tipo oferecido nao e recusado como legado, e cada legado e."""
+    from graphow.kernel.composicao import montar_kernel_em_memoria
+    from tests.apoio_do_livro import no, submeter
+
+    publicada = montar_ontologia_publica()
+    for tipo in publicada["tipos_legados"]:
+        recibo = submeter(montar_kernel_em_memoria(), (no("x", tipo),))
+        assert recibo.modo_de_falha == "tipo_legado", tipo
+    for tipo in publicada["tipos_no"]:
+        recibo = submeter(montar_kernel_em_memoria(), (no("x", tipo),))
+        assert recibo.modo_de_falha != "tipo_legado", tipo
 
 
 def test_pares_publicados_sao_os_que_o_portao_aplica_nominal() -> None:
