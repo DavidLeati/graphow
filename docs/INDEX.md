@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 293 módulos · 40762 linhas · 472 classes**
+**16 alas · 293 módulos · 40687 linhas · 471 classes**
 
 ---
 
@@ -60,17 +60,17 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
-| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 12 | 1158 | 34 |
+| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 12 | 1128 | 33 |
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 24 | 3642 | 26 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
-| 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 13 | 1768 | 19 |
-| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 25 | 3126 | 29 |
+| 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 13 | 1760 | 19 |
+| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 25 | 3119 | 29 |
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
-| 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 14 | 1498 | 18 |
+| 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 14 | 1471 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 517 | 12 |
 | 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2179 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1630 | 11 |
-| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 31 | 3538 | 58 |
+| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 31 | 3535 | 58 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1785 | 39 |
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |

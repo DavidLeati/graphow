@@ -10,11 +10,11 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-31 módulos · 3538 linhas · 58 classes
+31 módulos · 3535 linhas · 58 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`web/colapso_visual.py`](#webcolapsovisual) | 164 | Recorte do canvas no servidor: colapso em super-nós, escopo ativo e gargalos. |
+| [`web/colapso_visual.py`](#webcolapsovisual) | 161 | Recorte do canvas no servidor: colapso em super-nós, escopo ativo e gargalos. |
 | [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
 | [`web/contexto_do_canvas.py`](#webcontextodocanvas) | 62 | O escopo que a tela abriu e o contexto de filtragem que o canvas consulta nó a nó. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 224 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
@@ -52,7 +52,6 @@ Recorte do canvas no servidor: colapso em super-nós, escopo ativo e gargalos.
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `CAMADAS_POR_NIVEL` | `Mapping[str, tuple[TipoNo, ...]]` | `{'projeto': (TipoNo.PROJETO,), 'setor': (TipoNo.PROJETO, TipoNo.SETOR),…` |
-| `NIVEIS_ACEITOS` | `tuple[str, ...]` | `tuple(CAMADAS_POR_NIVEL)` |
 
 ### `OpcoesDeRecorteVisual`
 

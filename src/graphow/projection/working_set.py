@@ -17,7 +17,6 @@ outro caminho — como ancestrais do que foi alcançado, para que nada apareça
 solto, sem a sessão a que pertence.
 """
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from graphow.core.models import GrafoEstado, NoGrafo
@@ -125,13 +124,6 @@ class CalculadoraDeEscopoAtivo:
             fronteira = {pai for filho in fronteira for pai in pais.get(filho, ())} - ancestrais - ids
             ancestrais |= fronteira
         return ancestrais
-
-
-def filtrar_por_escopo(ids: Sequence[str], escopo: EscopoAtivo) -> tuple[str, ...]:
-    """Mantém apenas o que está no escopo; um escopo vazio não filtra nada."""
-    if escopo.esta_vazio:
-        return tuple(ids)
-    return tuple(id_no for id_no in ids if escopo.contem(id_no))
 
 
 def _sanear_raio(raio: int) -> int:

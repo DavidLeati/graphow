@@ -257,13 +257,6 @@ def formatar_no_em_linha(no: NoGrafo) -> str:
     return f"{cabeca} {em_uma_linha(no.rotulo)}{anotar_ordem(no)}{anotar_proveniencia(no)}"
 
 
-def formatar_no_com_propriedades(no: NoGrafo) -> str:
-    """Descreve um nó incluindo propriedades de domínio, ordem e autoria."""
-    cabeca = f"- [{em_uma_linha(no.id)}]{marcar_nao_confiavel(no)}"
-    corpo = f"{cabeca} {em_uma_linha(no.rotulo)}: {formatar_propriedades(no.propriedades)}"
-    return f"{corpo}{anotar_ordem(no)}{anotar_proveniencia(no)}"
-
-
 def montar_secao_de_nos(
     titulo: str,
     nos: Sequence[NoGrafo],

@@ -31,9 +31,6 @@ CAMADAS_POR_NIVEL: Mapping[str, tuple[TipoNo, ...]] = {
     "sessao": (TipoNo.PROJETO, TipoNo.GOAL, TipoNo.SETOR, TipoNo.SESSAO),
 }
 
-NIVEIS_ACEITOS: tuple[str, ...] = tuple(CAMADAS_POR_NIVEL)
-
-
 @dataclass(frozen=True)
 class OpcoesDeRecorteVisual:
     """Os três recortes que a tela pode pedir, combináveis entre si."""

@@ -58,7 +58,6 @@ MARCAS_DE_LINHA_UTIL: tuple[str, ...] = ('"usage"', SUFIXO_DE_ASSUMIR_TAREFA, '"
 MARCA_DE_INSTANTE: str = '"timestamp"'
 # O prompt do despacho é a primeira entrada do usuário; só a cabeça é decodificada até achá-la.
 MARCA_DE_USUARIO: str = '"user"'
-CAMPO_MOTIVO_SEM_CONSUMO: str = "motivo_sem_consumo"
 MOTIVO_TRANSCRICAO_AUSENTE: str = "transcricao_ausente"
 MOTIVO_ERRO_DE_LEITURA: str = "erro_de_leitura"
 
@@ -189,11 +188,6 @@ class AcumuladorDeConsumo:
         )
 
 
-def ler_consumo(caminho: Path) -> ConsumoDaTranscricao | None:
-    """O consumo da transcrição no caminho; None quando o arquivo não existe ou não se lê."""
-    return ler_transcricao(caminho).consumo
-
-
 def ler_transcricao(caminho: Path) -> LeituraDaTranscricao:
     """O consumo da transcrição no caminho, ou o motivo de não haver um."""
     try:
@@ -225,25 +219,6 @@ def _abrir_com_o_despacho(acumulador: AcumuladorDeConsumo, linhas: list[str]) ->
     despacho = next((entrada for entrada in candidatas if entrada.get("type") == "user"), None)
     if despacho is not None:
         acumulador.abrir_com(despacho)
-
-
-def localizar_transcricao_do_subagente(caminhos: Mapping[str, str], id_agente: str) -> Path | None:
-    """A transcrição do subagente: a que o hook indicar, ou a pasta `subagents` da sessão.
-
-    O ambiente grava a transcrição principal em `<projeto>/<sessao>.jsonl` e a de
-    cada subagente em `<projeto>/<sessao>/subagents/agent-<id>.jsonl`.
-    """
-    candidatos = [caminhos.get("agent_transcript_path", ""), caminhos.get("transcript_path", "")]
-    principal = caminhos.get("transcript_path", "")
-    if principal and id_agente:
-        candidatos.append(str(Path(principal).with_suffix("") / "subagents" / f"agent-{id_agente}.jsonl"))
-    existentes = [Path(candidato) for candidato in candidatos if candidato and _eh_do_agente(candidato, id_agente)]
-    return next((caminho for caminho in existentes if caminho.is_file()), None)
-
-
-def _eh_do_agente(candidato: str, id_agente: str) -> bool:
-    """A transcrição do subagente leva o id dele no nome; a principal, não."""
-    return bool(id_agente) and id_agente in Path(candidato).name
 
 
 def _chamadas_de_assumir(conteudo: object) -> tuple[tuple[str, str], ...]:

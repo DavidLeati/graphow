@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from graphow.harness.linha_de_cota import CotaDeclarada, ultima_cota
-from graphow.harness.transcricao import ler_consumo, ler_transcricao, localizar_transcricao_do_subagente
+from graphow.harness.transcricao import ler_transcricao
 
 
 def _resposta(id_mensagem: str, uso: dict[str, int], modelo: str = "claude-sonnet-5", conteudo: list | None = None) -> str:
@@ -44,7 +44,7 @@ def test_mensagem_repetida_por_bloco_conta_uma_vez_nominal(tmp_path: Path) -> No
         json.dumps({"type": "user", "message": {"role": "user", "content": "oi"}}),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.tokens == {"tokens_entrada": 11, "tokens_saida": 7, "tokens_cache_leitura": 100, "tokens_cache_criacao": 7}
@@ -61,7 +61,7 @@ def test_modelo_sintetico_e_linha_quebrada_nao_contam_edge_case(tmp_path: Path) 
         _resposta("msg-2", {"input_tokens": 4}, modelo="claude-opus-5"),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.modelos == ("claude-opus-5",)
@@ -70,37 +70,7 @@ def test_modelo_sintetico_e_linha_quebrada_nao_contam_edge_case(tmp_path: Path) 
 
 def test_transcricao_ausente_devolve_none_edge_case(tmp_path: Path) -> None:
     """Caso de borda: sem arquivo, o Run fica sem tokens em vez de ficar com zero inventado."""
-    assert ler_consumo(tmp_path / "nao-existe.jsonl") is None
-
-
-def test_transcricao_do_subagente_sai_da_pasta_da_sessao_nominal(tmp_path: Path) -> None:
-    """Sem caminho próprio no payload, a transcrição do subagente mora em <sessao>/subagents."""
-    principal = tmp_path / "projeto" / "sess-1.jsonl"
-    esperado = _gravar(tmp_path / "projeto" / "sess-1" / "subagents" / "agent-abc123.jsonl", [])
-
-    encontrado = localizar_transcricao_do_subagente({"transcript_path": str(principal)}, "abc123")
-
-    assert encontrado == esperado
-
-
-def test_caminho_do_agente_no_payload_vence_edge_case(tmp_path: Path) -> None:
-    """Caso de borda: se o hook disser onde está a transcrição do agente, é ela que vale."""
-    declarado = _gravar(tmp_path / "outro" / "agent-abc123.jsonl", [])
-    _gravar(tmp_path / "projeto" / "sess-1" / "subagents" / "agent-abc123.jsonl", [])
-
-    encontrado = localizar_transcricao_do_subagente(
-        {"agent_transcript_path": str(declarado), "transcript_path": str(tmp_path / "projeto" / "sess-1.jsonl")},
-        "abc123",
-    )
-
-    assert encontrado == declarado
-
-
-def test_transcricao_principal_nunca_passa_pela_do_subagente_edge_case(tmp_path: Path) -> None:
-    """Caso de borda: sem o arquivo do agente, a transcrição da sessão não é contada no lugar dele."""
-    principal = _gravar(tmp_path / "projeto" / "sess-1.jsonl", [_resposta("msg-1", {"input_tokens": 9})])
-
-    assert localizar_transcricao_do_subagente({"transcript_path": str(principal)}, "abc123") is None
+    assert ler_transcricao(tmp_path / "nao-existe.jsonl").consumo is None
 
 
 def test_autores_mcp_mostram_o_servidor_que_reiniciou_nominal(tmp_path: Path) -> None:
@@ -114,7 +84,7 @@ def test_autores_mcp_mostram_o_servidor_que_reiniciou_nominal(tmp_path: Path) ->
         ]}}),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.autores_mcp == ("executor-opus#a1b2c3", "executor-opus#d4e5f6")
@@ -133,7 +103,7 @@ def test_resposta_de_outra_ferramenta_nao_da_autor_edge_case(tmp_path: Path) -> 
         ]}}),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.autores_mcp == ()
@@ -153,7 +123,7 @@ def test_duracao_sai_da_primeira_e_da_ultima_entrada_datada_nominal(tmp_path: Pa
         _datada("user", "2026-09-29T15:03:12.123+00:00"),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     propriedades = consumo.em_propriedades()
@@ -172,7 +142,7 @@ def test_ponta_com_instante_ilegivel_cede_a_vizinha_edge_case(tmp_path: Path) ->
         '{"type": "assistant", "timestamp": ',
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.em_propriedades()["duracao_s"] == 42
@@ -182,7 +152,7 @@ def test_transcricao_sem_instante_nao_grava_duracao_edge_case(tmp_path: Path) ->
     """Caso de borda: sem timestamp nenhum, o Run fica sem as chaves de tempo, e a leitura não quebra."""
     caminho = _gravar(tmp_path / "t.jsonl", [_resposta("msg-1", {"input_tokens": 1})])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert not {"inicio", "fim", "duracao_s"} & set(consumo.em_propriedades())
@@ -212,7 +182,7 @@ def test_cota_do_despacho_sai_da_primeira_mensagem_do_usuario_nominal(tmp_path: 
         _pedido_do_usuario("Cota: 5h 99%, semana 99%"),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.cota_do_despacho == CotaDeclarada(cinco_horas=40, semanal=12)
@@ -230,7 +200,7 @@ def test_ultima_cota_escrita_pelo_modelo_vale_para_a_parada_nominal(tmp_path: Pa
         _resposta("msg-4", {"input_tokens": 1}, conteudo=[{"type": "text", "text": "Mais alguma coisa?"}]),
     ])
 
-    consumo = ler_consumo(caminho)
+    consumo = ler_transcricao(caminho).consumo
 
     assert consumo is not None
     assert consumo.ultima_cota_escrita == CotaDeclarada(cinco_horas=86, semanal=31)
@@ -306,7 +276,7 @@ def test_metricas_de_contexto_contam_cada_mensagem_e_cada_resposta_uma_vez_nomin
         _resultado("toolu_r2", "pequeno"),
     ])
 
-    propriedades = ler_consumo(caminho).em_propriedades()
+    propriedades = ler_transcricao(caminho).consumo.em_propriedades()
 
     assert (propriedades["contexto_medio_turno"], propriedades["contexto_maximo_turno"]) == (300, 400)
     assert (propriedades["maior_saida_ferramenta"], propriedades["saidas_acima_2000"]) == (2500, 2)
@@ -318,7 +288,7 @@ def test_transcricao_sem_forma_nao_inventa_propriedade_edge_case(tmp_path: Path)
     """Caso de borda: sem ferramenta, sem instante e com a mensagem sintética zerada, nada da forma vira zero."""
     caminho = _gravar(tmp_path / "t.jsonl", [_resposta("msg-1", {"input_tokens": 0}, modelo="<synthetic>")])
 
-    propriedades = ler_consumo(caminho).em_propriedades()
+    propriedades = ler_transcricao(caminho).consumo.em_propriedades()
 
     chaves = {"contexto_medio_turno", "maior_saida_ferramenta", "pausas_acima_5min", "maior_pausa_s", "caminhos_lidos"}
     assert not chaves & propriedades.keys()
@@ -329,7 +299,7 @@ def test_caminhos_lidos_param_no_limite_edge_case(tmp_path: Path) -> None:
     chamadas = [_chamada("Read", f"toolu_{indice}", file_path=f"f{indice}.py") for indice in range(250)]
     caminho = _gravar(tmp_path / "t.jsonl", [_resposta("msg-1", {"input_tokens": 1}, conteudo=chamadas)])
 
-    caminhos = ler_consumo(caminho).em_propriedades()["caminhos_lidos"]
+    caminhos = ler_transcricao(caminho).consumo.em_propriedades()["caminhos_lidos"]
 
     assert len(caminhos) == 200
     assert caminhos[0] == "f0.py"
@@ -349,7 +319,7 @@ def test_shell_e_saidas_grandes_por_ferramenta_tem_campos_proprios_nominal(tmp_p
         _resultado("toolu_r", "r" * 100),
     ])
 
-    propriedades = ler_consumo(caminho).em_propriedades()
+    propriedades = ler_transcricao(caminho).consumo.em_propriedades()
 
     assert propriedades["caminhos_lidos_shell"] == ["src/a.py", "src/b.py"]
     assert propriedades["caminhos_lidos"] == ["src/c.py"]
@@ -363,7 +333,7 @@ def test_sem_saida_grande_nao_ha_contagem_por_ferramenta_edge_case(tmp_path: Pat
         _resultado("toolu_b", "pouco"),
     ])
 
-    propriedades = ler_consumo(caminho).em_propriedades()
+    propriedades = ler_transcricao(caminho).consumo.em_propriedades()
 
     assert "saidas_grandes_por_ferramenta" not in propriedades
     assert "caminhos_lidos_shell" not in propriedades

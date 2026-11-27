@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-13 módulos · 1768 linhas · 19 classes
+13 módulos · 1760 linhas · 19 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/ranking_busca.py`](#projectionrankingbusca) | 197 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
 | [`projection/rollup.py`](#projectionrollup) | 221 | Resumo agregado de cada subárvore de contenção, calculado uma vez por commit. |
-| [`projection/working_set.py`](#projectionworkingset) | 174 | Escopo ativo: o que está perto do trabalho que ainda não terminou. |
+| [`projection/working_set.py`](#projectionworkingset) | 166 | Escopo ativo: o que está perto do trabalho que ainda não terminou. |
 
 ## `projection/acumulador.py`
 
@@ -329,8 +329,4 @@ Escopo ativo: o que está perto do trabalho que ainda não terminou.
 - `contem(id_no: str) -> bool` — Indica se o nó pertence ao escopo ativo.
 - `esta_vazio() -> bool` `[property]` — Sem trabalho aberto não há escopo ativo: a tela deve mostrar tudo.
 - `em_dicionario() -> dict[str, object]` — Resumo serializável do recorte, para o canvas explicar o que escondeu.
-
-### Funções do módulo
-
-- `filtrar_por_escopo(ids: Sequence[str], escopo: EscopoAtivo) -> tuple[str, ...]` — Mantém apenas o que está no escopo; um escopo vazio não filtra nada.
 

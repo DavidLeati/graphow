@@ -51,7 +51,6 @@ VEREDITO_QUE_ATENDE: str = "atende"
 VEREDITO_PARCIAL: str = "parcial"
 VEREDITO_NAO_ATENDE: str = "nao_atende"
 VEREDITOS_DE_CRITERIO: tuple[str, ...] = (VEREDITO_QUE_ATENDE, VEREDITO_PARCIAL, VEREDITO_NAO_ATENDE)
-ESTADOS_DO_CRITERIO: tuple[str, ...] = (ESTADO_PENDENTE, *VEREDITOS_DE_CRITERIO)
 # O que o orquestrador escreve no Critério que o gerente gravou: o resto do nó é do humano.
 CAMPO_TESTES_DE_ACEITE: str = "testes_de_aceite"
 CAMPO_CHECAGEM: str = "checagem"

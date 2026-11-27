@@ -10,19 +10,19 @@ Vocabulário da ontologia (versão 2.0.0: a escrita aceita o livro-razão e a me
 
 ## Inventário
 
-12 módulos · 1158 linhas · 34 classes
+12 módulos · 1128 linhas · 33 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`core/aceite.py`](#coreaceite) | 132 | O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escrevem do Critério, do Achado e da verificação. |
+| [`core/aceite.py`](#coreaceite) | 131 | O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escrevem do Critério, do Achado e da verificação. |
 | [`core/escopo.py`](#coreescopo) | 11 | Convenções do escopo governado que ainda têm leitor: o tipo do Constraint. |
 | [`core/events.py`](#coreevents) | 93 | Definições de eventos de log transacionais append-only do Graphow. |
-| [`core/exceptions.py`](#coreexceptions) | 65 | Hierarquia de exceções de domínio cirúrgicas do Graphow. |
+| [`core/exceptions.py`](#coreexceptions) | 61 | Hierarquia de exceções de domínio cirúrgicas do Graphow. |
 | [`core/falhas.py`](#corefalhas) | 84 | Vocabulário de modos de falha, na taxonomia MAST (Cemri et al., 2025). |
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |
 | [`core/modo_do_projeto.py`](#coremododoprojeto) | 88 | O modo de um Projeto e a conversão da governança antiga para ele. |
 | [`core/ontologia.py`](#coreontologia) | 119 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
-| [`core/orquestracao.py`](#coreorquestracao) | 80 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
+| [`core/orquestracao.py`](#coreorquestracao) | 55 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
 | [`core/repositorio.py`](#corerepositorio) | 92 | Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta. |
 | [`core/types.py`](#coretypes) | 142 | Definições de enumerações e tipos de valor base para a ontologia do Graphow. |
 
@@ -61,7 +61,6 @@ O vocabulário do aceite no centro: o que o kernel e o orquestrador leem e escre
 | `VEREDITO_PARCIAL` | `str` | `'parcial'` |
 | `VEREDITO_NAO_ATENDE` | `str` | `'nao_atende'` |
 | `VEREDITOS_DE_CRITERIO` | `tuple[str, ...]` | `(VEREDITO_QUE_ATENDE, VEREDITO_PARCIAL, VEREDITO_NAO_ATENDE)` |
-| `ESTADOS_DO_CRITERIO` | `tuple[str, ...]` | `(ESTADO_PENDENTE, *VEREDITOS_DE_CRITERIO)` |
 | `CAMPO_TESTES_DE_ACEITE` | `str` | `'testes_de_aceite'` |
 | `CAMPO_CHECAGEM` | `str` | `'checagem'` |
 | `CAMPO_JA_ATENDIDO` | `str` | `'ja_atendido'` |
@@ -150,10 +149,6 @@ Hierarquia de exceções de domínio cirúrgicas do Graphow.
 ### `ErroCicloDetectado` (ErroInvarianteGrafo)
 
 *serviço* — Lançado quando uma aresta de dependência cria um ciclo proibido.
-
-### `ErroConcorrenciaPersistente` (GraphowError)
-
-*serviço* — Lançado quando as tentativas de resolver conflitos de escrita se esgotam.
 
 ### `ErroConflitoDeSequencia` (GraphowError)
 
@@ -336,27 +331,16 @@ Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisã
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `CAMPO_MODELO` | `str` | `'modelo'` |
-| `CAMPO_MOTIVO_DO_MODELO` | `str` | `'motivo_modelo'` |
 | `CAMPO_ARQUIVOS_ALVO` | `str` | `'arquivos_alvo'` |
 | `CAMPO_CORRIGE` | `str` | `'corrige'` |
 | `CAMPO_CRITERIO_PRONTO` | `str` | `'criterio_pronto'` |
-| `CAMPO_TRILHA` | `str` | `'trilha'` |
-| `TRILHA_LEVE` | `str` | `'leve'` |
-| `TRILHA_COMPLETA` | `str` | `'completa'` |
-| `TRILHAS` | `frozenset[str]` | `frozenset({TRILHA_LEVE, TRILHA_COMPLETA})` |
 | `CAMPO_ENTREGA` | `str` | `'entrega'` |
 | `ENTREGA_ARTEFATO` | `str` | `'artefato'` |
 | `ENTREGA_ACAO_EXTERNA` | `str` | `'acao_externa'` |
-| `ENTREGAS` | `frozenset[str]` | `frozenset({ENTREGA_ARTEFATO, ENTREGA_ACAO_EXTERNA})` |
-| `CAMPO_CONFIGURACAO` | `str` | `'configuracao'` |
 | `CAMPO_ARQUIVOS` | `str` | `'arquivos'` |
 | `CAMPO_VEREDITO` | `str` | `'veredito'` |
 | `VEREDITO_APROVADO` | `str` | `'aprovado'` |
-| `VEREDITO_REJEITADO` | `str` | `'rejeitado'` |
-| `CAMPO_TRIAGEM` | `str` | `'triagem'` |
-| `TRIAGEM_FORA_DA_TRILHA` | `str` | `'fora_da_trilha'` |
 | `CAMPO_ACAO` | `str` | `'acao'` |
-| `ACAO_ACEITE_APOS_REPROVACAO` | `str` | `'aceite_apos_reprovacao'` |
 | `ACAO_DE_CONDENSAR` | `str` | `'condensar_sessao'` |
 | `ACAO_DE_CONSOLIDAR` | `str` | `'consolidar_aprendizados'` |
 | `ACOES_ABERTAS_PELO_GRAFO` | `frozenset[str]` | `frozenset({ACAO_DE_CONDENSAR, ACAO_DE_CONSOLIDAR})` |

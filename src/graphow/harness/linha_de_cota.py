@@ -25,8 +25,6 @@ MARCAS_DA_COTA: tuple[str, ...] = ("Cota", "cota", "COTA")
 # As chaves no Run são o prefixo mais o momento: cota_5h_inicio, cota_semanal_fim.
 PREFIXO_COTA_5H: str = "cota_5h_"
 PREFIXO_COTA_SEMANAL: str = "cota_semanal_"
-MOMENTO_DO_DESPACHO: str = "inicio"
-MOMENTO_DA_PARADA: str = "fim"
 
 
 @dataclass(frozen=True)

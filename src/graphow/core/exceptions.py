@@ -59,7 +59,3 @@ class ErroOrcamentoExcedido(GraphowError):
 
 class ErroConflitoDeSequencia(GraphowError):
     """Lançado quando dois escritores tentam ocupar a mesma posição do log."""
-
-
-class ErroConcorrenciaPersistente(GraphowError):
-    """Lançado quando as tentativas de resolver conflitos de escrita se esgotam."""

@@ -10,7 +10,7 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 
 ## Inventário
 
-14 módulos · 1498 linhas · 18 classes
+14 módulos · 1471 linhas · 18 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -21,12 +21,12 @@ Ponto de entrada para hooks de ambiente registrarem sessões e execuções, sob 
 | [`harness/identidade_harness.py`](#harnessidentidadeharness) | 30 | Identidade sob a qual um harness registra sessões e execuções no grafo. |
 | [`harness/interfaces.py`](#harnessinterfaces) | 20 | Interface abstrata para adaptadores de ciclo de vida do harness. |
 | [`harness/leitura_por_shell.py`](#harnessleituraporshell) | 110 | Os caminhos que um comando de shell lê, tirados do texto do comando por heurística conservadora. |
-| [`harness/linha_de_cota.py`](#harnesslinhadecota) | 56 | A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transcrição. |
+| [`harness/linha_de_cota.py`](#harnesslinhadecota) | 54 | A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transcrição. |
 | [`harness/pendencias_do_projeto.py`](#harnesspendenciasdoprojeto) | 58 | O que está em aberto num Projeto: os Goals sem conclusão, as dúvidas abertas e o que a sessão anterior deixou. |
 | [`harness/retomada.py`](#harnessretomada) | 258 | A vista de retomada: o que o hook de início imprime para o agente ler antes de trabalhar. |
 | [`harness/servico_harness.py`](#harnessservicoharness) | 120 | Serviço que liga os hooks do ambiente à telemetria e, se ela existir, à Sessao do grafo. |
 | [`harness/telemetria_do_humano.py`](#harnesstelemetriadohumano) | 104 | A sessão do humano na telemetria: uma linha por sessão do Claude Code, aberta no início e fechada no fim. |
-| [`harness/transcricao.py`](#harnesstranscricao) | 315 | O consumo de uma execução lido da transcrição que o ambiente grava: tokens, modelos e tarefas. |
+| [`harness/transcricao.py`](#harnesstranscricao) | 290 | O consumo de uma execução lido da transcrição que o ambiente grava: tokens, modelos e tarefas. |
 
 ## `harness/consumo_do_disparo.py`
 
@@ -186,8 +186,6 @@ A linha `Cota: 5h <n>%, semana <n>%` que a raiz escreve, lida de volta da transc
 | `MARCAS_DA_COTA` | `tuple[str, ...]` | `('Cota', 'cota', 'COTA')` |
 | `PREFIXO_COTA_5H` | `str` | `'cota_5h_'` |
 | `PREFIXO_COTA_SEMANAL` | `str` | `'cota_semanal_'` |
-| `MOMENTO_DO_DESPACHO` | `str` | `'inicio'` |
-| `MOMENTO_DA_PARADA` | `str` | `'fim'` |
 
 ### `CotaDeclarada`
 
@@ -313,7 +311,6 @@ O consumo de uma execução lido da transcrição que o ambiente grava: tokens, 
 | `MARCAS_DE_LINHA_UTIL` | `tuple[str, ...]` | `('"usage"', SUFIXO_DE_ASSUMIR_TAREFA, '"tool_result"', *MARCAS_DA_COTA)` |
 | `MARCA_DE_INSTANTE` | `str` | `'"timestamp"'` |
 | `MARCA_DE_USUARIO` | `str` | `'"user"'` |
-| `CAMPO_MOTIVO_SEM_CONSUMO` | `str` | `'motivo_sem_consumo'` |
 | `MOTIVO_TRANSCRICAO_AUSENTE` | `str` | `'transcricao_ausente'` |
 | `MOTIVO_ERRO_DE_LEITURA` | `str` | `'erro_de_leitura'` |
 
@@ -343,8 +340,6 @@ O consumo de uma execução lido da transcrição que o ambiente grava: tokens, 
 
 ### Funções do módulo
 
-- `ler_consumo(caminho: Path) -> ConsumoDaTranscricao | None` — O consumo da transcrição no caminho; None quando o arquivo não existe ou não se lê.
 - `ler_transcricao(caminho: Path) -> LeituraDaTranscricao` — O consumo da transcrição no caminho, ou o motivo de não haver um.
-- `localizar_transcricao_do_subagente(caminhos: Mapping[str, str], id_agente: str) -> Path | None` — A transcrição do subagente: a que o hook indicar, ou a pasta `subagents` da sessão.
 - `ler_instante(valor: object) -> datetime | None` — O instante ISO 8601 de uma entrada, em UTC; o que não se lê como instante vira None.
 
