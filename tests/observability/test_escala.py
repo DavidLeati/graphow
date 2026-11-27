@@ -18,6 +18,7 @@ from tests.apoio_do_livro import gravar_legado
 
 # Saída gravada de `graphow medir-escala` antes de mover `avaliacao/escala.py`,
 # para o mesmo grafo pequeno abaixo (normalizando apenas os milissegundos do rollup).
+# Os tamanhos do payload do canvas caíram 0,1 a 0,2 KB na T4i1: o nó deixou de levar `lock_ativo`.
 SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
     "=== ESCALA DO GRAFO ABERTO ===",
     "Nos: 6 | Arestas: 4",
@@ -26,11 +27,11 @@ SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
     "Panorama da raiz a 1500 tokens: 70 tokens",
     "",
     "Payload do canvas por recorte:",
-    "  sem recorte                   6 nos       3.6 KB",
-    "  colapsado em setor            3 nos       2.0 KB",
-    "  colapsado em sessao           4 nos       2.8 KB",
-    "  escopo ativo (raio 1)         4 nos       2.9 KB",
-    "  caminho critico               6 nos       3.8 KB",
+    "  sem recorte                   6 nos       3.5 KB",
+    "  colapsado em setor            3 nos       1.9 KB",
+    "  colapsado em sessao           4 nos       2.7 KB",
+    "  escopo ativo (raio 1)         4 nos       2.8 KB",
+    "  caminho critico               6 nos       3.6 KB",
     "",
     "Descobrir onde ha trabalho aberto:",
     "  varredura de todos os conteineres     332 tokens",

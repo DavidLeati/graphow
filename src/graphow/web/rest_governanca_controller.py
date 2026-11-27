@@ -120,18 +120,6 @@ class GovernancaWebController:
         }
         return RespostaHttpWeb(corpo)
 
-    def liberar_posse(self, id_task: str, ramo_id: str = "main") -> RespostaHttpWeb:
-        """Libera o lock da Task de qualquer dono: é o gesto humano que destrava a sessão que não voltou."""
-        no = self._kernel.obter_estado(ramo_id).nos.get(id_task)
-        if no is None or no.tipo != TipoNo.TASK:
-            return _nao_encontrado(f"Task '{id_task}' nao encontrada neste ramo")
-        dono = self._kernel.obter_dono_do_lock(id_task)
-        if not dono or not self._kernel.liberar_lock_task(id_task, dono):
-            corpo = {"sucesso": False, "id_task": id_task, "mensagem": f"A tarefa '{id_task}' nao esta sob posse de ninguem"}
-            return RespostaHttpWeb(corpo, HTTPStatus.CONFLICT)
-        corpo = {"sucesso": True, "id_task": id_task, "dono_anterior": dono, "mensagem": f"Posse de '{dono}' devolvida"}
-        return RespostaHttpWeb(corpo)
-
     def _submeter_e_descrever(self, escopo: str, plano: Sequence[ItemPatch], ramo_id: str) -> RespostaHttpWeb:
         """Submete o lote sob a identidade do servidor e devolve a política efetiva que ele produziu."""
         if not plano:

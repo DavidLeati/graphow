@@ -27,9 +27,7 @@ ID_GOAL: str = "goal-vigia"
 
 def _montar_kernel(repositorios: ConjuntoRepositorios) -> WriteKernel:
     """Monta um kernel independente sobre um conjunto de repositórios já composto."""
-    dependencias = DependenciasKernel(
-        repositorio_locks=repositorios.locks, repositorio_ramos=repositorios.ramos
-    )
+    dependencias = DependenciasKernel(repositorio_ramos=repositorios.ramos)
     return WriteKernel(repositorios.eventos, dependencias)
 
 

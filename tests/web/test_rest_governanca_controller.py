@@ -1,4 +1,4 @@
-"""Testes do controlador de governança: leitura, escrita, auditoria e liberação de posse."""
+"""Testes do controlador de governança: leitura, escrita e auditoria."""
 
 from http import HTTPStatus
 
@@ -320,25 +320,3 @@ def test_auditoria_sem_arbitro_e_vazia_edge_case() -> None:
 
     assert corpo["eventos"] == []
     assert corpo["total"] == 0
-
-
-def test_liberar_posse_de_qualquer_dono_nominal() -> None:
-    """O humano libera o lock de um subagente que não voltou, e a Task fica livre para outro."""
-    kernel, governanca = _montar()
-    assert kernel.adquirir_lock_task("task-01", "executor-sonnet#abc") is True
-
-    resposta = governanca.liberar_posse("task-01")
-
-    assert resposta.status == HTTPStatus.OK, resposta.corpo
-    assert resposta.corpo["dono_anterior"] == "executor-sonnet#abc"
-    assert kernel.obter_dono_do_lock("task-01") is None
-    assert kernel.adquirir_lock_task("task-01", "outro#1") is True
-
-
-def test_liberar_posse_sem_dono_e_conflito_e_sem_task_e_404_edge_case() -> None:
-    """Caso de borda: Task livre é 409, e um id que não é Task é 404."""
-    _, governanca = _montar()
-
-    assert governanca.liberar_posse("task-01").status == HTTPStatus.CONFLICT
-    assert governanca.liberar_posse("sess-01").status == HTTPStatus.NOT_FOUND
-    assert governanca.liberar_posse("nao-existe").status == HTTPStatus.NOT_FOUND

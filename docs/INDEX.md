@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 296 módulos · 41857 linhas · 484 classes**
+**16 alas · 295 módulos · 41640 linhas · 481 classes**
 
 ---
 
@@ -62,8 +62,8 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
 | 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 15 | 1627 | 39 |
-| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 26 | 4080 | 27 |
-| 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 13 | 1792 | 38 |
+| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 26 | 4056 | 27 |
+| 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 14 | 1838 | 20 |
 | 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 22 | 2976 | 32 |
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
@@ -71,7 +71,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 515 | 12 |
 | 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2191 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1679 | 12 |
-| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 29 | 3620 | 57 |
+| 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 29 | 3588 | 57 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1732 | 38 |
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |

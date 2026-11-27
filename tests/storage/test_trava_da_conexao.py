@@ -98,10 +98,6 @@ def _telemetria(store: SQLiteEventStore, _: ConjuntoRepositorios) -> None:
     RepositorioTelemetria(store.conexao, trava=store.trava).registrar(SessaoRegistrada(id_goal="goal-1", papel="executor"))
 
 
-def _lock(_: SQLiteEventStore, repositorios: ConjuntoRepositorios) -> None:
-    assert repositorios.locks.tentar_adquirir("task-1", "david")
-
-
 def _ramo(_: SQLiteEventStore, repositorios: ConjuntoRepositorios) -> None:
     repositorios.ramos.registrar(DefinicaoRamo(ramo_id="ramo-1", ramo_base="main", seq_corte=0))
 
@@ -113,8 +109,8 @@ def _instantaneo(_: SQLiteEventStore, repositorios: ConjuntoRepositorios) -> Non
 
 @pytest.mark.parametrize(
     ("escrever", "tabela"),
-    [(_telemetria, "telemetria_de_sessoes"), (_lock, "locks_de_tarefa"), (_ramo, "ramos"), (_instantaneo, "instantaneos")],
-    ids=["telemetria", "locks", "ramos", "instantaneos"],
+    [(_telemetria, "telemetria_de_sessoes"), (_ramo, "ramos"), (_instantaneo, "instantaneos")],
+    ids=["telemetria", "ramos", "instantaneos"],
 )
 def test_o_lote_desfeito_nao_leva_a_linha_escrita_de_outra_thread_edge_case(
     tmp_path: Path, escrever: Callable[[SQLiteEventStore, ConjuntoRepositorios], None], tabela: str

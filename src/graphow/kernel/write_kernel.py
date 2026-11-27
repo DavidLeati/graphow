@@ -23,9 +23,8 @@ from graphow.projection.graph_view import GrafoView
 from graphow.projection.projecao_sincronizada import ProjecaoDoRamo, ProjecaoSincronizada
 from graphow.projection.reducer import GrafoReducer
 from graphow.storage.instantaneos import RepositorioInstantaneos
-from graphow.storage.interfaces import RepositorioEventos, RepositorioLocks
+from graphow.storage.interfaces import RepositorioEventos
 from graphow.storage.linhagem_ramo import RepositorioRamos, RepositorioRamosEmMemoria
-from graphow.storage.lock_store import LockStoreEmMemoria
 
 # Um conflito significa que outro escritor ocupou a posição entre a validação e o
 # commit. A resposta correta é revalidar contra o log já atualizado, não sobrescrever.
@@ -67,7 +66,6 @@ class DependenciasKernel:
     schema_gate: SchemaGate | None = None
     role_gate: RoleGate | None = None
     invariant_gate: InvariantGate | None = None
-    repositorio_locks: RepositorioLocks | None = None
     repositorio_ramos: RepositorioRamos | None = None
     tracer: Tracer | None = None
     repositorio_instantaneos: RepositorioInstantaneos | None = None
@@ -86,7 +84,6 @@ class WriteKernel:
         self._schema_gate: SchemaGate = recursos.schema_gate or SchemaGate()
         self._role_gate: RoleGate = recursos.role_gate or RoleGate()
         self._invariant_gate: InvariantGate = recursos.invariant_gate or InvariantGate()
-        self._locks: RepositorioLocks = recursos.repositorio_locks or LockStoreEmMemoria()
         self._ramos: RepositorioRamos = recursos.repositorio_ramos or RepositorioRamosEmMemoria()
         self._tracer: Tracer = recursos.tracer or TracerNulo()
         self._projecoes: ProjecaoSincronizada = ProjecaoSincronizada(repositorio, recursos.repositorio_instantaneos)
@@ -219,26 +216,6 @@ class WriteKernel:
     def listar_ramos(self) -> tuple[str, ...]:
         """Enumera os ramos existentes no repositório de eventos."""
         return tuple(self._repositorio.listar_ramos())
-
-    def obter_dono_do_lock(self, id_task: str) -> str | None:
-        """Consulta quem detém a escrita exclusiva sobre a tarefa."""
-        return self._locks.obter_dono(id_task)
-
-    def listar_locks_ativos(self) -> dict[str, str]:
-        """Instantâneo dos locks vigentes, para consultas que filtram por posse."""
-        return dict(self._locks.listar_locks())
-
-    def adquirir_lock_task(self, id_task: str, autor: str) -> bool:
-        """Adquire lock exclusivo de escrita sobre uma Task para o autor."""
-        return self._locks.tentar_adquirir(id_task, autor)
-
-    def liberar_lock_task(self, id_task: str, autor: str) -> bool:
-        """Libera o lock exclusivo caso pertença ao autor solicitante."""
-        return self._locks.liberar(id_task, autor)
-
-    def transferir_lock_task(self, id_task: str, de: str, para: str) -> bool:
-        """Passa o lock da Task de um autor a outro, se o primeiro ainda o detiver."""
-        return self._locks.transferir(id_task, de, para)
 
 
 def _recibo_de_recusa(validacao: ResultadoValidacao, versao_log: int) -> ResultadoSubmissao:

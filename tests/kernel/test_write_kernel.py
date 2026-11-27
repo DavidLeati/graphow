@@ -7,7 +7,7 @@ import pytest
 from graphow.core.events import DadosCriacaoEvento, EventoLog, TipoEvento
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado
-from graphow.core.types import PapelAutor, StatusTask, TipoAresta, TipoNo
+from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.patch_models import (
     DadosPropostaPatch,
     ItemPatch,

@@ -1,4 +1,4 @@
-"""Interfaces abstratas de contrato para persistência de eventos e locks."""
+"""Interfaces abstratas de contrato para persistência de eventos."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
@@ -51,38 +51,4 @@ class RepositorioEventos(ABC):
     @abstractmethod
     def obter_evento_por_id(self, id_evento: str) -> EventoLog | None:
         """Busca um evento específico pelo seu identificador único."""
-        raise NotImplementedError
-
-
-class RepositorioLocks(ABC):
-    """Contrato de coordenação de escrita exclusiva sobre tarefas.
-
-    Locks são estado de coordenação efêmero, não história: ficam fora do log de
-    eventos, mas precisam ser compartilhados entre processos para que o portão de
-    invariantes signifique alguma coisa quando humano e agente escrevem juntos.
-    """
-
-    @abstractmethod
-    def tentar_adquirir(self, id_task: str, autor: str) -> bool:
-        """Adquire o lock para o autor, ou confirma que ele já é o dono."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def liberar(self, id_task: str, autor: str) -> bool:
-        """Libera o lock, se pertencer ao autor solicitante."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def transferir(self, id_task: str, de: str, para: str) -> bool:
-        """Passa o lock de `de` para `para` num gesto só, se `de` ainda for o detentor."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def obter_dono(self, id_task: str) -> str | None:
-        """Consulta quem detém o lock da tarefa, se houver alguém."""
-        raise NotImplementedError
-
-    @abstractmethod
-    def listar_locks(self) -> dict[str, str]:
-        """Devolve um instantâneo do mapa de tarefa para autor detentor."""
         raise NotImplementedError

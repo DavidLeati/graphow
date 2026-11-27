@@ -3,9 +3,6 @@
 from collections.abc import Sequence
 from typing import Any
 
-import pytest
-
-from graphow.core.governanca import PROPRIEDADE_GOVERNANCA_DO_PROJETO
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.papel_do_orquestrador import validar_escrita_do_orquestrador

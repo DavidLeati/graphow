@@ -12,8 +12,7 @@ import pytest
 from graphow.core.exceptions import ErroConflitoDeSequencia
 from graphow.core.types import PapelAutor, StatusQuestion, StatusTask, TipoAresta, TipoNo
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
-from graphow.kernel.write_kernel import DependenciasKernel, WriteKernel
-from graphow.storage.lock_store import LockStoreSQLite
+from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.sqlite_store import SQLiteEventStore
 
 ID_GOAL: str = "goal-1"
@@ -168,19 +167,3 @@ def test_sequencias_nunca_se_repetem_no_mesmo_ramo(tmp_path: Path) -> None:
         sequencias = [evento.seq for evento in repositorio_a.ler_eventos("main")]
         assert sequencias == sorted(sequencias)
         assert len(sequencias) == len(set(sequencias)) == EVENTOS_DA_HIERARQUIA + 10 * EVENTOS_POR_TASK
-
-
-def test_lock_de_tarefa_e_visto_por_outro_processo(tmp_path: Path) -> None:
-    """Locks compartilhados pelo banco impedem escrita simultanea entre processos."""
-    caminho = tmp_path / "graphow.db"
-    with SQLiteEventStore(str(caminho)) as repositorio_a, SQLiteEventStore(str(caminho)) as repositorio_b:
-        kernel_a = WriteKernel(repositorio_a, DependenciasKernel(repositorio_locks=LockStoreSQLite(repositorio_a.conexao)))
-        kernel_b = WriteKernel(repositorio_b, DependenciasKernel(repositorio_locks=LockStoreSQLite(repositorio_b.conexao)))
-
-        assert kernel_a.adquirir_lock_task("task-1", "agente-executor") is True
-        assert kernel_b.adquirir_lock_task("task-1", "outro-agente") is False
-        assert kernel_b.obter_dono_do_lock("task-1") == "agente-executor"
-
-        assert kernel_b.liberar_lock_task("task-1", "outro-agente") is False
-        assert kernel_a.liberar_lock_task("task-1", "agente-executor") is True
-        assert kernel_b.adquirir_lock_task("task-1", "outro-agente") is True

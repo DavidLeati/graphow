@@ -10,14 +10,14 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-26 módulos · 4080 linhas · 27 classes
+26 módulos · 4056 linhas · 27 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`kernel/alcance_do_goal.py`](#kernelalcancedogoal) | 108 | O alcance do lote do orquestrador num Goal sem a Sessao (T4f3), apartado para o contrato caber no limite do arquivo. |
 | [`kernel/ancora_da_evidencia.py`](#kernelancoradaevidencia) | 128 | A âncora da Evidence sobre código: o commit em que o fato foi visto e os arquivos que ela afirma. |
 | [`kernel/ancora_do_artifact.py`](#kernelancoradoartifact) | 192 | A âncora do Artifact: o hash que liga a entrega registrada ao conteúdo que ela entregou. |
-| [`kernel/composicao.py`](#kernelcomposicao) | 49 | Raiz de composição do kernel: monta repositórios e portões numa peça só. |
+| [`kernel/composicao.py`](#kernelcomposicao) | 48 | Raiz de composição do kernel: monta repositórios e portões numa peça só. |
 | [`kernel/conversao_eventos.py`](#kernelconversaoeventos) | 151 | Conversão de operações JSON Patch RFC 6902 em eventos formais do log. |
 | [`kernel/estrutura_apos_lote.py`](#kernelestruturaaposlote) | 135 | Hierarquia e origem conferidas no estado depois do lote, e não na lista de criações. |
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
@@ -38,7 +38,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
 | [`kernel/schema_gate.py`](#kernelschemagate) | 392 | Portão 1: Validação de Conformidade Estrutural com a Ontologia (Schema Gate). |
 | [`kernel/telemetria.py`](#kerneltelemetria) | 79 | Descrição dos spans que o kernel emite a cada escrita aceita ou recusada. |
-| [`kernel/write_kernel.py`](#kernelwritekernel) | 276 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
+| [`kernel/write_kernel.py`](#kernelwritekernel) | 253 | Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard). |
 
 ## `kernel/alcance_do_goal.py`
 
@@ -112,7 +112,7 @@ Raiz de composição do kernel: monta repositórios e portões numa peça só.
 ### Funções do módulo
 
 - `montar_kernel(repositorios: ConjuntoRepositorios, tracer: Tracer | None) -> WriteKernel` — Constrói o kernel sobre um conjunto de repositórios já composto.
-- `montar_kernel_em_memoria(tracer: Tracer | None) -> WriteKernel` — Kernel efêmero completo, com linhagem de ramos e locks em memória.
+- `montar_kernel_em_memoria(tracer: Tracer | None) -> WriteKernel` — Kernel efêmero completo, com linhagem de ramos em memória.
 - `montar_kernel_sqlite(store: SQLiteEventStore, tracer: Tracer | None) -> WriteKernel` — Kernel persistente sobre um arquivo SQLite já aberto.
 - `abrir_kernel_sqlite(caminho_banco: str | Path, tracer: Tracer | None) -> tuple[SQLiteEventStore, WriteKernel]` — Abre o banco e devolve o store cru junto do kernel montado sobre ele.
 
@@ -580,7 +580,7 @@ Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard).
 
 *DTO imutável* — Colaboradores injetáveis do kernel de escrita.
 
-**Campos:** `schema_gate: SchemaGate | None`, `role_gate: RoleGate | None`, `invariant_gate: InvariantGate | None`, `repositorio_locks: RepositorioLocks | None`, `repositorio_ramos: RepositorioRamos | None`, `tracer: Tracer | None`, `repositorio_instantaneos: RepositorioInstantaneos | None`
+**Campos:** `schema_gate: SchemaGate | None`, `role_gate: RoleGate | None`, `invariant_gate: InvariantGate | None`, `repositorio_ramos: RepositorioRamos | None`, `tracer: Tracer | None`, `repositorio_instantaneos: RepositorioInstantaneos | None`
 
 ### `ResultadoSubmissao`
 
@@ -603,11 +603,6 @@ Kernel de Escrita e Validação Transacional em 4 Portões (PatchBoard).
 - `repositorio_ramos() -> RepositorioRamos` `[property]` — Repositório de linhagem de ramos injetado no kernel.
 - `obter_evento(id_evento: str) -> EventoLog | None` — Consulta um evento persistido pelo identificador, sem expor o repositório.
 - `listar_ramos() -> tuple[str, ...]` — Enumera os ramos existentes no repositório de eventos.
-- `obter_dono_do_lock(id_task: str) -> str | None` — Consulta quem detém a escrita exclusiva sobre a tarefa.
-- `listar_locks_ativos() -> dict[str, str]` — Instantâneo dos locks vigentes, para consultas que filtram por posse.
-- `adquirir_lock_task(id_task: str, autor: str) -> bool` — Adquire lock exclusivo de escrita sobre uma Task para o autor.
-- `liberar_lock_task(id_task: str, autor: str) -> bool` — Libera o lock exclusivo caso pertença ao autor solicitante.
-- `transferir_lock_task(id_task: str, de: str, para: str) -> bool` — Passa o lock da Task de um autor a outro, se o primeiro ainda o detiver.
 
 ### Funções do módulo
 

@@ -1,4 +1,4 @@
-"""Testes das rotas HTTP da governança, pelo servidor real: leitura, escrita, auditoria e posse."""
+"""Testes das rotas HTTP da governança, pelo servidor real: leitura, escrita e auditoria."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -132,19 +132,15 @@ def test_escrita_invalida_responde_400_com_os_problemas_edge_case() -> None:
 
 
 def test_escrita_sem_token_e_recusada_e_nao_grava_edge_case() -> None:
-    """Caso de borda: sem o token da sessão nenhuma das três escritas passa, e nada é gravado."""
+    """Caso de borda: sem o token da sessão nenhuma das duas escritas passa, e nada é gravado."""
     with _servidor() as (base_url, kernel):
         _montar_hierarquia(base_url)
-        kernel.adquirir_lock_task("task-http", "executor#1")
         versao = kernel.obter_estado().versao_log
         global_ = _chamar("PUT", f"{base_url}/api/governanca/global", {"preset": "arbitragem_maxima"}, com_token=False)
         projeto = _chamar("PUT", f"{base_url}/api/projetos/p-http/governanca", {"preset": "arbitragem_maxima"}, com_token=False)
-        posse = _chamar("POST", f"{base_url}/api/tarefas/task-http/liberar-posse", {}, com_token=False)
-        dono = kernel.obter_dono_do_lock("task-http")
         versao_depois = kernel.obter_estado().versao_log
 
-    assert (global_[0], projeto[0], posse[0]) == (403, 403, 403)
-    assert dono == "executor#1"
+    assert (global_[0], projeto[0]) == (403, 403)
     assert versao_depois == versao
 
 
@@ -214,22 +210,6 @@ def test_auditoria_traz_so_o_papel_arbitro_e_respeita_o_limite_nominal() -> None
     assert todos["eventos"][1]["ids_tocados"] == ["dec-arb"]
     assert len(um["eventos"]) == 1 and um["eventos"][0]["seq"] == todos["eventos"][0]["seq"]
     assert len(ilegivel["eventos"]) == 2
-
-
-def test_liberar_posse_pelo_servidor_nominal() -> None:
-    """O humano libera a posse de qualquer dono; liberar de novo é conflito, e id errado é 404."""
-    with _servidor() as (base_url, kernel):
-        _montar_hierarquia(base_url)
-        kernel.adquirir_lock_task("task-http", "executor-sonnet#morto")
-        rota = f"{base_url}/api/tarefas/task-http/liberar-posse"
-        status, recibo = _chamar("POST", rota)
-        repetida = _chamar("POST", rota)
-        inexistente = _chamar("POST", f"{base_url}/api/tarefas/nao-existe/liberar-posse")
-        dono = kernel.obter_dono_do_lock("task-http")
-
-    assert status == 200 and recibo["dono_anterior"] == "executor-sonnet#morto"
-    assert repetida[0] == 409 and inexistente[0] == 404
-    assert dono is None
 
 
 def test_o_no_governanca_nao_aparece_no_canvas_na_busca_nem_no_replay_nominal() -> None:

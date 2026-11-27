@@ -10,21 +10,20 @@ Repositórios de eventos, locks, linhagem de ramos e a telemetria das sessões d
 
 ## Inventário
 
-13 módulos · 1792 linhas · 38 classes
+12 módulos · 1631 linhas · 35 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`storage/composicao.py`](#storagecomposicao) | 58 | Fábricas que montam o conjunto de repositórios usado pelo kernel. |
+| [`storage/composicao.py`](#storagecomposicao) | 54 | Fábricas que montam o conjunto de repositórios usado pelo kernel. |
 | [`storage/in_memory_store.py`](#storageinmemorystore) | 80 | Implementação em memória do repositório de eventos append-only. |
 | [`storage/instantaneos.py`](#storageinstantaneos) | 126 | Instantâneos da projeção guardados junto do log, para a abertura não refazer o replay inteiro. |
-| [`storage/interfaces.py`](#storageinterfaces) | 88 | Interfaces abstratas de contrato para persistência de eventos e locks. |
+| [`storage/interfaces.py`](#storageinterfaces) | 54 | Interfaces abstratas de contrato para persistência de eventos. |
 | [`storage/linhagem_ramo.py`](#storagelinhagemramo) | 157 | Definição e persistência da linhagem entre ramos do log de eventos. |
 | [`storage/localizador_banco.py`](#storagelocalizadorbanco) | 158 | Resolução do caminho do banco de eventos fora de pastas sincronizadas por nuvem. |
-| [`storage/lock_store.py`](#storagelockstore) | 135 | Repositórios de locks exclusivos de escrita sobre tarefas. |
 | [`storage/migrador_banco.py`](#storagemigradorbanco) | 134 | Migração segura do banco de eventos entre localizações, preservando o WAL. |
 | [`storage/reparo_sequencia.py`](#storagereparosequencia) | 236 | Diagnóstico e reparo de sequências duplicadas no log de eventos. |
 | [`storage/repositorio_com_linhagem.py`](#storagerepositoriocomlinhagem) | 89 | Repositório de eventos que compõe a leitura de um ramo com a herança do pai. |
-| [`storage/sqlite_store.py`](#storagesqlitestore) | 272 | Implementação SQLite append-only do repositório de eventos. |
+| [`storage/sqlite_store.py`](#storagesqlitestore) | 284 | Implementação SQLite append-only do repositório de eventos. |
 | [`storage/telemetria_de_sessoes.py`](#storagetelemetriadesessoes) | 252 | A telemetria das sessões `claude -p` que o orquestrador roda, numa tabela própria do banco. |
 
 ## `storage/composicao.py`
@@ -35,7 +34,7 @@ Fábricas que montam o conjunto de repositórios usado pelo kernel.
 
 *DTO imutável* — Repositórios já compostos e prontos para injeção no kernel.
 
-**Campos:** `eventos: RepositorioEventos`, `ramos: RepositorioRamos`, `locks: RepositorioLocks`, `instantaneos: RepositorioInstantaneos | None`
+**Campos:** `eventos: RepositorioEventos`, `ramos: RepositorioRamos`, `instantaneos: RepositorioInstantaneos | None`
 
 ### Funções do módulo
 
@@ -101,7 +100,7 @@ Instantâneos da projeção guardados junto do log, para a abertura não refazer
 
 ## `storage/interfaces.py`
 
-Interfaces abstratas de contrato para persistência de eventos e locks.
+Interfaces abstratas de contrato para persistência de eventos.
 
 ### `RepositorioEventos` (ABC)
 
@@ -115,16 +114,6 @@ Interfaces abstratas de contrato para persistência de eventos e locks.
 - `obter_ultimo_seq(ramo_id: str) -> int` `[abstract]` — Retorna o número da última sequência registrada no ramo.
 - `listar_ramos() -> list[str]` `[abstract]` — Lista todos os identificadores de ramos existentes no store.
 - `obter_evento_por_id(id_evento: str) -> EventoLog | None` `[abstract]` — Busca um evento específico pelo seu identificador único.
-
-### `RepositorioLocks` (ABC)
-
-*contrato* — Contrato de coordenação de escrita exclusiva sobre tarefas.
-
-- `tentar_adquirir(id_task: str, autor: str) -> bool` `[abstract]` — Adquire o lock para o autor, ou confirma que ele já é o dono.
-- `liberar(id_task: str, autor: str) -> bool` `[abstract]` — Libera o lock, se pertencer ao autor solicitante.
-- `transferir(id_task: str, de: str, para: str) -> bool` `[abstract]` — Passa o lock de `de` para `para` num gesto só, se `de` ainda for o detentor.
-- `obter_dono(id_task: str) -> str | None` `[abstract]` — Consulta quem detém o lock da tarefa, se houver alguém.
-- `listar_locks() -> dict[str, str]` `[abstract]` — Devolve um instantâneo do mapa de tarefa para autor detentor.
 
 ## `storage/linhagem_ramo.py`
 
@@ -232,34 +221,6 @@ Resolução do caminho do banco de eventos fora de pastas sincronizadas por nuve
 ### Funções do módulo
 
 - `caminho_esta_em_pasta_sincronizada(caminho: Path) -> bool` — Detecta se algum segmento do caminho pertence a um sincronizador de nuvem.
-
-## `storage/lock_store.py`
-
-Repositórios de locks exclusivos de escrita sobre tarefas.
-
-| Constante | Tipo | Valor |
-| :--- | :--- | :--- |
-| `DDL_TABELA_LOCKS` | `str` | `"\n CREATE TABLE IF NOT EXISTS locks_de_tarefa (\n id_task TEXT PRIMARY…` |
-
-### `LockStoreEmMemoria` (RepositorioLocks)
-
-*serviço* — Coordenação de locks dentro de um único processo, para testes e uso efêmero.
-
-- `tentar_adquirir(id_task: str, autor: str) -> bool` — Adquire o lock se estiver livre ou já pertencer ao mesmo autor.
-- `liberar(id_task: str, autor: str) -> bool` — Libera o lock apenas se o solicitante for o detentor.
-- `transferir(id_task: str, de: str, para: str) -> bool` — Troca o detentor apenas se o lock ainda for de quem o cede.
-- `obter_dono(id_task: str) -> str | None` — Consulta o detentor atual do lock da tarefa.
-- `listar_locks() -> dict[str, str]` — Devolve uma cópia do mapa de locks ativos.
-
-### `LockStoreSQLite` (RepositorioLocks)
-
-*serviço* — Coordenação de locks compartilhada entre processos pelo mesmo arquivo SQLite.
-
-- `tentar_adquirir(id_task: str, autor: str) -> bool` — Insere o lock de forma atômica, respeitando um detentor preexistente.
-- `liberar(id_task: str, autor: str) -> bool` — Remove o lock apenas quando o autor informado é o detentor registrado.
-- `transferir(id_task: str, de: str, para: str) -> bool` — Troca o detentor numa escrita só, condicionada ao detentor registrado.
-- `obter_dono(id_task: str) -> str | None` — Consulta o detentor do lock diretamente no banco compartilhado.
-- `listar_locks() -> dict[str, str]` — Devolve um instantâneo de todos os locks ativos no banco.
 
 ## `storage/migrador_banco.py`
 
@@ -382,6 +343,7 @@ Implementação SQLite append-only do repositório de eventos.
 | `COLUNA_VERSAO_ONTOLOGIA` | `str` | `'versao_ontologia'` |
 | `DDL_COLUNA_VERSAO_ONTOLOGIA` | `str` | `f'ALTER TABLE eventos ADD COLUMN {COLUNA_VERSAO_ONTOLOGIA} TEXT;'` |
 | `DDL_TABELA_EVENTOS` | `str` | `'\n CREATE TABLE IF NOT EXISTS eventos (\n id TEXT PRIMARY KEY,\n seq I…` |
+| `DDL_TABELA_LOCKS_SEM_LEITOR` | `str` | `"\n CREATE TABLE IF NOT EXISTS locks_de_tarefa (\n id_task TEXT PRIMARY…` |
 | `DDL_INDICE_SEQ_UNICO` | `str` | `'CREATE UNIQUE INDEX IF NOT EXISTS idx_eventos_ramo_seq_unico ON evento…` |
 
 ### `SQLiteEventStore` (RepositorioEventos)

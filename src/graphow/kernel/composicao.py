@@ -22,7 +22,6 @@ def montar_kernel(
     coisa quando alguém a pede.
     """
     dependencias = DependenciasKernel(
-        repositorio_locks=repositorios.locks,
         repositorio_ramos=repositorios.ramos,
         tracer=tracer,
         repositorio_instantaneos=repositorios.instantaneos,
@@ -31,7 +30,7 @@ def montar_kernel(
 
 
 def montar_kernel_em_memoria(tracer: Tracer | None = None) -> WriteKernel:
-    """Kernel efêmero completo, com linhagem de ramos e locks em memória."""
+    """Kernel efêmero completo, com linhagem de ramos em memória."""
     return montar_kernel(montar_repositorios_em_memoria(), tracer)
 
 

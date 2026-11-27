@@ -5,9 +5,6 @@ from graphow.core.types import PapelAutor, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import ItemPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
-
-import pytest
-
 from tests.kernel.test_papel_do_orquestrador import (
     _kernel_com_goal_e_fatias,
     _no,

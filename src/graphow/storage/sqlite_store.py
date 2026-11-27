@@ -46,6 +46,17 @@ DDL_TABELA_EVENTOS: str = """
     );
 """
 
+# A tabela de locks de tarefa saiu do código (T4i1): ninguém a lê nem a escreve. O banco do
+# dono guarda linhas dela e nenhuma tabela é apagada, então ela segue no esquema: um banco novo
+# nasce com o mesmo conjunto de tabelas, vazia, e um antigo abre como sempre abriu.
+DDL_TABELA_LOCKS_SEM_LEITOR: str = """
+    CREATE TABLE IF NOT EXISTS locks_de_tarefa (
+        id_task TEXT PRIMARY KEY,
+        autor TEXT NOT NULL,
+        adquirido_em TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+"""
+
 # A unicidade de (ramo_id, seq) e o que torna ORDER BY seq uma ordem total. Sem ela
 # um fork repetido duplica posicoes e o replay deixa de ser deterministico.
 DDL_INDICE_SEQ_UNICO: str = (
@@ -110,6 +121,7 @@ class SQLiteEventStore(RepositorioEventos):
         with self._lock:
             cursor: sqlite3.Cursor = self._conexao.cursor()
             cursor.execute(DDL_TABELA_EVENTOS)
+            cursor.execute(DDL_TABELA_LOCKS_SEM_LEITOR)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_eventos_ramo_seq ON eventos (ramo_id, seq);")
             self._garantir_coluna_de_versao(cursor)
             self._criar_indice_unico_de_sequencia(cursor)

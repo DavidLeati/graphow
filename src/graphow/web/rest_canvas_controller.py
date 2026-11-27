@@ -208,7 +208,6 @@ class CanvasWebController:
             rotulo=no.rotulo,
             propriedades=dict(no.propriedades),
             esta_bloqueado=bloqueado,
-            lock_ativo=self._kernel.obter_dono_do_lock(no.id),
             sessao_id=ctx.mapa_sessoes.get(no.id),
             criado_em=no.metadados.criado_em,
             atualizado_em=no.metadados.atualizado_em,

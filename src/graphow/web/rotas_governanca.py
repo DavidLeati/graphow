@@ -1,7 +1,7 @@
 """As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador.
 
 Como as de memória, recebem o próprio manipulador. Aqui moram também as rotas
-com id no caminho (`/api/projetos/<id>/governanca`, `/api/tarefas/<id>/liberar-posse`),
+com id no caminho (`/api/projetos/<id>/governanca`),
 que o despacho por caminho exato do roteador não alcança.
 """
 
@@ -20,10 +20,8 @@ CAMINHO_GLOBAL: str = "/api/governanca"
 CAMINHO_GLOBAL_ESCRITA: str = "/api/governanca/global"
 CAMINHO_AUDITORIA: str = "/api/governanca/auditoria"
 ROTA_DO_PROJETO: re.Pattern[str] = re.compile(r"^/api/projetos/([^/]+)/governanca$")
-ROTA_LIBERAR_POSSE: re.Pattern[str] = re.compile(r"^/api/tarefas/([^/]+)/liberar-posse$")
 CAMPOS_DA_ESCRITA_GLOBAL: frozenset[str] = frozenset({"preset", "personalizada", "ramo_id"})
 CAMPOS_DA_ESCRITA_DO_PROJETO: frozenset[str] = CAMPOS_DA_ESCRITA_GLOBAL | {"operacao"}
-CAMPOS_DA_LIBERACAO: frozenset[str] = frozenset({"ramo_id"})
 
 
 class ManipuladorComGovernanca(Protocol):
@@ -86,20 +84,6 @@ def tratar_put_governanca(manipulador: ManipuladorComGovernanca, caminho: str) -
         resposta = controlador.gravar_projeto(urllib.parse.unquote(correspondencia.group(1)), requisicao)
     else:
         resposta = controlador.gravar_global(requisicao)
-    manipulador._responder_json(resposta.corpo, resposta.status)
-    return True
-
-
-def tratar_post_governanca(manipulador: ManipuladorComGovernanca, caminho: str) -> bool:
-    """Atende a liberação de posse; False quando o caminho não é dela."""
-    correspondencia = ROTA_LIBERAR_POSSE.match(caminho)
-    if not correspondencia:
-        return False
-    payload = manipulador._ler_payload_json()
-    if _recusou_o_corpo(manipulador, payload, CAMPOS_DA_LIBERACAO):
-        return True
-    id_task = urllib.parse.unquote(correspondencia.group(1))
-    resposta = manipulador.server.governanca_ctrl.liberar_posse(id_task, extrair_ramo(payload))
     manipulador._responder_json(resposta.corpo, resposta.status)
     return True
 

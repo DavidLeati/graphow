@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-29 módulos · 3620 linhas · 57 classes
+29 módulos · 3588 linhas · 57 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,7 +19,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 217 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 339 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 338 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
@@ -28,17 +28,17 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/observador_sse.py`](#webobservadorsse) | 24 | Adaptador que publica no canal SSE os eventos aceitos pelo kernel. |
 | [`web/ontologia_publica.py`](#webontologiapublica) | 44 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
 | [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 119 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
-| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 397 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
+| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 396 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
-| [`web/rest_governanca_controller.py`](#webrestgovernancacontroller) | 217 | Controlador REST da governança: o que a tela de configurações lê e o que o humano grava nela. |
+| [`web/rest_governanca_controller.py`](#webrestgovernancacontroller) | 205 | Controlador REST da governança: o que a tela de configurações lê e o que o humano grava nela. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
 | [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
 | [`web/rest_simulation_controller.py`](#webrestsimulationcontroller) | 57 | Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto. |
 | [`web/rest_timeline_controller.py`](#webresttimelinecontroller) | 76 | Controlador REST especializado na Timeline de eventos bitemporais e Replay Temporal. |
-| [`web/rotas_governanca.py`](#webrotasgovernanca) | 138 | As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador. |
+| [`web/rotas_governanca.py`](#webrotasgovernanca) | 122 | As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 62 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 389 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 387 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -169,7 +169,7 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 *DTO imutável* — DTO imutável para representação de um nó no Canvas.
 
-**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `lock_ativo: str | None`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `ambito: str`, `conferencia: Mapping[str, Any] | None`
+**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `ambito: str`, `conferencia: Mapping[str, Any] | None`
 
 ### `NoCitadoWeb`
 
@@ -505,7 +505,6 @@ Controlador REST da governança: o que a tela de configurações lê e o que o h
 - `gravar_global(req: RequisicaoGovernanca) -> RespostaHttpWeb` — Grava a política global; a personalizada é mesclada na guardada e nunca apagada.
 - `gravar_projeto(id_projeto: str, req: RequisicaoGovernanca) -> RespostaHttpWeb` — Grava a política do Projeto e, no mesmo lote, as propriedades operacionais.
 - `obter_auditoria(limite: int, ramo_id: str) -> RespostaHttpWeb` — Os eventos que o árbitro escreveu, os mais recentes primeiro, cortados no limite.
-- `liberar_posse(id_task: str, ramo_id: str) -> RespostaHttpWeb` — Libera o lock da Task de qualquer dono: é o gesto humano que destrava a sessão que não voltou.
 
 ## `web/rest_lineage_controller.py`
 
@@ -581,10 +580,8 @@ As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de 
 | `CAMINHO_GLOBAL_ESCRITA` | `str` | `'/api/governanca/global'` |
 | `CAMINHO_AUDITORIA` | `str` | `'/api/governanca/auditoria'` |
 | `ROTA_DO_PROJETO` | `re.Pattern[str]` | `re.compile('^/api/projetos/([^/]+)/governanca$')` |
-| `ROTA_LIBERAR_POSSE` | `re.Pattern[str]` | `re.compile('^/api/tarefas/([^/]+)/liberar-posse$')` |
 | `CAMPOS_DA_ESCRITA_GLOBAL` | `frozenset[str]` | `frozenset({'preset', 'personalizada', 'ramo_id'})` |
 | `CAMPOS_DA_ESCRITA_DO_PROJETO` | `frozenset[str]` | `CAMPOS_DA_ESCRITA_GLOBAL | {'operacao'}` |
-| `CAMPOS_DA_LIBERACAO` | `frozenset[str]` | `frozenset({'ramo_id'})` |
 
 ### `ManipuladorComGovernanca` (Protocol)
 
@@ -596,7 +593,6 @@ As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de 
 
 - `tratar_get_governanca(manipulador: ManipuladorComGovernanca, caminho: str, params: Mapping[str, list[str]]) -> bool` — Atende as leituras de governança; False quando o caminho não é de nenhuma delas.
 - `tratar_put_governanca(manipulador: ManipuladorComGovernanca, caminho: str) -> bool` — Atende as escritas de configuração; False quando o caminho não é de nenhuma delas.
-- `tratar_post_governanca(manipulador: ManipuladorComGovernanca, caminho: str) -> bool` — Atende a liberação de posse; False quando o caminho não é dela.
 - `converter_governanca(payload: Mapping[str, Any]) -> RequisicaoGovernanca` — Monta o pedido de escrita de governança a partir do corpo recebido.
 
 ## `web/rotas_memoria.py`

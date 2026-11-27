@@ -25,7 +25,7 @@ from graphow.web.rest_lineage_controller import LineageWebController
 from graphow.web.rest_memoria_controller import MemoriaWebController
 from graphow.web.rest_simulation_controller import SimulationWebController
 from graphow.web.rest_timeline_controller import TimelineWebController
-from graphow.web.rotas_governanca import tratar_get_governanca, tratar_post_governanca, tratar_put_governanca
+from graphow.web.rotas_governanca import tratar_get_governanca, tratar_put_governanca
 from graphow.web.rotas_memoria import tratar_get_memoria, tratar_post_aprendizado, tratar_post_promocao
 from graphow.web.rotas_rastro import RastroWebController, tratar_get_rastro
 from graphow.web.composicao import montar_tempo_real, montar_vigia_do_log
@@ -108,8 +108,6 @@ class GraphowHTTPHandler(ManipuladorProtegido):
     def do_POST(self) -> None:
         """Despacha requisições POST para controladores de mutação, simulação e memória."""
         caminho = urllib.parse.urlparse(self.path).path
-        if tratar_post_governanca(self, caminho):
-            return
         rotas: Mapping[str, Callable[[Mapping[str, Any]], None]] = {
             "/api/nodes": self._tratar_post_node,
             "/api/edges": self._tratar_post_edge,

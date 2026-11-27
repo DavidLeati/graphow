@@ -1,7 +1,5 @@
 """Testes da invariante que recusa nó nascido fora da hierarquia de contenção."""
 
-import pytest
-
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria

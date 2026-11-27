@@ -30,7 +30,6 @@ class DadosNoVisual:
     rotulo: str
     propriedades: Mapping[str, Any] = field(default_factory=dict)
     esta_bloqueado: bool = False
-    lock_ativo: str | None = None
     sessao_id: str | None = None
     criado_em: str = ""
     atualizado_em: str | None = None

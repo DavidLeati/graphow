@@ -5,13 +5,12 @@ from pathlib import Path
 
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.storage.instantaneos import RepositorioInstantaneos, RepositorioInstantaneosSQLite
-from graphow.storage.interfaces import RepositorioEventos, RepositorioLocks
+from graphow.storage.interfaces import RepositorioEventos
 from graphow.storage.linhagem_ramo import (
     RepositorioRamos,
     RepositorioRamosEmMemoria,
     RepositorioRamosSQLite,
 )
-from graphow.storage.lock_store import LockStoreEmMemoria, LockStoreSQLite
 from graphow.storage.repositorio_com_linhagem import RepositorioEventosComLinhagem
 from graphow.storage.sqlite_store import SQLiteEventStore
 
@@ -22,7 +21,6 @@ class ConjuntoRepositorios:
 
     eventos: RepositorioEventos
     ramos: RepositorioRamos
-    locks: RepositorioLocks
     instantaneos: RepositorioInstantaneos | None = None
 
 
@@ -33,7 +31,6 @@ def montar_repositorios_em_memoria() -> ConjuntoRepositorios:
     return ConjuntoRepositorios(
         eventos=RepositorioEventosComLinhagem(base, ramos),
         ramos=ramos,
-        locks=LockStoreEmMemoria(),
     )
 
 
@@ -47,7 +44,6 @@ def montar_repositorios_sqlite(store: SQLiteEventStore) -> ConjuntoRepositorios:
     return ConjuntoRepositorios(
         eventos=RepositorioEventosComLinhagem(store, ramos),
         ramos=ramos,
-        locks=LockStoreSQLite(store.conexao, trava=store.trava),
         instantaneos=RepositorioInstantaneosSQLite(store.conexao, trava=store.trava),
     )
 
