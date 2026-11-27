@@ -142,3 +142,11 @@ def _remover(id_no: str):  # type: ignore[no-untyped-def]
     from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 
     return ItemPatch(op=OperacaoPatch.REMOVE, path=f"/nos/{id_no}")
+
+
+def test_o_papel_do_orquestrador_nao_cria_setor_sessao_constraint_nem_note_edge_case() -> None:
+    """O contrato do orquestrador fica so com a forma nova: sem Setor, Sessao, Constraint nem Note."""
+    from graphow.kernel.papel_do_orquestrador import TIPOS_CRIADOS_PELO_ORQUESTRADOR
+
+    assert not TIPOS_CRIADOS_PELO_ORQUESTRADOR & {TipoNo.SETOR, TipoNo.SESSAO, TipoNo.CONSTRAINT, TipoNo.NOTE}
+    assert TIPOS_CRIADOS_PELO_ORQUESTRADOR <= TIPOS_DA_ESCRITA

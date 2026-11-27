@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-24 módulos · 3686 linhas · 26 classes
+24 módulos · 3642 linhas · 26 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,11 +23,11 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
 | [`kernel/invariant_gate.py`](#kernelinvariantgate) | 232 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
-| [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 394 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
+| [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 392 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
 | [`kernel/localizacao.py`](#kernellocalizacao) | 195 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 21 | O que só o humano escreve num Projeto e num Aprendizado. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
-| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 362 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
+| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 320 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 30 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 31 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
@@ -341,27 +341,24 @@ O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que 
 | `SEGMENTOS_DO_ELEMENTO` | `int` | `2` |
 | `SEGMENTOS_DA_PROPRIEDADE` | `int` | `4` |
 | `CAMPO_STATUS` | `str` | `'status'` |
-| `TIPOS_CRIADOS_PELO_ORQUESTRADOR` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO, TipoNo.SETOR, TipoNo.SESSAO, TipoNo.GOAL, Ti…` |
+| `TIPOS_CRIADOS_PELO_ORQUESTRADOR` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO, TipoNo.GOAL, TipoNo.TASK, TipoNo.DECISION, T…` |
 | `PROPRIEDADES_RESERVADAS_POR_TIPO` | `Mapping[TipoNo, frozenset[str]]` | `{TipoNo.PROJETO: PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO, TipoNo.G…` |
 | `ARESTAS_NEGADAS_AO_ORQUESTRADOR` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.VALE_PARA})` |
 | `ARESTAS_DO_ORQUESTRADOR` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.PRODUZ, TipoAresta.CONTEM, TipoAresta.ESCOPA, Tip…` |
 | `ARESTAS_ATE_O_QUE_GOVERNA_O_GOAL` | `Mapping[str, frozenset[TipoNo]]` | `{TipoAresta.FERE.value: frozenset({TipoNo.CRITERIO, TipoNo.DECISION}), …` |
 | `ARESTAS_QUE_GOVERNAM_O_GOAL` | `frozenset[str]` | `frozenset({TipoAresta.ESCOPA.value, TipoAresta.ORIENTA.value})` |
-| `PREFIXO_DA_SESSAO_DO_GOAL` | `str` | `'orq-sessao-'` |
 
 ### `_Lote`
 
 *DTO imutável* — O estado de antes, o Goal que o lote conduz e o alcance dele, com o que o próprio lote cria e liga.
 
-**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `produzidos: frozenset[str]`, `contencao: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal | None`, `tipos_novos: Mapping[str, TipoNo]`
+**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal`, `tipos_novos: Mapping[str, TipoNo]`
 
-- `sessao() -> str` `[property]` — A Sessao do orquestrador para o Goal do lote.
 - `e_do_orquestrador(id_no: str) -> bool` — O nó nasce neste lote ou foi criado pelo orquestrador.
-- `dentro(id_no: str) -> bool` — O nó é o Goal do lote, a Sessao dele, algo que ela produz ou a contenção dela (sem Sessao: o que o Goal contém e o Projeto).
+- `dentro(id_no: str) -> bool` — O nó é o Goal do lote, algo que ele contém ou o que o contém.
 
 ### Funções do módulo
 
-- `sessao_do_goal(id_goal: str) -> str` — A Sessao do orquestrador que produz o que ele grava do Goal.
 - `validar_escrita_do_orquestrador(proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao` — Aprova o lote do orquestrador, salvo a primeira operação fora do Goal que ele conduz ou numa reserva do humano.
 
 ## `kernel/pares_da_contencao.py`

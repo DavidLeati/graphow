@@ -9,15 +9,16 @@ governança (fechar o Goal, aprovar o que o laço decidiu) e o veredito de
 revisor por Task, que a verificação do Goal substitui.
 
 O alcance é o Goal que o lote conduz, que o lote declara (`goal_conduzido`):
-o Goal, a Sessao do orquestrador para ele (`orq-sessao-<id do Goal>`), o que
-essa Sessao produz e a contenção dela (o Setor e o Projeto acima). Toda
-escrita e toda aresta do lote ficam aí dentro: um lote do Goal A não escreve
-no Goal B, não liga um nó dele a uma Decision do humano nem a uma Task de
-outro Goal, e não cria aresta que o laço não usa. O Goal precisa ser conduzido
-(ter a configuração do laço), ou nascer ou ser adotado no próprio lote: adotar
-o Goal do gerente é gravar nele a spec e essa configuração. Dentro do alcance,
-ele edita só os nós que criou e o Goal que conduz; a Decision e a Constraint
-do humano, o Setor e o Projeto dele ficam como estão.
+o Goal, o que ele contém por `contem` e `decompoe` e o Projeto acima dele
+(kernel/alcance_do_goal.py). Toda escrita e toda aresta do lote ficam aí
+dentro: um lote do Goal A não escreve no Goal B, não liga um nó dele a uma
+Decision do humano nem a uma Task de outro Goal, e não cria aresta que o
+laço não usa. Nada produz no Goal: a Sessao `orq-sessao-<goal>` das fases 1 a
+3 não faz parte do contrato, e o Goal que ela conduziu fica só para leitura.
+O Goal precisa ser conduzido (ter a configuração do laço), ou nascer ou ser
+adotado no próprio lote: adotar o Goal do gerente é gravar nele a spec e essa
+configuração. Dentro do alcance, ele edita só os nós que criou e o Goal que
+conduz; a Decision e o Critério do humano e o Projeto dele ficam como estão.
 
 Os critérios e as decisões do Goal (o que escopa ou orienta o Goal) entram no
 alcance por uma porta estreita, mesmo quando o gerente os gravou: o achado da
@@ -25,12 +26,6 @@ verificação pode ferir um deles (`fere`), e o commit dos testes de aceite pode
 derivar de um critério (`deriva_de`). No Critério do humano o orquestrador
 escreve só o que as verificações e o aceite lhe dão (o estado, os testes, a
 checagem); o código, o texto e o tipo de verificação continuam do humano.
-
-O Goal sem a Sessao (que o lote também não cria) segue a forma nova, e as duas
-formas não se misturam num lote: o alcance é o Goal, o que ele contém por `contem`
-e `decompoe` e o Projeto acima dele (kernel/alcance_do_goal.py), e ali nada
-produz. Nada se afrouxa: a Decision e o Critério que o gerente gravou seguem só
-dele, e a porta estreita, as derivadas e as reservas valem como na forma antiga.
 O Projeto só ganha `repositorio` do orquestrador se o hook o criou (`sistema`).
 
 Ficam com o humano as reservas que o laço nunca precisa, e o contrato as recusa
@@ -51,7 +46,7 @@ from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import GrafoEstado, NoGrafo
 from graphow.core.repositorio import CAMPO_REPOSITORIO
 from graphow.core.types import PapelAutor, StatusQuestion, TipoAresta, TipoNo
-from graphow.kernel.alcance_do_goal import AlcanceDoGoal, acima_de
+from graphow.kernel.alcance_do_goal import AlcanceDoGoal
 from graphow.kernel.matriz_papeis import (
     PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO,
     PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO,
@@ -72,16 +67,12 @@ CAMPO_STATUS: str = "status"
 TIPOS_CRIADOS_PELO_ORQUESTRADOR: frozenset[TipoNo] = frozenset(
     {
         TipoNo.PROJETO,
-        TipoNo.SETOR,
-        TipoNo.SESSAO,
         TipoNo.GOAL,
         TipoNo.TASK,
         TipoNo.DECISION,
-        TipoNo.CONSTRAINT,
         TipoNo.QUESTION,
         TipoNo.ARTIFACT,
         TipoNo.EVIDENCE,
-        TipoNo.NOTE,
         TipoNo.CRITERIO,
         TipoNo.ACHADO,
     }
@@ -110,12 +101,6 @@ ARESTAS_ATE_O_QUE_GOVERNA_O_GOAL: Mapping[str, frozenset[TipoNo]] = {
     TipoAresta.DERIVA_DE.value: frozenset({TipoNo.CRITERIO}),
 }
 ARESTAS_QUE_GOVERNAM_O_GOAL: frozenset[str] = frozenset({TipoAresta.ESCOPA.value, TipoAresta.ORIENTA.value})
-PREFIXO_DA_SESSAO_DO_GOAL: str = "orq-sessao-"
-
-
-def sessao_do_goal(id_goal: str) -> str:
-    """A Sessao do orquestrador que produz o que ele grava do Goal."""
-    return f"{PREFIXO_DA_SESSAO_DO_GOAL}{id_goal}"
 
 
 @dataclass(frozen=True)
@@ -125,17 +110,10 @@ class _Lote:
     estado: GrafoEstado
     goal: str
     criados: frozenset[str]
-    produzidos: frozenset[str]
-    contencao: frozenset[str]
     conduzido: bool
-    governam: frozenset[str] = frozenset()
-    alcance: AlcanceDoGoal | None = None
+    governam: frozenset[str]
+    alcance: AlcanceDoGoal
     tipos_novos: Mapping[str, TipoNo] = field(default_factory=dict)
-
-    @property
-    def sessao(self) -> str:
-        """A Sessao do orquestrador para o Goal do lote."""
-        return sessao_do_goal(self.goal)
 
     def e_do_orquestrador(self, id_no: str) -> bool:
         """O nó nasce neste lote ou foi criado pelo orquestrador."""
@@ -143,10 +121,8 @@ class _Lote:
         return id_no in self.criados or (no is not None and no.proveniencia.papel == PapelAutor.ORQUESTRADOR.value)
 
     def dentro(self, id_no: str) -> bool:
-        """O nó é o Goal do lote, a Sessao dele, algo que ela produz ou a contenção dela (sem Sessao: o que o Goal contém e o Projeto)."""
-        if self.alcance is not None:
-            return self.alcance.dentro(id_no)
-        return id_no in (self.goal, self.sessao) or id_no in self.produzidos or id_no in self.contencao
+        """O nó é o Goal do lote, algo que ele contém ou o que o contém."""
+        return self.alcance.dentro(id_no)
 
 
 def validar_escrita_do_orquestrador(proposta: PropostaPatch, estado: GrafoEstado) -> ResultadoValidacao:
@@ -167,23 +143,16 @@ def validar_escrita_do_orquestrador(proposta: PropostaPatch, estado: GrafoEstado
 
 
 def _montar_lote(proposta: PropostaPatch, estado: GrafoEstado, goal: str) -> _Lote:
-    """O lote com o alcance do Goal: o que a Sessao dele produz e a contenção acima dela, ou, sem a Sessao, o que o Goal contém."""
-    criados = frozenset(
-        item.path.split("/")[2] for item in proposta.operacoes
-        if item.op == OperacaoPatch.ADD and item.path.startswith("/nos/") and item.path.count("/") == SEGMENTOS_DO_ELEMENTO
-    )
+    """O lote com o alcance do Goal: o que ele contém e o Projeto acima dele."""
+    criados = frozenset(item.path.split("/")[2] for item in proposta.operacoes if _cria_no(item))
     novas, tipos = list(_arestas_novas(proposta)), _tipos_dos_criados(proposta)
     arestas = [*((a.tipo.value, a.origem_id, a.destino_id) for a in estado.arestas.values()), *novas]
-    sessao = sessao_do_goal(goal)
     goal_existente = estado.nos.get(goal)
     adota = any(item.path == f"/nos/{goal}/propriedades/{CAMPO_DA_CONDUCAO}" for item in proposta.operacoes)
     conduzido = goal in criados or adota or (goal_existente is not None and CAMPO_DA_CONDUCAO in goal_existente.propriedades)
     governam = frozenset(origem for tipo, origem, destino in arestas if tipo in ARESTAS_QUE_GOVERNAM_O_GOAL and destino == goal)
-    if sessao not in criados and sessao not in estado.nos:
-        alcance = AlcanceDoGoal.montar(goal, estado, novas, criados=criados)
-        return _Lote(estado, goal, criados, frozenset(), alcance.acima, conduzido, governam | alcance.contidos, alcance, tipos)
-    produzidos = frozenset(destino for tipo, origem, destino in arestas if tipo == TipoAresta.PRODUZ.value and origem == sessao)
-    return _Lote(estado, goal, criados, produzidos, acima_de(sessao, arestas), conduzido, governam, tipos_novos=tipos)
+    alcance = AlcanceDoGoal.montar(goal, estado, novas, criados=criados)
+    return _Lote(estado, goal, criados, conduzido, governam | alcance.contidos, alcance, tipos)
 
 
 def _arestas_novas(proposta: PropostaPatch) -> Iterable[tuple[str, str, str]]:
@@ -244,12 +213,10 @@ def _tipo_do_no(valor: Any) -> TipoNo | None:
 
 
 def _motivo_fora_do_goal(id_no: str, lote: _Lote, verbo: str) -> str:
-    """O nó que fica fora do Goal que o lote conduz: nem o Goal, nem a Sessao dele, nem o que ela produz ou a contém."""
+    """O nó que fica fora do Goal que o lote conduz: nem o Goal, nem o que ele contém, nem o Projeto acima dele."""
     if lote.dentro(id_no):
         return ""
-    if lote.alcance is not None:
-        return f"'{id_no}' {verbo} fora do Goal que o lote conduz ({lote.goal}): so o Goal, o que ele contem e o Projeto acima dele"
-    return f"'{id_no}' {verbo} fora do Goal que o lote conduz ({lote.goal}): so o Goal, a Sessao {lote.sessao}, o que ela produz e a contencao dela"
+    return f"'{id_no}' {verbo} fora do Goal que o lote conduz ({lote.goal}): so o Goal, o que ele contem e o Projeto acima dele"
 
 
 def _motivo_de_alcance(no: NoGrafo, segmentos: Sequence[str], lote: _Lote) -> str:
@@ -276,7 +243,7 @@ def _motivo_de_alcance(no: NoGrafo, segmentos: Sequence[str], lote: _Lote) -> st
 def _adota_o_repositorio(no: NoGrafo, chave: str, lote: _Lote) -> bool:
     """O Projeto do hook (papel `sistema`) que contém o Goal do lote e ainda não diz o repositório ganha a raiz dele, uma vez."""
     do_hook = no.proveniencia.papel == PapelAutor.SISTEMA.value
-    return do_hook and no.tipo == TipoNo.PROJETO and chave == CAMPO_REPOSITORIO and no.id in lote.contencao and not no.propriedades.get(CAMPO_REPOSITORIO)
+    return do_hook and no.tipo == TipoNo.PROJETO and chave == CAMPO_REPOSITORIO and no.id in lote.alcance.acima and not no.propriedades.get(CAMPO_REPOSITORIO)
 
 
 def _derivada_do_criterio_do_goal(no: NoGrafo, segmentos: Sequence[str], lote: _Lote) -> bool:
@@ -302,16 +269,7 @@ def _motivo_na_aresta(segmentos: Sequence[str], item: ItemPatch, lote: _Lote) ->
     if tipo not in {usada.value for usada in ARESTAS_DO_ORQUESTRADOR}:
         return f"o orquestrador nao cria aresta '{tipo}': o livro-razao do Goal nao a usa"
     governa = _chega_ao_que_governa_o_goal(tipo, destino, lote)
-    if lote.alcance is not None:
-        return lote.alcance.motivo_da_aresta(tipo, origem, destino, governa=governa)
-    fora = next((ponta for ponta in (origem, destino) if not lote.dentro(ponta) and not (governa and ponta == destino)), "")
-    if fora:
-        return f"a aresta {tipo} liga {origem} a {destino}, e '{fora}' esta fora do Goal que o lote conduz ({lote.goal})"
-    if tipo == TipoAresta.PRODUZ.value and origem != lote.sessao:
-        return f"no Goal {lote.goal}, so a Sessao {lote.sessao} produz"
-    if tipo == TipoAresta.CONTEM.value and destino not in (lote.contencao | {lote.sessao}):
-        return f"a aresta contem liga so a contencao da Sessao {lote.sessao}"
-    return ""
+    return lote.alcance.motivo_da_aresta(tipo, origem, destino, governa=governa)
 
 
 def _motivo_na_criacao(valor: Any) -> str:

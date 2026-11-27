@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 288 módulos · 40326 linhas · 475 classes**
+**16 alas · 288 módulos · 40284 linhas · 475 classes**
 
 ---
 
@@ -61,7 +61,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
 | 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 12 | 1158 | 34 |
-| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 24 | 3686 | 26 |
+| 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 24 | 3642 | 26 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 14 | 1838 | 20 |
 | 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 21 | 2773 | 32 |
@@ -75,7 +75,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
-| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 80 | 14901 | 114 |
+| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 80 | 14903 | 114 |
 
 ### Missão de cada ala
 

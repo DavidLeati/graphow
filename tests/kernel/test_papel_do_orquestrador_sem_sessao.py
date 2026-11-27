@@ -8,7 +8,7 @@ import pytest
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal, validar_escrita_do_orquestrador
+from graphow.kernel.papel_do_orquestrador import validar_escrita_do_orquestrador
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch, ResultadoValidacao
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
 from tests.apoio_do_livro import gravar_legado
@@ -86,7 +86,7 @@ def test_lote_que_cria_projeto_goal_e_plano_sem_sessao_e_aceito_nominal() -> Non
 
     assert recibo.sucesso, recibo.mensagem
     estado = kernel.obter_estado()
-    assert sessao_do_goal("goal") not in estado.nos
+    assert "orq-sessao-goal" not in estado.nos
     assert {"contem-proj-goal", "contem-goal-goal-crit", "decompoe-goal-goal-f2", "depende_de-goal-f2-goal-f1"} <= set(estado.arestas)
 
 
@@ -357,7 +357,7 @@ def test_commit_dos_testes_de_aceite_deriva_do_criterio_do_gerente_nominal(ligac
     ("operacoes", "trecho"),
     [
         pytest.param(_achado("dec-b"), "'dec-b' esta fora do Goal", id="fere-decision-de-outro-goal"),
-        pytest.param([*_contido("nota", TipoNo.NOTE), _aresta("nota", "dec-1", TipoAresta.DERIVA_DE)], "esta fora do Goal", id="deriva-da-decision"),
+        pytest.param([*_contido("art-x", TipoNo.ARTIFACT, {"commit": COMMIT}), _aresta("art-x", "dec-1", TipoAresta.DERIVA_DE)], "esta fora do Goal", id="deriva-da-decision"),
         pytest.param([_propriedade("crit-1", "texto", "outro")], "e de ", id="texto-do-criterio"),
         pytest.param([_propriedade("crit-1", "codigo", "C7")], "e de ", id="codigo-do-criterio"),
         pytest.param([_propriedade("dec-1", "motivo", "outro")], "e de ", id="motivo-da-decision"),
@@ -370,20 +370,18 @@ def test_porta_estreita_continua_estreita_sem_sessao_edge_case(operacoes: list[I
     _confere_recusa(_contrato(kernel, operacoes), trecho)
 
 
-def test_a_forma_antiga_e_a_nova_nao_se_misturam_no_lote_edge_case() -> None:
-    """Caso de borda: com a Sessao do Goal no grafo vale a regra antiga (o Goal não contém nada); sem ela, a nova (ninguém produz)."""
+def test_goal_de_antes_com_a_sessao_do_orquestrador_segue_a_regra_nova_edge_case() -> None:
+    """Caso de borda: com a Sessao `orq-sessao-<goal>` gravada de antes, o contrato nao a conhece: o Goal contem, e ninguem produz."""
     kernel = montar_kernel_em_memoria()
-    sessao = sessao_do_goal("goal")
-    antigo = [
+    sessao = "orq-sessao-goal"
+    gravar_legado(kernel, [
         _no("proj", TipoNo.PROJETO), _no("setor", TipoNo.SETOR), _aresta("proj", "setor", TipoAresta.CONTEM),
         _no(sessao, TipoNo.SESSAO, {"status": "ativa"}), _aresta("setor", sessao, TipoAresta.CONTEM),
         _no("goal", TipoNo.GOAL, CONDUCAO), _aresta(sessao, "goal", TipoAresta.PRODUZ),
-    ]
-    assert _submeter(kernel, antigo).sucesso
+    ])
 
-    contem_no_goal_antigo = _submeter(kernel, _contido("f1", TipoNo.TASK, {"status": "pendente"}))
-    produz_no_goal_antigo = _submeter(kernel, [_no("f2", TipoNo.TASK, {"status": "pendente"}), _aresta(sessao, "f2", TipoAresta.PRODUZ)])
+    contem = _contrato(kernel, _contido("f1", TipoNo.TASK, {"status": "pendente"}))
+    produz = _contrato(kernel, [_no("f2", TipoNo.TASK, {"status": "pendente"}), _aresta(sessao, "f2", TipoAresta.PRODUZ)])
 
-    assert not contem_no_goal_antigo.sucesso
-    assert "a Sessao" in contem_no_goal_antigo.mensagem
-    assert produz_no_goal_antigo.sucesso, produz_no_goal_antigo.mensagem
+    assert contem.aprovado, contem.mensagem_erro
+    _confere_recusa(produz, "nasce fora do Goal")

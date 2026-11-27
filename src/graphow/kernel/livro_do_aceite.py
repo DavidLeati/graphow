@@ -48,7 +48,6 @@ from graphow.core import aceite as a
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.models import ArestaGrafo, GrafoEstado
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal
 from graphow.kernel.retirada_do_criterio import retirada_valida
 from graphow.kernel.patch_models import ItemPatch, OperacaoPatch, PropostaPatch, ResultadoValidacao
 
@@ -350,8 +349,7 @@ def _motivo_do_fechamento(id_goal: str, lote: _Lote) -> str:
     """Só o orquestrador conclui o Goal do aceite, num lote que só fecha."""
     if lote.papel != ORQUESTRADOR:
         return "so o orquestrador conclui o Goal do aceite; o humano o cancela"
-    permitidas = {f"/nos/{id_goal}/propriedades/{a.CAMPO_STATUS}", f"/nos/{id_goal}/propriedades/{a.CAMPO_INTEGRADO_EM}",
-                  f"/nos/{sessao_do_goal(id_goal)}/propriedades/{a.CAMPO_STATUS}"}
+    permitidas = {f"/nos/{id_goal}/propriedades/{a.CAMPO_STATUS}", f"/nos/{id_goal}/propriedades/{a.CAMPO_INTEGRADO_EM}"}
     outras = [item.path for item in lote.operacoes if item.path not in permitidas]
     return f"o lote que conclui o Goal so fecha; ele tambem mexe em {outras[0]}" if outras else ""
 
