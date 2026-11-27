@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from graphow.context.corte import PlanoDeCorte, montar_escada_de_corte
+from graphow.context.legado import MARCA_DE_LEGADO, e_legado
 from graphow.context.secoes import (
     PrioridadeRetencao,
     RecorteContexto,
@@ -22,6 +23,7 @@ from graphow.context.secoes import (
 )
 from graphow.context.tokenizacao import ESTIMADOR_PADRAO, EstimadorTokens
 from graphow.core.exceptions import ErroOrcamentoExcedido
+from graphow.core.models import NoGrafo
 
 AVISO_DE_TRUNCAGEM: str = "[AVISO: vista cortada pelo limite de tokens]"
 
@@ -44,6 +46,11 @@ class TextoRenderizado:
     secoes_incluidas: tuple[str, ...]
     ids_incluidos: tuple[str, ...]
     ids_por_secao: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+def _marca_de_legado(alvo: NoGrafo) -> str:
+    """O aviso de que o tipo saiu da escrita: o nó segue legível, mas ninguém mais o cria."""
+    return f" {MARCA_DE_LEGADO} (tipo fora da escrita desde a ontologia 2.0.0; segue legivel)" if e_legado(alvo) else ""
 
 
 class RenderizadorContexto:
@@ -133,7 +140,7 @@ class RenderizadorContexto:
         return (
             f"# [VISTA DE CONTEXTO] No Alvo:{marcar_nao_confiavel(alvo)} {em_uma_linha(alvo.rotulo)} "
             f"({em_uma_linha(alvo.id)}){anotar_ordem(alvo)}",
-            f"- Tipo: {alvo.tipo.value}",
+            f"- Tipo: {alvo.tipo.value}{_marca_de_legado(alvo)}",
             f"- Propriedades: {formatar_propriedades(alvo.propriedades)}",
         )
 

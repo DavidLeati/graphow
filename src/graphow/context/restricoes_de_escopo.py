@@ -10,11 +10,11 @@ restrições segue a ordem em que foi descoberto.
 from collections.abc import Sequence
 
 from graphow.context.exploracao import DirecaoTravessia, ExploradorSubgrafo, PedidoExploracao
+from graphow.context.legado import MARCA_DE_LEGADO, e_legado
 from graphow.context.secoes import (
     anotar_ordem,
     anotar_proveniencia,
     em_uma_linha,
-    formatar_no_em_linha,
     formatar_propriedades,
     marcar_nao_confiavel,
 )
@@ -64,9 +64,6 @@ def formatar_restricao(no: NoGrafo) -> str:
 
 def formatar_restricao_curta(no: NoGrafo) -> str:
     """A forma resumida, que ainda carrega o id e o `tipo` para a citação."""
-    tipo = tipo_da_restricao(no)
-    if not tipo:
-        return formatar_no_em_linha(no)
     return f"{_cabeca(no)} {em_uma_linha(no.rotulo)}{anotar_ordem(no)}{anotar_proveniencia(no)}"
 
 
@@ -74,4 +71,5 @@ def _cabeca(no: NoGrafo) -> str:
     """`- [id] (tipo)` quando a Constraint declara o tipo; `- [id]` quando não."""
     tipo = tipo_da_restricao(no)
     marca = f" ({tipo})" if tipo else ""
-    return f"- [{em_uma_linha(no.id)}]{marca}{marcar_nao_confiavel(no)}"
+    legado = f" {MARCA_DE_LEGADO}" if e_legado(no) else ""
+    return f"- [{em_uma_linha(no.id)}]{marca}{legado}{marcar_nao_confiavel(no)}"

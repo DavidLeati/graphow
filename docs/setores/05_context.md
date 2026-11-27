@@ -10,25 +10,27 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-21 módulos · 2773 linhas · 32 classes
+23 módulos · 2736 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`context/alcance_do_aprendizado.py`](#contextalcancedoaprendizado) | 72 | O alcance do aprendizado na forma C: o Projeto e o global, com o Setor gravado lido como o Projeto que o contém. |
 | [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 319 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
+| [`context/contencao.py`](#contextcontencao) | 37 | O que pende de um nó pela contenção, de uma vez só. |
 | [`context/corte.py`](#contextcorte) | 106 | Escada de degradação da vista sob pressão de orçamento, em uma tabela só. |
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
-| [`context/materializer.py`](#contextmaterializer) | 192 | Motor de materialização de vistas de contexto com orçamento de tokens. |
+| [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
+| [`context/materializer.py`](#contextmaterializer) | 137 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
-| [`context/politicas.py`](#contextpoliticas) | 328 | Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure). |
+| [`context/politicas.py`](#contextpoliticas) | 253 | A política da vista: a do humano, a única que lê o grafo. |
 | [`context/protocolo.py`](#contextprotocolo) | 49 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
-| [`context/renderizacao.py`](#contextrenderizacao) | 153 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
-| [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 77 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
+| [`context/renderizacao.py`](#contextrenderizacao) | 160 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
+| [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 75 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
 | [`context/secoes.py`](#contextsecoes) | 280 | Seções que compõem uma vista de contexto e sua ordem de descarte. |
 | [`context/substituicao.py`](#contextsubstituicao) | 51 | Marcação de proveniência e de decisões substituídas nas linhas da vista. |
 | [`context/token_counter.py`](#contexttokencounter) | 40 | Fachada de contagem de tokens sobre o estimador calibrado corrente. |
@@ -98,6 +100,14 @@ A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por her
 ### Funções do módulo
 
 - `montar_secao_de_aprendizados(pedido: PedidoDeMemoria) -> SecaoContexto` — Monta a seção nos três passos, agrupada por mecanismo para encolher sob orçamento.
+
+## `context/contencao.py`
+
+O que pende de um nó pela contenção, de uma vez só.
+
+### Funções do módulo
+
+- `descendentes(view: GrafoView, id_raiz: str) -> tuple[NoGrafo, ...]` — Tudo o que pende da raiz por `contem`, `produz` ou `decompoe`, sem ela, na ordem do log.
 
 ## `context/corte.py`
 
@@ -191,6 +201,24 @@ Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma.
 - `localizar_condensacao(id_sessao: str, view: GrafoView) -> Condensacao | None` — A condensação da sessão: a da Sessao, se ela a tem, senão a Note legada mais recente.
 - `montar_secao_de_fechamento(sessao: NoGrafo, view: GrafoView) -> SecaoContexto` — Abre a vista da sessão encerrada com o que ela deixou em vigor.
 
+## `context/legado.py`
+
+Os tipos legados na vista: contados numa linha, nunca listados um a um.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `MARCA_DE_LEGADO` | `str` | `'[legado]'` |
+| `TITULO_DO_LEGADO` | `str` | `'Legado no log (fora desta vista)'` |
+| `ORDEM_DE_EXIBICAO_DO_LEGADO` | `int` | `11` |
+| `ORDEM_DOS_TIPOS_LEGADOS` | `tuple[TipoNo, ...]` | `(TipoNo.SETOR, TipoNo.RUN, TipoNo.NOTE, TipoNo.CONSTRAINT, TipoNo.GOVER…` |
+
+### Funções do módulo
+
+- `e_legado(no: NoGrafo) -> bool` — O tipo do nó saiu da escrita na ontologia 2.0.0 e segue só lido.
+- `contar_legado(nos: Sequence[NoGrafo]) -> Mapping[TipoNo, int]` — Quantos nós de cada tipo legado há no conjunto; o tipo que não aparece fica fora.
+- `descrever_legado(contagem: Mapping[TipoNo, int]) -> str` — A linha da contagem: `45 Setor, 2271 Run`.
+- `montar_secao_do_legado(descendentes: Sequence[NoGrafo]) -> SecaoContexto` — Uma linha com os legados que pendem do alvo; vazia quando nenhum pende.
+
 ## `context/materializer.py`
 
 Motor de materialização de vistas de contexto com orçamento de tokens.
@@ -199,21 +227,14 @@ Motor de materialização de vistas de contexto com orçamento de tokens.
 | :--- | :--- | :--- |
 | `ORCAMENTO_TOKENS_PADRAO` | `int` | `1500` |
 | `TITULO_SECAO_VIZINHOS` | `str` | `'Vizinhos a 1 Salto'` |
-| `ARESTAS_DO_JULGAMENTO` | `frozenset[TipoAresta]` | `ARESTAS_DE_PROVENIENCIA | ARESTAS_DE_ORIENTACAO | frozenset({TipoAresta…` |
 
 ### `MaterializadorContexto`
 
 *serviço* — Responsável por sintetizar subgrafos em formato ótimo de tokens para agentes.
 
-**Campos:** `POLITICAS_POR_PAPEL: dict[PapelAutor, PoliticaContexto]`
-
 - `indice_semantico() -> IndiceSemantico` `[property]` — O índice em uso, para o relatório de avaliação declarar com o que mediu.
 - `materializar(requisicao: RequisicaoVista, view: GrafoView) -> VistaMaterializada` — Gera a vista mais completa que couber no orçamento de tokens do pedido.
 - `expandir_no(id_no: str, view: GrafoView) -> dict[str, Any]` — Expansão detalhada sob demanda de um nó específico.
-
-### `PoliticaArbitro` (PoliticaBase)
-
-*serviço* — Árbitro: a dúvida em julgamento, a Task que ela trava e o que se decidiu e se provou sobre ela.
 
 ### `RequisicaoVista`
 
@@ -322,44 +343,27 @@ O pedido de memória como projeção: o que falta condensar e o que falta consol
 
 ## `context/politicas.py`
 
-Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure).
+A política da vista: a do humano, a única que lê o grafo.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `ARESTAS_DE_HIERARQUIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ})` |
-| `ARESTAS_DE_ASCENDENCIA` | `frozenset[TipoAresta]` | `ARESTAS_DE_HIERARQUIA | frozenset({TipoAresta.CONTEM})` |
-| `ARESTAS_DE_PROVENIENCIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTI…` |
-| `ARESTAS_DE_ORIENTACAO` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.ORIENTA})` |
-| `ARESTAS_DO_TRABALHO` | `frozenset[TipoAresta]` | `ARESTAS_DE_PROVENIENCIA | ARESTAS_DE_ORIENTACAO | frozenset({TipoAresta…` |
+| `ARESTAS_DE_ASCENDENCIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ, TipoAresta.CONTEM})` |
+| `ARESTAS_DO_TRABALHO` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTI…` |
 
 ### `AmbienteDoRecorte`
 
 *DTO imutável* — O que toda seção precisa para se montar, agrupado para caber na assinatura.
 
-**Campos:** `view: GrafoView`, `explorador: ExploradorSubgrafo`, `escopo: EscopoAtivo | None`, `indice_semantico: IndiceSemantico`, `conferencia: LeituraPorGoal | None`
+**Campos:** `view: GrafoView`, `explorador: ExploradorSubgrafo`, `escopo: EscopoAtivo | None`, `indice_semantico: IndiceSemantico`, `conferencia: LeituraPorGoal | None`, `descendentes: tuple[NoGrafo, ...]`
 
 - `conferir(no: NoGrafo) -> ConferenciaDaEvidencia | None` — A Evidence conferida na ponta pela leitura deste recorte; sem leitura, nenhuma marca.
 - `esta_no_escopo(id_no: str) -> bool` — Sem escopo declarado nada é filtrado; com escopo, vale o recorte ativo.
 
-### `PoliticaBase` (PoliticaContexto)
+### `PoliticaDoHumano`
 
-*contrato* — Peças comuns a todas as políticas: restrições, bloqueios, memória e vizinhança.
+*serviço* — Restrições, bloqueios, memória e vizinhança de todo alvo, mais as seções do tipo dele.
 
-- `extrair_recorte(id_alvo: str, view: GrafoView, escopo: EscopoAtivo | None) -> RecorteContexto` — Monta o recorte combinando as seções universais com as do papel.
-
-### `PoliticaContexto` (ABC)
-
-*contrato* — Contrato abstrato para políticas de seleção de contexto.
-
-- `extrair_recorte(id_alvo: str, view: GrafoView, escopo: EscopoAtivo | None) -> RecorteContexto` `[abstract]` — Monta o recorte de contexto centrado no nó alvo.
-
-### `PoliticaExecutor` (PoliticaBase)
-
-*serviço* — Executor: a tarefa em mãos, as decisões que a governam e as evidências do trabalho.
-
-### `PoliticaPlanejador` (PoliticaBase)
-
-*serviço* — Planejador: a decomposição do alvo e as dúvidas abertas dentro dela.
+- `extrair_recorte(id_alvo: str, view: GrafoView, escopo: EscopoAtivo | None) -> RecorteContexto` — Monta o recorte combinando as seções universais com as do tipo do alvo.
 
 ## `context/protocolo.py`
 

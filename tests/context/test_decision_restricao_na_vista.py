@@ -1,6 +1,6 @@
 """A seção de restrições da vista lê a Decision `tipo: restricao` ao lado da Constraint antiga (T4f1.3)."""
 
-from graphow.context.politicas import PoliticaExecutor
+from graphow.context.politicas import PoliticaDoHumano
 from graphow.kernel.write_kernel import WriteKernel
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no
 
@@ -17,7 +17,7 @@ def _kernel_com_restricao() -> WriteKernel:
 
 def test_task_do_goal_le_a_restricao_decidida_no_goal_nominal() -> None:
     """A Task pendurada no Goal por `contem` herda a restrição do Goal, e a decisão comum não entra na seção."""
-    secao = PoliticaExecutor().extrair_recorte("task", _kernel_com_restricao().obter_view()).secoes[0]
+    secao = PoliticaDoHumano().extrair_recorte("task", _kernel_com_restricao().obter_view()).secoes[0]
 
     assert secao.titulo == "Restricoes Inviolaveis"
     assert secao.ids_incluidos == ("r1",)

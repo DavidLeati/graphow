@@ -1,6 +1,6 @@
-"""Testes unitários para as políticas de recorte de contexto por papel."""
+"""Testes unitários para a política de recorte de contexto, a do humano."""
 
-from graphow.context.politicas import PoliticaExecutor, PoliticaPlanejador
+from graphow.context.politicas import PoliticaDoHumano
 from graphow.core.models import ArestaGrafo, GrafoEstado, NoGrafo
 from graphow.core.types import StatusQuestion, TipoAresta, TipoNo
 from graphow.projection.graph_view import GrafoView
@@ -53,37 +53,36 @@ def _titulos(recorte) -> tuple[str, ...]:  # type: ignore[no-untyped-def]
     return tuple(secao.titulo for secao in recorte.secoes_por_exibicao())
 
 
-def test_executor_recebe_restricao_herdada_do_ancestral_nominal() -> None:
+def test_task_recebe_restricao_herdada_do_ancestral_nominal() -> None:
     """A Constraint escopa o Goal e alcança a Task por herança hierárquica."""
-    recorte = PoliticaExecutor().extrair_recorte("task-a", _montar_view())
+    recorte = PoliticaDoHumano().extrair_recorte("task-a", _montar_view())
     assert "const-a" in recorte.ids_incluidos()
 
 
-def test_executor_nao_recebe_material_de_outro_objetivo_nominal() -> None:
+def test_task_nao_recebe_material_de_outro_objetivo_nominal() -> None:
     """O recorte é escopado: nada do segundo objetivo aparece."""
-    ids = PoliticaExecutor().extrair_recorte("task-a", _montar_view()).ids_incluidos()
+    ids = PoliticaDoHumano().extrair_recorte("task-a", _montar_view()).ids_incluidos()
     assert not any(id_no.endswith("-b") for id_no in ids), ids
 
 
-def test_planejador_recebe_a_decomposicao_do_alvo_nominal() -> None:
-    """O planejador enxerga as tarefas que decompõem o objetivo consultado."""
-    ids = PoliticaPlanejador().extrair_recorte("goal-a", _montar_view()).ids_incluidos()
+def test_goal_recebe_as_tarefas_que_o_decompoem_nominal() -> None:
+    """A vista do Goal traz as tarefas que o decompõem, e só elas."""
+    ids = PoliticaDoHumano().extrair_recorte("goal-a", _montar_view()).ids_incluidos()
     assert "task-a" in ids
     assert "task-b" not in ids
 
 
-def test_duvida_bloqueante_aparece_em_qualquer_papel_edge_case() -> None:
+def test_duvida_bloqueante_e_secao_universal_edge_case() -> None:
     """Caso de borda: a dúvida que trava a tarefa é seção universal."""
-    for politica in (PoliticaExecutor(), PoliticaPlanejador()):
-        recorte = politica.extrair_recorte("task-a", _montar_view())
-        assert "quest-a" in recorte.ids_incluidos()
-        assert "Duvidas Abertas Que Bloqueiam Este No" in _titulos(recorte)
+    recorte = PoliticaDoHumano().extrair_recorte("task-a", _montar_view())
+    assert "quest-a" in recorte.ids_incluidos()
+    assert "Duvidas Abertas Que Bloqueiam Este No" in _titulos(recorte)
 
 
 def test_secao_vazia_nao_e_exibida_edge_case() -> None:
-    """Caso de borda: um alvo sem decomposição não gera seção de decomposição."""
-    recorte = PoliticaPlanejador().extrair_recorte("goal-b", _montar_view())
-    assert "Duvidas Abertas Na Decomposicao" not in _titulos(recorte)
+    """Caso de borda: um alvo sem evidência do trabalho não ganha a seção dela."""
+    recorte = PoliticaDoHumano().extrair_recorte("goal-b", _montar_view())
+    assert "Evidencias Relacionadas" not in _titulos(recorte)
 
 
 def test_alvo_inexistente_e_recusado_edge_case() -> None:
@@ -91,10 +90,10 @@ def test_alvo_inexistente_e_recusado_edge_case() -> None:
     import pytest
 
     with pytest.raises(KeyError):
-        PoliticaExecutor().extrair_recorte("no-fantasma", _montar_view())
+        PoliticaDoHumano().extrair_recorte("no-fantasma", _montar_view())
 
 
 def test_secao_de_vizinhos_sempre_presente_quando_ha_arestas() -> None:
     """A afordância de expansão existe em todo recorte de nó conectado."""
-    recorte = PoliticaExecutor().extrair_recorte("task-a", _montar_view())
+    recorte = PoliticaDoHumano().extrair_recorte("task-a", _montar_view())
     assert any("Vizinhos a 1 Salto" in titulo for titulo in _titulos(recorte))

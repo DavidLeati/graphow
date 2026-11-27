@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 288 módulos · 40208 linhas · 474 classes**
+**16 alas · 290 módulos · 40170 linhas · 470 classes**
 
 ---
 
@@ -64,11 +64,11 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 24 | 3642 | 26 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 14 | 1838 | 20 |
-| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 21 | 2773 | 32 |
+| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 23 | 2736 | 28 |
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
 | 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 15 | 1516 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 515 | 12 |
-| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2177 | 22 |
+| 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2176 | 22 |
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1597 | 11 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 28 | 3341 | 57 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1730 | 38 |

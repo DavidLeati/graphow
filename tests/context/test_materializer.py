@@ -116,7 +116,7 @@ def test_muitas_restricoes_encolhem_em_vez_de_sumir_edge_case() -> None:
     vista = MaterializadorContexto().materializar(req, _tarefa_com_restricoes(60))
 
     assert "Restricoes Inviolaveis (resumidas" in vista.conteudo_formatado
-    assert "[c00] Regra 0" in vista.conteudo_formatado
+    assert "[c00] [legado] Regra 0" in vista.conteudo_formatado
     assert "do tipo Constraint" in vista.conteudo_formatado
     assert "texto longo" not in vista.conteudo_formatado
 

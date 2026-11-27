@@ -4,27 +4,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from graphow.context.aprendizados_aplicaveis import IndiceSemantico, IndiceSemanticoNulo
-from graphow.context.evidencia_conferida import montar_secao_de_evidencias
-from graphow.context.orientacao import montar_secao_das_decisoes_que_governam
-from graphow.context.politicas import (
-    ARESTAS_DE_ORIENTACAO,
-    ARESTAS_DE_PROVENIENCIA,
-    AmbienteDoRecorte,
-    PoliticaBase,
-    PoliticaContexto,
-    PoliticaExecutor,
-    PoliticaPlanejador,
-)
+from graphow.context.legado import e_legado
+from graphow.context.politicas import PoliticaDoHumano
 from graphow.context.renderizacao import RenderizadorContexto, TextoRenderizado
-from graphow.context.secoes import (
-    PrioridadeRetencao,
-    SecaoContexto,
-    filtrar_propriedades_de_dominio,
-    montar_secao_de_nos,
-)
+from graphow.context.secoes import filtrar_propriedades_de_dominio
 from graphow.core.exceptions import ErroEntidadeNaoEncontrada
-from graphow.core.models import NoGrafo
-from graphow.core.types import PapelAutor, StatusQuestion, TipoAresta, TipoNo
+from graphow.core.types import PapelAutor
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.working_set import RAIO_PADRAO, EscopoAtivo
 
@@ -41,10 +26,13 @@ class RequisicaoVista:
     agente, esconder Decision e Evidence por default é o oposto do que esses nós
     existem para fazer — eles são a memória que impede re-decidir. Quem quiser o
     recorte pede por ele.
+
+    `papel` diz quem lê e segue na vista devolvida, mas já não escolhe política:
+    a vista é uma só, a do humano (`politicas.py`).
     """
 
     id_alvo: str
-    papel: PapelAutor
+    papel: PapelAutor = PapelAutor.HUMANO
     orcamento_tokens: int = ORCAMENTO_TOKENS_PADRAO
     escopo_ativo: bool = False
     raio_do_escopo: int = RAIO_PADRAO
@@ -62,53 +50,9 @@ class VistaMaterializada:
     nos_incluidos: tuple[str, ...] = field(default_factory=tuple)
     vizinhos_expansiveis: tuple[str, ...] = field(default_factory=tuple)
 
-ARESTAS_DO_JULGAMENTO: frozenset[TipoAresta] = (
-    ARESTAS_DE_PROVENIENCIA | ARESTAS_DE_ORIENTACAO | frozenset({TipoAresta.CONTRADIZ, TipoAresta.BLOQUEIA})
-)
-
-
-class PoliticaArbitro(PoliticaBase):
-    """Árbitro: a dúvida em julgamento, a Task que ela trava e o que se decidiu e se provou sobre ela.
-
-    Ele chega pela Question, e a Question só toca a Task pelo `bloqueia`: sem
-    cruzar essa aresta ele julgava sem ver as decisões que governam o trabalho
-    travado. Lê como o planejador (dúvidas abertas) e como o revisor
-    (decisões e evidências).
-    """
-
-    def _secoes_do_papel(self, alvo: NoGrafo, ambiente: AmbienteDoRecorte) -> tuple[SecaoContexto, ...]:
-        """Task bloqueada, dúvidas abertas, evidências e as decisões que governam o trabalho travado."""
-        vizinhanca = self._coletar(alvo, ambiente, ARESTAS_DO_JULGAMENTO)
-        tarefas = self._filtrar_por_tipo(vizinhanca, TipoNo.TASK)
-        abertas = tuple(
-            no
-            for no in self._filtrar_por_tipo(vizinhanca, TipoNo.QUESTION)
-            if no.obter_propriedade("status", StatusQuestion.ABERTA.value) == StatusQuestion.ABERTA.value
-        )
-        foco = tarefas[0] if alvo.tipo == TipoNo.QUESTION and tarefas else alvo
-        governam = montar_secao_das_decisoes_que_governam(foco, ambiente.view, ordem=6)
-        return (
-            montar_secao_de_nos("Task Bloqueada Pela Duvida", tarefas, (3, PrioridadeRetencao.BLOQUEIOS)),
-            montar_secao_de_nos("Duvidas Abertas Em Julgamento", abertas, (4, PrioridadeRetencao.BLOQUEIOS)),
-            montar_secao_de_evidencias(
-                "Evidencias Disponiveis",
-                self._filtrar_por_tipo(vizinhanca, TipoNo.EVIDENCE),
-                (5, PrioridadeRetencao.APOIO),
-                conferir=ambiente.conferir,
-            ),
-            governam,
-        )
-
 
 class MaterializadorContexto:
     """Responsável por sintetizar subgrafos em formato ótimo de tokens para agentes."""
-
-    POLITICAS_POR_PAPEL: dict[PapelAutor, PoliticaContexto] = {
-        PapelAutor.PLANEJADOR: PoliticaPlanejador(),
-        PapelAutor.EXECUTOR: PoliticaExecutor(),
-        PapelAutor.HUMANO: PoliticaPlanejador(),
-        PapelAutor.ARBITRO: PoliticaArbitro(),
-    }
 
     def __init__(
         self,
@@ -132,7 +76,7 @@ class MaterializadorContexto:
             raise ErroEntidadeNaoEncontrada(
                 f"Nó alvo '{requisicao.id_alvo}' não encontrado", {"id_alvo": requisicao.id_alvo}
             )
-        politica = self.POLITICAS_POR_PAPEL.get(requisicao.papel, PoliticaExecutor())
+        politica = PoliticaDoHumano()
         escopo = self._resolver_escopo(requisicao, view)
         recorte = politica.extrair_recorte(requisicao.id_alvo, view, escopo, indice_semantico=self._indice_semantico)
         texto = self._renderizador.renderizar(recorte, requisicao.orcamento_tokens)
@@ -175,6 +119,7 @@ class MaterializadorContexto:
         return {
             "id": no.id,
             "tipo": no.tipo.value,
+            "legado": e_legado(no),
             "rotulo": no.rotulo,
             "criado_em": no.metadados.criado_em,
             "atualizado_em": no.metadados.atualizado_em,

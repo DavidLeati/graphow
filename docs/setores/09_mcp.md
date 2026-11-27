@@ -10,7 +10,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-25 módulos · 2177 linhas · 22 classes
+25 módulos · 2176 linhas · 22 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -24,7 +24,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
 | [`mcp/evidencia_da_sessao.py`](#mcpevidenciadasessao) | 72 | A Evidence que a sessão grava: o ponteiro inteiro, conferido antes de o lote chegar ao kernel. |
 | [`mcp/ferramentas_do_gerente.py`](#mcpferramentasdogerente) | 190 | Ferramentas MCP do gerente: definir o Goal, registrar uma decisão (do Goal ou da sessão), ler as dúvidas e aprovar o plano. |
-| [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 110 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
+| [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 109 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
 | [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 210 | Ferramentas MCP da memória em camadas: registrar evidências e aprendizados, condensar a sessão e promover. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 45 | Ferramenta MCP da camada de trabalho que ficou: responder a dúvida que a pessoa tem aberta. |
 | [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 161 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
@@ -224,7 +224,7 @@ Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais.
 *serviço* — Consultas do agente sobre o grafo, materializadas sob orçamento de tokens.
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de leitura aos seus executores.
-- `ler_vista(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Materializa o subgrafo focal pela política do papel da sessão.
+- `ler_vista(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Materializa o subgrafo focal pela política da vista, a do humano.
 - `expandir_no(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Devolve a ficha completa de um nó específico e suas arestas incidentes.
 - `buscar(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Pesquisa textual ranqueada, cortada no limite e sempre com o total.
 

@@ -34,7 +34,7 @@ class FerramentasLeitura:
         }
 
     def ler_vista(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
-        """Materializa o subgrafo focal pela política do papel da sessão."""
+        """Materializa o subgrafo focal pela política da vista, a do humano."""
         requisicao = RequisicaoVista(
             id_alvo=str(argumentos["id_alvo"]),
             papel=self._contexto.identidade.papel,
@@ -46,7 +46,6 @@ class FerramentasLeitura:
         vista = self._materializador.materializar(requisicao, view)
         return {
             "sucesso": True,
-            "perspectiva": requisicao.papel.value,
             "conteudo": vista.conteudo_formatado,
             "tokens_estimados": vista.tokens_estimados,
             "orcamento": vista.orcamento_tokens,

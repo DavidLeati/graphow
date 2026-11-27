@@ -17,7 +17,7 @@ CRITERIO_OK: dict[str, str] = {"codigo": "C1", "texto": "t", "verificacao": "tes
 
 # (ferramenta, argumentos, campo que a recusa tem de nomear)
 DESCONHECIDOS: list[tuple[str, dict[str, Any], str]] = [
-    ("ler_vista", {"id_alvo": "x", "perspectiva": "executor"}, "perspectiva"),
+    ("ler_vista", {"id_alvo": "x", "modo": "executor"}, "modo"),
     ("expandir_no", {"id_no": "x", "id": "y"}, "id"),
     ("buscar", {"termo": "a", "termos": "b"}, "termos"),
     ("responder_questao", {"id_questao": "q", "resposta": "r", "respondida_por": "x"}, "respondida_por"),

@@ -1,24 +1,28 @@
-"""Políticas de extração de subgrafo por papel (Behavior-Guided Progressive Disclosure).
+"""A política da vista: a do humano, a única que lê o grafo.
 
-Cada política parte do nó alvo e caminha pelo grafo. Nenhuma devolve "todos os nós
-de um tipo": esse era o comportamento que consumia o orçamento com material sem
-relação alguma com a tarefa em mãos.
+Depois da fase 1 só o humano abre o servidor MCP, e a vista deixou de ter uma
+política por papel de agente. A política parte do nó alvo e caminha pelo grafo;
+nenhuma seção devolve "todos os nós de um tipo": esse era o comportamento que
+consumia o orçamento com material sem relação alguma com o alvo. O Projeto e o
+Goal têm as seções próprias (`vista_do_projeto.py`, `vista_do_goal.py`); os
+demais alvos leem as decisões que os governam e as evidências do trabalho.
 """
 
-from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
 from graphow.core.models import NoGrafo
-from graphow.core.types import StatusQuestion, TipoAresta, TipoNo
+from graphow.core.types import TipoAresta, TipoNo
 from graphow.context.aprendizados_aplicaveis import (
     IndiceSemantico,
     IndiceSemanticoNulo,
     PedidoDeMemoria,
     montar_secao_de_aprendizados,
 )
+from graphow.context.contencao import descendentes
 from graphow.context.evidencia_conferida import montar_secao_de_evidencias
 from graphow.context.exploracao import DirecaoTravessia, ExploradorSubgrafo, PedidoExploracao
 from graphow.context.fechamento import esta_encerrada, montar_secao_de_fechamento
+from graphow.context.legado import e_legado, montar_secao_do_legado
 from graphow.context.orientacao import montar_secao_das_decisoes_que_governam
 from graphow.context.panorama import FilhoResumido, montar_secao_de_panorama
 from graphow.context.secoes import (
@@ -40,21 +44,14 @@ from graphow.orquestrador.conferencia_na_leitura import LeituraPorGoal
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.working_set import EscopoAtivo
 
-ARESTAS_DE_HIERARQUIA: frozenset[TipoAresta] = frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ})
 # Quem herda a restrição: a hierarquia de antes e a contenção da forma nova, em que
 # a Task pende do Goal por `contem`. Nenhuma `escopa` ou `orienta` chega ao Setor ou
 # ao Projeto, então o grafo antigo lê as mesmas restrições de sempre.
-ARESTAS_DE_ASCENDENCIA: frozenset[TipoAresta] = ARESTAS_DE_HIERARQUIA | frozenset({TipoAresta.CONTEM})
-ARESTAS_DE_PROVENIENCIA: frozenset[TipoAresta] = frozenset(
-    {TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTIFICA}
-)
-# A decisão que vale para a Task: a um salto dela, e a Evidence que justifica a
-# decisão a dois. É o que o executor que nunca viu a conversa precisa ler.
-ARESTAS_DE_ORIENTACAO: frozenset[TipoAresta] = frozenset({TipoAresta.ORIENTA})
+ARESTAS_DE_ASCENDENCIA: frozenset[TipoAresta] = frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ, TipoAresta.CONTEM})
 # O trabalho em volta da tarefa, sem a sessão: `produz` trazia tudo o que a
 # sessão do orquestrador registrou, inclusive o que vale para outras tarefas.
-ARESTAS_DO_TRABALHO: frozenset[TipoAresta] = (
-    ARESTAS_DE_PROVENIENCIA | ARESTAS_DE_ORIENTACAO | frozenset({TipoAresta.DECOMPOE})
+ARESTAS_DO_TRABALHO: frozenset[TipoAresta] = frozenset(
+    {TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTIFICA, TipoAresta.ORIENTA, TipoAresta.DECOMPOE}
 )
 
 
@@ -67,6 +64,8 @@ class AmbienteDoRecorte:
     escopo: EscopoAtivo | None = None
     indice_semantico: IndiceSemantico = field(default_factory=IndiceSemanticoNulo)
     conferencia: LeituraPorGoal | None = None
+    # O que pende do alvo pela contenção, calculado uma vez para as seções que o leem.
+    descendentes: tuple[NoGrafo, ...] = ()
 
     def conferir(self, no: NoGrafo) -> ConferenciaDaEvidencia | None:
         """A Evidence conferida na ponta pela leitura deste recorte; sem leitura, nenhuma marca."""
@@ -79,24 +78,8 @@ class AmbienteDoRecorte:
         return self.escopo.contem(id_no)
 
 
-class PoliticaContexto(ABC):
-    """Contrato abstrato para políticas de seleção de contexto."""
-
-    @abstractmethod
-    def extrair_recorte(
-        self,
-        id_alvo: str,
-        view: GrafoView,
-        escopo: EscopoAtivo | None = None,
-        *,
-        indice_semantico: IndiceSemantico | None = None,
-    ) -> RecorteContexto:
-        """Monta o recorte de contexto centrado no nó alvo."""
-        raise NotImplementedError
-
-
-class PoliticaBase(PoliticaContexto):
-    """Peças comuns a todas as políticas: restrições, bloqueios, memória e vizinhança."""
+class PoliticaDoHumano:
+    """Restrições, bloqueios, memória e vizinhança de todo alvo, mais as seções do tipo dele."""
 
     def extrair_recorte(
         self,
@@ -106,7 +89,7 @@ class PoliticaBase(PoliticaContexto):
         *,
         indice_semantico: IndiceSemantico | None = None,
     ) -> RecorteContexto:
-        """Monta o recorte combinando as seções universais com as do papel."""
+        """Monta o recorte combinando as seções universais com as do tipo do alvo."""
         alvo = view.obter_no(id_alvo)
         if alvo is None:
             raise KeyError(id_alvo)
@@ -116,20 +99,22 @@ class PoliticaBase(PoliticaContexto):
             escopo=escopo,
             indice_semantico=indice_semantico or IndiceSemanticoNulo(),
             conferencia=LeituraPorGoal(view),
+            descendentes=descendentes(view, id_alvo),
         )
         return RecorteContexto(
             alvo=alvo,
-            secoes=self._secoes_universais(alvo, ambiente) + self._secoes_do_papel(alvo, ambiente),
+            secoes=self._secoes_universais(alvo, ambiente) + self._secoes_do_tipo(alvo, ambiente),
         )
 
-    @abstractmethod
-    def _secoes_do_papel(
-        self,
-        alvo: NoGrafo,
-        ambiente: AmbienteDoRecorte,
-    ) -> tuple[SecaoContexto, ...]:
-        """Seções específicas do papel que a política representa."""
-        raise NotImplementedError
+    def _secoes_do_tipo(self, alvo: NoGrafo, ambiente: AmbienteDoRecorte) -> tuple[SecaoContexto, ...]:
+        """As decisões que governam o alvo e as evidências do trabalho dele."""
+        evidencias = self._filtrar_por_tipo(self._coletar(alvo, ambiente, ARESTAS_DO_TRABALHO), TipoNo.EVIDENCE)
+        return (
+            montar_secao_das_decisoes_que_governam(alvo, ambiente.view, ordem=3),
+            montar_secao_de_evidencias(
+                "Evidencias Relacionadas", evidencias, (4, PrioridadeRetencao.APOIO), conferir=ambiente.conferir
+            ),
+        )
 
     def _secoes_universais(
         self,
@@ -144,6 +129,7 @@ class PoliticaBase(PoliticaContexto):
             )
             + self._secoes_de_memoria(alvo, ambiente)
             + self._secoes_de_vizinhanca(alvo, ambiente)
+            + (montar_secao_do_legado(ambiente.descendentes),)
         )
 
     def _secoes_de_memoria(
@@ -238,19 +224,16 @@ class PoliticaBase(PoliticaContexto):
         de distância.
         """
         view = ambiente.view
-        filhos = [no for no in view.obter_filhos_por_contencao(alvo.id) if ambiente.esta_no_escopo(no.id)]
+        filhos = [no for no in view.obter_filhos_por_contencao(alvo.id) if self._visivel(no, ambiente)]
         ids_dos_filhos = {filho.id for filho in filhos}
-        restantes = [
-            no
-            for no in view.obter_vizinhos_1_salto(alvo.id)
-            if no.id not in ids_dos_filhos and ambiente.esta_no_escopo(no.id)
-        ]
-        return (
-            montar_secao_de_panorama(
-                [FilhoResumido(filho, view.obter_resumo(filho.id)) for filho in filhos]
-            ),
-            montar_secao_de_vizinhos(restantes),
-        )
+        vizinhos = view.obter_vizinhos_1_salto(alvo.id)
+        restantes = [no for no in vizinhos if no.id not in ids_dos_filhos and self._visivel(no, ambiente)]
+        resumidos = [FilhoResumido(filho, view.obter_resumo(filho.id)) for filho in filhos]
+        return (montar_secao_de_panorama(resumidos), montar_secao_de_vizinhos(restantes))
+
+    def _visivel(self, no: NoGrafo, ambiente: AmbienteDoRecorte) -> bool:
+        """O legado só é contado, na seção própria; o resto obedece ao escopo ativo."""
+        return not e_legado(no) and ambiente.esta_no_escopo(no.id)
 
     def _coletar(self, alvo: NoGrafo, ambiente: AmbienteDoRecorte, tipos: frozenset[TipoAresta]) -> tuple[NoGrafo, ...]:
         """Dois saltos a partir do alvo pelas arestas dadas, nas duas direções."""
@@ -268,61 +251,3 @@ class PoliticaBase(PoliticaContexto):
     def _filtrar_por_tipo(self, nos: tuple[NoGrafo, ...], tipo: TipoNo) -> tuple[NoGrafo, ...]:
         """Seleciona apenas os nós do tipo informado."""
         return tuple(no for no in nos if no.tipo == tipo)
-
-
-class PoliticaExecutor(PoliticaBase):
-    """Executor: a tarefa em mãos, as decisões que a governam e as evidências do trabalho.
-
-    O que a mesma sessão registrou sem ligar à tarefa não entra: a seção que o
-    mostrava, "Perto Desta Tarefa", saiu na fase 2 (context/orientacao.py).
-    """
-
-    def _secoes_do_papel(
-        self,
-        alvo: NoGrafo,
-        ambiente: AmbienteDoRecorte,
-    ) -> tuple[SecaoContexto, ...]:
-        """As decisões que governam e as evidências do trabalho."""
-        evidencias = self._filtrar_por_tipo(self._coletar(alvo, ambiente, ARESTAS_DO_TRABALHO), TipoNo.EVIDENCE)
-        return (
-            montar_secao_das_decisoes_que_governam(alvo, ambiente.view, ordem=3),
-            montar_secao_de_evidencias("Evidencias Relacionadas", evidencias, (4, PrioridadeRetencao.APOIO), conferir=ambiente.conferir),
-        )
-
-
-class PoliticaPlanejador(PoliticaBase):
-    """Planejador: a decomposição do alvo e as dúvidas abertas dentro dela."""
-
-    def _secoes_do_papel(
-        self,
-        alvo: NoGrafo,
-        ambiente: AmbienteDoRecorte,
-    ) -> tuple[SecaoContexto, ...]:
-        """Subárvore de decomposição do alvo, com decisões e pendências locais."""
-        descendentes = ambiente.explorador.coletar_alcancaveis(
-            PedidoExploracao(
-                id_alvo=alvo.id,
-                tipos_de_aresta=ARESTAS_DE_HIERARQUIA,
-                direcao=DirecaoTravessia.SAIDA,
-            )
-        )
-        return (
-            montar_secao_de_nos(
-                "Decomposicao Deste Objetivo",
-                self._filtrar_por_tipo(descendentes, TipoNo.TASK),
-                (3, PrioridadeRetencao.DECISOES),
-            ),
-            montar_secao_de_nos(
-                "Duvidas Abertas Na Decomposicao",
-                self._questoes_abertas(descendentes),
-                (4, PrioridadeRetencao.BLOQUEIOS),
-            ),
-        )
-
-    def _questoes_abertas(self, nos: tuple[NoGrafo, ...]) -> tuple[NoGrafo, ...]:
-        """Filtra as Questions que seguem sem resposta."""
-        return tuple(
-            no
-            for no in self._filtrar_por_tipo(nos, TipoNo.QUESTION)
-            if no.obter_propriedade("status", StatusQuestion.ABERTA.value) == StatusQuestion.ABERTA.value
-        )
