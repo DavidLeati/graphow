@@ -5,27 +5,17 @@ from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.colapso_visual import OpcoesDeRecorteVisual
 from graphow.web.conversao_requisicoes import converter_opcoes_de_recorte
-from graphow.web.dto import RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
+from tests.web.legado_da_web import andaime_antigo, task_da_sessao
 
 
 def _montar_projeto_completo() -> CanvasWebController:
-    """Projeto com um setor, uma sessão e duas tarefas — uma aberta, uma fechada."""
-    ctrl = CanvasWebController(WriteKernel(InMemoryEventStore()))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Setor", id_no="setor", contido_em="proj"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao", id_no="sess", contido_em="setor"))
-    ctrl.criar_no(
-        RequisicaoNovoNo(
-            tipo="Task", rotulo="Aberta", id_no="t-aberta", sessao_id="sess", propriedades={"status": StatusTask.PENDENTE.value}
-        )
-    )
-    ctrl.criar_no(
-        RequisicaoNovoNo(
-            tipo="Task", rotulo="Fechada", id_no="t-fechada", sessao_id="sess", propriedades={"status": StatusTask.CONCLUIDO.value}
-        )
-    )
-    return ctrl
+    """Projeto com um setor, uma sessão e duas tarefas, uma aberta e uma fechada (o grafo antigo, gravado como legado)."""
+    kernel = WriteKernel(InMemoryEventStore())
+    andaime_antigo(kernel, projeto="proj", setor="setor", sessao="sess")
+    task_da_sessao(kernel, "sess", "t-aberta", "Aberta", status=StatusTask.PENDENTE.value)
+    task_da_sessao(kernel, "sess", "t-fechada", "Fechada", status=StatusTask.CONCLUIDO.value)
+    return CanvasWebController(kernel)
 
 
 def test_sem_opcoes_o_canvas_devolve_o_grafo_inteiro() -> None:

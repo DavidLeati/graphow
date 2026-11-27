@@ -1,13 +1,13 @@
 """Testes do âmbito no canvas: os projetos de trabalho numa raiz, as sessões do hook na outra."""
 
-from graphow.core.types import PapelAutor, TipoAresta, TipoNo
+from graphow.core.types import PapelAutor
 from graphow.kernel.composicao import montar_kernel_em_memoria
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.web.colapso_visual import OpcoesDeRecorteVisual
-from graphow.web.dto import RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
-from tests.harness.ambiente_do_hook import abrir_sessao_do_hook_de_antes, garantir_ambiente_do_hook
+from tests.apoio_do_livro import aresta
+from tests.web.legado_da_web import ambiente_do_hook, andaime_antigo, gravar, no_rotulado, task_da_sessao
 
 IDS_DO_PROJETO: frozenset[str] = frozenset({"proj", "setor-a", "sess-a", "t-a"})
 IDS_DO_HOOK: frozenset[str] = frozenset(
@@ -15,43 +15,23 @@ IDS_DO_HOOK: frozenset[str] = frozenset(
 )
 
 
-def _aresta(tipo: TipoAresta, origem: str, destino: str) -> ItemPatch:
-    """Operação de criação de uma aresta tipada."""
-    id_aresta = f"{tipo.value}-{origem}-{destino}"
-    return ItemPatch(
-        op=OperacaoPatch.ADD,
-        path=f"/arestas/{id_aresta}",
-        value={"id": id_aresta, "origem_id": origem, "destino_id": destino, "tipo": tipo.value},
-    )
-
-
-def _registro_do_agente(id_no: str, tipo: TipoNo, rotulo: str) -> tuple[ItemPatch, ItemPatch]:
-    """O que o agente grava na própria sessão do hook: o nó e a aresta `produz` que o pendura nela."""
-    no = ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_no}", value={"id": id_no, "tipo": tipo.value, "rotulo": rotulo})
-    return no, _aresta(TipoAresta.PRODUZ, "sess-hook", id_no)
-
-
-def _submeter(kernel: WriteKernel, papel: PapelAutor, operacoes: tuple[ItemPatch, ...]) -> bool:
-    """Submete o lote sob o papel dado e devolve se o portão aceitou."""
-    dados = DadosPropostaPatch(autor=f"autor-{papel.value}", papel=papel, operacoes=operacoes, justificativa="teste")
-    return kernel.submeter_patch(PropostaPatch.criar(dados)).sucesso
+def _registro_do_agente(id_no: str, tipo: str, rotulo: str) -> tuple[ItemPatch, ItemPatch]:
+    """O que o agente gravava na própria sessão do hook: o nó e a aresta `produz` que o pendura nela."""
+    return no_rotulado(id_no, tipo, rotulo), aresta("sess-hook", id_no, "produz")
 
 
 def _montar_os_dois_ambitos() -> tuple[WriteKernel, CanvasWebController]:
-    """Um Projeto de trabalho feito na tela e a sessão que o hook abriu, com a nota avulsa do agente."""
+    """Um Projeto de trabalho do jeito antigo e a sessão que o hook abriu, com a nota avulsa do agente (legado gravado)."""
     kernel = montar_kernel_em_memoria()
     ctrl = CanvasWebController(kernel)
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Setor a", id_no="setor-a", contido_em="proj"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao a", id_no="sess-a", contido_em="setor-a"))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Tarefa a", id_no="t-a", sessao_id="sess-a"))
-    id_setor = garantir_ambiente_do_hook(kernel, nome="meu-repo")
-    abrir_sessao_do_hook_de_antes(kernel, "sess-hook", id_setor)
+    andaime_antigo(kernel, "-a", projeto="proj")
+    task_da_sessao(kernel, "sess-a", "t-a", "Tarefa a")
+    ambiente_do_hook(kernel, "meu-repo")
     avulsos = (
-        *_registro_do_agente("note-avulsa", TipoNo.NOTE, "Nota avulsa do agente"),
-        *_registro_do_agente("quest-avulsa", TipoNo.QUESTION, "Pergunta avulsa do agente"),
+        *_registro_do_agente("note-avulsa", "Note", "Nota avulsa do agente"),
+        *_registro_do_agente("quest-avulsa", "Question", "Pergunta avulsa do agente"),
     )
-    assert _submeter(kernel, PapelAutor.EXECUTOR, avulsos)
+    gravar(kernel, *avulsos, papel=PapelAutor.EXECUTOR, autor="autor-executor")
     return kernel, ctrl
 
 
@@ -100,9 +80,9 @@ def test_sessao_do_hook_levada_a_um_projeto_passa_a_morar_nele_edge_case() -> No
     kernel, ctrl = _montar_os_dois_ambitos()
     mover = (
         ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/contem-setor-meu-repo-memoria-sess-hook"),
-        _aresta(TipoAresta.CONTEM, "setor-a", "sess-hook"),
+        aresta("setor-a", "sess-hook", "contem"),
     )
-    assert _submeter(kernel, PapelAutor.HUMANO, mover)
+    gravar(kernel, *mover)
 
     ids = {no.id for no in ctrl.obter_canvas(ambito="projetos").nos}
 

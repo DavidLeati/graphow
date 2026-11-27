@@ -7,19 +7,18 @@ from graphow.web.conversao_requisicoes import converter_novo_no
 from graphow.web.dto import RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
 
-SESSAO: str = "sess-01"
+GOAL: str = "goal-01"
 SHA256: str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 
 
 def _controller() -> CanvasWebController:
-    """Projeto, Setor e Sessão, com a Task de código `t-codigo` e a de ação externa `t-envio`."""
+    """Projeto e Goal, com a Task de código `t-codigo` e a de ação externa `t-envio` sob o Goal."""
     ctrl = CanvasWebController(WriteKernel(InMemoryEventStore()))
     requisicoes = (
         RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto 1", id_no="proj-01"),
-        RequisicaoNovoNo(tipo="Setor", rotulo="Setor 1", id_no="setor-01", contido_em="proj-01"),
-        RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao 1", id_no=SESSAO, contido_em="setor-01"),
-        RequisicaoNovoNo(tipo="Task", rotulo="Somar", id_no="t-codigo", sessao_id=SESSAO, propriedades={"status": "pendente"}),
-        RequisicaoNovoNo(tipo="Task", rotulo="Enviar o relatorio", id_no="t-envio", sessao_id=SESSAO,
+        RequisicaoNovoNo(tipo="Goal", rotulo="Goal 1", id_no=GOAL, contido_em="proj-01"),
+        RequisicaoNovoNo(tipo="Task", rotulo="Somar", id_no="t-codigo", contido_em=GOAL, propriedades={"status": "pendente"}),
+        RequisicaoNovoNo(tipo="Task", rotulo="Enviar o relatorio", id_no="t-envio", contido_em=GOAL,
                          propriedades={"status": "pendente", "entrega": "acao_externa"}),
     )
     for req in requisicoes:
@@ -29,8 +28,8 @@ def _controller() -> CanvasWebController:
 
 
 def _artifact(id_no: str, *deriva_de: str, **propriedades: object) -> RequisicaoNovoNo:
-    """O pedido do diálogo "Novo nó" para um Artifact da Sessão."""
-    return RequisicaoNovoNo(tipo="Artifact", rotulo=id_no, id_no=id_no, sessao_id=SESSAO, propriedades=propriedades,
+    """O pedido do diálogo "Novo nó" para um Artifact do Goal."""
+    return RequisicaoNovoNo(tipo="Artifact", rotulo=id_no, id_no=id_no, contido_em=GOAL, propriedades=propriedades,
                             deriva_de=deriva_de)
 
 
@@ -43,7 +42,7 @@ def test_artifact_da_acao_externa_nasce_com_o_deriva_de_no_mesmo_lote_nominal() 
     assert recibo.sucesso is True, recibo.mensagem
     arestas = {(a.origem_id, a.destino_id, a.tipo) for a in ctrl.obter_canvas().arestas}
     assert ("art-envio", "t-envio", "deriva_de") in arestas
-    assert (SESSAO, "art-envio", "produz") in arestas
+    assert (GOAL, "art-envio", "contem") in arestas
 
 
 def test_artifact_fora_de_git_leva_sha256_e_caminho_nominal() -> None:

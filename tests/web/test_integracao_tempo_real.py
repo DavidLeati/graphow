@@ -25,7 +25,7 @@ from graphow.web.sse_controller import NOME_EVENTO_DESCARTE, SSEWebController
 
 TEMPO_LIMITE_DE_ESPERA: float = 5.0
 SEPARADOR_DE_BLOCO_SSE: str = "\n\n"
-ID_SESSAO: str = "sess-obs"
+ID_GOAL: str = "goal-obs"
 
 
 def _operacao_de_no(id_no: str, tipo: TipoNo, rotulo: str, status: str | None = None) -> ItemPatch:
@@ -55,15 +55,13 @@ def _submeter_como_humano(kernel: WriteKernel, operacoes: tuple[ItemPatch, ...],
 
 
 def _montar_hierarquia(kernel: WriteKernel) -> None:
-    """Projeto, Setor e a Sessao observada: o trabalho só nasce pendurado nela."""
+    """Projeto e o Goal observado: o trabalho só nasce pendurado nele."""
     _submeter_como_humano(
         kernel,
         (
             _operacao_de_no("proj-obs", TipoNo.PROJETO, "Projeto observado"),
-            _operacao_de_no("setor-obs", TipoNo.SETOR, "Setor observado"),
-            _operacao_de_aresta("cont-setor-obs", "proj-obs", "setor-obs", TipoAresta.CONTEM),
-            _operacao_de_no(ID_SESSAO, TipoNo.SESSAO, "Sessao observada"),
-            _operacao_de_aresta("cont-sess-obs", "setor-obs", ID_SESSAO, TipoAresta.CONTEM),
+            _operacao_de_no(ID_GOAL, TipoNo.GOAL, "Goal observado"),
+            _operacao_de_aresta("cont-goal-obs", "proj-obs", ID_GOAL, TipoAresta.CONTEM),
         ),
         "hierarquia",
     )
@@ -79,10 +77,10 @@ def _montar_ambiente() -> tuple[WriteKernel, SSEWebController]:
 
 
 def _criar_task(kernel: WriteKernel, id_task: str, status: str = StatusTask.PENDENTE.value) -> None:
-    """Cria a Task com o status informado, ligada à Sessao observada por `produz`."""
+    """Cria a Task com o status informado, sob o Goal observado por `contem`."""
     operacoes = (
         _operacao_de_no(id_task, TipoNo.TASK, "Tarefa observada", status),
-        _operacao_de_aresta(f"prod-{id_task}", ID_SESSAO, id_task, TipoAresta.PRODUZ),
+        _operacao_de_aresta(f"cont-{id_task}", ID_GOAL, id_task, TipoAresta.CONTEM),
     )
     _submeter_como_humano(kernel, operacoes, "criacao")
 
@@ -121,9 +119,9 @@ def test_decision_substituida_publica_so_os_eventos_do_lote_nominal() -> None:
 
     operacoes = (
         _operacao_de_no("d-velha", TipoNo.DECISION, "Decisao velha"),
-        _operacao_de_aresta("prod-d-velha", ID_SESSAO, "d-velha", TipoAresta.PRODUZ),
+        _operacao_de_aresta("cont-d-velha", ID_GOAL, "d-velha", TipoAresta.CONTEM),
         _operacao_de_no("d-nova", TipoNo.DECISION, "Decisao nova"),
-        _operacao_de_aresta("prod-d-nova", ID_SESSAO, "d-nova", TipoAresta.PRODUZ),
+        _operacao_de_aresta("cont-d-nova", ID_GOAL, "d-nova", TipoAresta.CONTEM),
         _operacao_de_aresta("subst", "d-nova", "d-velha", TipoAresta.SUBSTITUI),
     )
     dados = DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=operacoes, justificativa="nova decisao")
@@ -139,14 +137,14 @@ def test_lote_multiplo_publica_todos_os_eventos_edge_case() -> None:
     kernel, controlador = _montar_ambiente()
     fila = controlador.registrar_assinante()
 
-    notas = tuple(_operacao_de_no(f"n{indice}", TipoNo.NOTE, f"Nota {indice}") for indice in range(3))
+    notas = tuple(_operacao_de_no(f"n{indice}", TipoNo.TASK, f"Tarefa {indice}") for indice in range(3))
     vinculos = tuple(
-        _operacao_de_aresta(f"prod-n{indice}", ID_SESSAO, f"n{indice}", TipoAresta.PRODUZ) for indice in range(3)
+        _operacao_de_aresta(f"cont-n{indice}", ID_GOAL, f"n{indice}", TipoAresta.CONTEM) for indice in range(3)
     )
     _submeter_como_humano(kernel, notas + vinculos, "lote")
 
     assert [evento.payload["id"] for evento in _coletar(fila, 6)] == [
-        "n0", "n1", "n2", "prod-n0", "prod-n1", "prod-n2",
+        "n0", "n1", "n2", "cont-n0", "cont-n1", "cont-n2",
     ]
 
 
@@ -219,7 +217,7 @@ def _ler_stream_apos_mutacao(base_url: str) -> list[str]:
     leitor.start()
     pronto.wait(timeout=TEMPO_LIMITE_DE_ESPERA)
 
-    corpo = json.dumps({"tipo": "Task", "rotulo": "Tarefa via HTTP", "sessao_id": ID_SESSAO}).encode("utf-8")
+    corpo = json.dumps({"tipo": "Task", "rotulo": "Tarefa via HTTP", "contido_em": ID_GOAL}).encode("utf-8")
     requisicao = urllib.request.Request(
         f"{base_url}/api/nodes", data=corpo, headers=cabecalhos_de_escrita(base_url)
     )

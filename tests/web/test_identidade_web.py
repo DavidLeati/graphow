@@ -13,26 +13,25 @@ from graphow.web.identidade_web import (
 from graphow.web.rest_canvas_controller import CanvasWebController
 
 
-def _pendurar_sessao(kernel: WriteKernel) -> str:
-    """Monta Projeto, Setor e Sessao para que a Note nasça dentro da hierarquia."""
+def _pendurar_goal(kernel: WriteKernel) -> str:
+    """Monta Projeto e Goal para que a Task nasça dentro da hierarquia."""
     controlador = CanvasWebController(kernel, IdentidadeSessaoWeb(autor="fundador"))
     requisicoes = (
         RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"),
-        RequisicaoNovoNo(tipo="Setor", rotulo="Setor", id_no="setor", contido_em="proj"),
-        RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao", id_no="sess", contido_em="setor"),
+        RequisicaoNovoNo(tipo="Goal", rotulo="Goal", id_no="goal", contido_em="proj"),
     )
     for req in requisicoes:
         assert controlador.criar_no(req).sucesso is True
-    return "sess"
+    return "goal"
 
 
 def test_escrita_do_canvas_usa_o_autor_da_sessao_nominal() -> None:
     """O log de autoria deixava de ser confiável com a interface aberta."""
     kernel = montar_kernel_em_memoria()
-    sessao_id = _pendurar_sessao(kernel)
+    goal_id = _pendurar_goal(kernel)
     controlador = CanvasWebController(kernel, IdentidadeSessaoWeb(autor="david"))
 
-    controlador.criar_no(RequisicaoNovoNo(tipo="Note", rotulo="Anotacao", id_no="n1", sessao_id=sessao_id))
+    controlador.criar_no(RequisicaoNovoNo(tipo="Task", rotulo="Anotacao", id_no="n1", contido_em=goal_id))
 
     evento = next(
         e
@@ -46,9 +45,9 @@ def test_escrita_do_canvas_usa_o_autor_da_sessao_nominal() -> None:
 def test_no_criado_pela_interface_carrega_proveniencia_humana_nominal() -> None:
     """A proveniência do nó precisa refletir quem de fato escreveu."""
     kernel = montar_kernel_em_memoria()
-    sessao_id = _pendurar_sessao(kernel)
+    goal_id = _pendurar_goal(kernel)
     CanvasWebController(kernel, IdentidadeSessaoWeb(autor="david")).criar_no(
-        RequisicaoNovoNo(tipo="Note", rotulo="Anotacao", id_no="n1", sessao_id=sessao_id)
+        RequisicaoNovoNo(tipo="Task", rotulo="Anotacao", id_no="n1", contido_em=goal_id)
     )
 
     proveniencia = kernel.obter_view().obter_no("n1").proveniencia

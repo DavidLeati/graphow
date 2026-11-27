@@ -6,19 +6,17 @@ from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.conversao_requisicoes import converter_novo_no
 from graphow.web.dto import RequisicaoNovoNo
 from graphow.web.rest_canvas_controller import CanvasWebController
+from tests.web.legado_da_web import andaime_antigo, gravar, no_rotulado, task_da_sessao
 
 
 def _montar_dois_setores() -> CanvasWebController:
-    """Projeto com dois setores, cada um com uma sessão e uma tarefa."""
-    ctrl = CanvasWebController(WriteKernel(InMemoryEventStore()))
-    ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"))
+    """Projeto com dois setores, cada um com uma sessão e uma tarefa (o grafo antigo, gravado como legado)."""
+    kernel = WriteKernel(InMemoryEventStore())
+    gravar(kernel, no_rotulado("proj", "Projeto", "Projeto"))
     for sufixo in ("a", "b"):
-        ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo=f"Setor {sufixo}", id_no=f"setor-{sufixo}", contido_em="proj"))
-        ctrl.criar_no(
-            RequisicaoNovoNo(tipo="Sessao", rotulo=f"Sessao {sufixo}", id_no=f"sess-{sufixo}", contido_em=f"setor-{sufixo}")
-        )
-        ctrl.criar_no(RequisicaoNovoNo(tipo="Task", rotulo=f"Tarefa {sufixo}", id_no=f"t-{sufixo}", sessao_id=f"sess-{sufixo}"))
-    return ctrl
+        andaime_antigo(kernel, f"-{sufixo}", projeto="proj", projeto_ja_existe=True)
+        task_da_sessao(kernel, f"sess-{sufixo}", f"t-{sufixo}", f"Tarefa {sufixo}")
+    return CanvasWebController(kernel)
 
 
 def test_escopo_por_setor_mostra_so_a_subarvore_do_setor_nominal() -> None:
@@ -60,16 +58,16 @@ def test_escopo_por_sessao_mostra_a_sessao_e_o_trabalho_dela_nominal() -> None:
 
 
 def test_contido_em_cria_o_no_e_a_aresta_contem_no_mesmo_lote_nominal() -> None:
-    """O Setor nasce pendurado no Projeto, sem uma segunda requisição que possa falhar."""
+    """O Goal nasce pendurado no Projeto, sem uma segunda requisição que possa falhar."""
     ctrl = CanvasWebController(WriteKernel(InMemoryEventStore()))
     ctrl.criar_no(RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto", id_no="proj"))
 
-    recibo = ctrl.criar_no(RequisicaoNovoNo(tipo="Setor", rotulo="Setor", id_no="setor", contido_em="proj"))
+    recibo = ctrl.criar_no(RequisicaoNovoNo(tipo="Goal", rotulo="Goal", id_no="goal", contido_em="proj"))
 
     assert recibo.sucesso is True
     assert len(recibo.eventos_gerados) == 2
     arestas = ctrl.obter_canvas().arestas
-    assert [(a.origem_id, a.destino_id, a.tipo) for a in arestas] == [("proj", "setor", TipoAresta.CONTEM.value)]
+    assert [(a.origem_id, a.destino_id, a.tipo) for a in arestas] == [("proj", "goal", TipoAresta.CONTEM.value)]
 
 
 def test_par_invalido_de_contencao_recusa_o_no_junto_edge_case() -> None:
@@ -85,7 +83,7 @@ def test_par_invalido_de_contencao_recusa_o_no_junto_edge_case() -> None:
 
 def test_conversao_le_o_contido_em_do_corpo_nominal() -> None:
     """O campo novo chega do JSON da interface até o DTO."""
-    req = converter_novo_no({"tipo": "Setor", "rotulo": "S", "contido_em": "proj"})
+    req = converter_novo_no({"tipo": "Goal", "rotulo": "G", "contido_em": "proj"})
 
     assert req.contido_em == "proj"
     assert converter_novo_no({"tipo": "Task", "rotulo": "T"}).contido_em is None
