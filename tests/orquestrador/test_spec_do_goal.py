@@ -23,12 +23,11 @@ def _aresta(origem: str, destino: str, tipo: str) -> ItemPatch:
 def _goal_com_criterios(codigos: list[str]) -> WriteKernel:
     """O Goal do gerente com um Criterio por código dado, todos num lote só (a ordem do log, entre eles, é a dos ids)."""
     kernel = montar_kernel_em_memoria()
-    operacoes = [_no("proj", "Projeto"), _no("setor", "Setor"), _aresta("proj", "setor", "contem"), _no("sess", "Sessao"),
-                 _aresta("setor", "sess", "contem"), _no("g", "Goal", {"descricao": "x"}), _aresta("sess", "g", "produz")]
+    operacoes = [_no("proj", "Projeto"), _no("g", "Goal", {"descricao": "x"}), _aresta("proj", "g", "contem")]
     for numero, codigo in enumerate(codigos, start=1):
         id_no = f"crit-x-{numero}"
         operacoes += [_no(id_no, "Criterio", {"codigo": codigo, "texto": f"texto de {codigo or numero}", "verificacao": "teste"}),
-                      _aresta("sess", id_no, "produz"), _aresta(id_no, "g", "escopa")]
+                      _aresta("g", id_no, "contem"), _aresta(id_no, "g", "escopa")]
     recibo = kernel.submeter_patch(PropostaPatch.criar(DadosPropostaPatch(
         autor="david", papel=PapelAutor.HUMANO, operacoes=tuple(operacoes), justificativa="Goal do gerente")))
     assert recibo.sucesso, recibo.mensagem

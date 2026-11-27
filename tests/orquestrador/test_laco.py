@@ -17,6 +17,7 @@ from graphow.orquestrador.leitura_do_goal import ler_estado
 from graphow.orquestrador.sessoes_de_papel import argumentos_do_papel
 from graphow.orquestrador.status import formatar_status
 
+from tests.apoio_do_livro import gravar_legado
 from tests.orquestrador.apoio_git import git
 from tests.orquestrador.apoio_laco import (
     PLANO,
@@ -326,8 +327,11 @@ def test_executor_que_tenta_commitar_nao_consegue_e_o_orquestrador_commita_edge_
     assert "o commit foi desfeito com reset --soft" in str(artefato.obter_propriedade("observacao"))
 
 
-def _goal_do_gerente(bancada: Bancada, *, criterio: str = "Constraint") -> None:
-    """O Goal como o gerente grava: Sessao do humano, critério (Criterio, ou a Constraint de antes) e decisão com motivo."""
+def _lote_do_gerente(*, criterio: str, forma_antiga: bool) -> tuple[ItemPatch, ...]:
+    """O Goal como o gerente grava: critério (Criterio, ou a Constraint de antes) e decisão com motivo.
+
+    Na forma nova o Goal pende do Projeto e o livro-razão pende do Goal; na antiga, Setor e Sessao do humano.
+    """
     def no(id_no: str, tipo_no: str, rotulo: str, **propriedades: object) -> ItemPatch:
         return ItemPatch(OperacaoPatch.ADD, f"/nos/{id_no}", {"id": id_no, "tipo": tipo_no, "rotulo": rotulo, "propriedades": propriedades})
 
@@ -335,25 +339,40 @@ def _goal_do_gerente(bancada: Bancada, *, criterio: str = "Constraint") -> None:
         return ItemPatch(OperacaoPatch.ADD, f"/arestas/{tipo}-{origem}-{destino}",
                          {"id": f"{tipo}-{origem}-{destino}", "origem_id": origem, "destino_id": destino, "tipo": tipo})
 
-    operacoes = (
-        no("proj", "Projeto", "Brinquedo"), no("setor", "Setor", "Demandas"), aresta("proj", "setor", "contem"),
-        no("sess", "Sessao", "Gerente"), aresta("setor", "sess", "contem"),
-        no("goal-calc", "Goal", "Somar", descricao="O time quer somar dois inteiros."), aresta("sess", "goal-calc", "produz"),
+    pai, ligacao = ("sess", "produz") if forma_antiga else ("goal-calc", "contem")
+    cabeca = (
+        (no("setor", "Setor", "Demandas"), aresta("proj", "setor", "contem"),
+         no("sess", "Sessao", "Gerente"), aresta("setor", "sess", "contem"), aresta("sess", "goal-calc", "produz"))
+        if forma_antiga else (aresta("proj", "goal-calc", "contem"),)
+    )
+    return (
+        no("proj", "Projeto", "Brinquedo"),
+        no("goal-calc", "Goal", "Somar", descricao="O time quer somar dois inteiros."), *cabeca,
         no("crit-calc-1", criterio, "somar(2, 3) devolve 5", tipo="criterio_aceite")
         if criterio == "Constraint" else
         no("crit-calc-1", criterio, "C1: somar(2, 3) devolve 5", codigo="C1", texto="somar(2, 3) devolve 5", verificacao="checagem"),
-        aresta("sess", "crit-calc-1", "produz"), aresta("crit-calc-1", "goal-calc", "escopa"),
+        aresta(pai, "crit-calc-1", ligacao), aresta("crit-calc-1", "goal-calc", "escopa"),
         no("dec-calc-1", "Decision", "so a biblioteca padrao", motivo="o repositorio nao tem dependencias"),
-        aresta("sess", "dec-calc-1", "produz"), aresta("dec-calc-1", "goal-calc", "orienta"),
+        aresta(pai, "dec-calc-1", ligacao), aresta("dec-calc-1", "goal-calc", "orienta"),
     )
-    proposta = PropostaPatch.criar(DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=operacoes, justificativa="gerente"))
+
+
+def _goal_do_gerente(bancada: Bancada) -> None:
+    """O Goal do gerente na forma nova: Criterio e Decision sob o Goal, o Goal sob o Projeto, sem Sessao."""
+    proposta = PropostaPatch.criar(DadosPropostaPatch(
+        autor="david", papel=PapelAutor.HUMANO, operacoes=_lote_do_gerente(criterio="Criterio", forma_antiga=False), justificativa="gerente"))
     assert bancada.kernel.submeter_patch(proposta).sucesso
 
 
-def test_goal_do_gerente_vira_spec_com_texto_inteiro_e_mantem_os_nos_fixados_nominal(tmp_path: Path) -> None:
-    """`--goal`: a spec sai dos nós com o texto inteiro, e o plano reaproveita o critério e a decisão do humano."""
+def _goal_do_gerente_antigo(bancada: Bancada) -> None:
+    """O Goal do gerente que o banco do dono guarda: Setor, Sessao do humano e a Constraint de critério, por evento."""
+    gravar_legado(bancada.kernel, _lote_do_gerente(criterio="Constraint", forma_antiga=True))
+
+
+def test_goal_do_gerente_antigo_vira_spec_com_texto_inteiro_e_mantem_os_nos_fixados_nominal(tmp_path: Path) -> None:
+    """`--goal`: a spec do Goal da forma antiga sai dos nós com o texto inteiro, e o plano reaproveita o critério e a decisão."""
     bancada = montar_bancada(tmp_path, roteiro_completo())
-    _goal_do_gerente(bancada)
+    _goal_do_gerente_antigo(bancada)
 
     parada = bancada.orquestrador().rodar("goal-calc", AUTONOMO, bancada.repositorio)
 
@@ -378,7 +397,7 @@ def test_goal_do_gerente_com_criterio_como_no_usa_o_texto_e_a_verificacao_do_hum
         item["testes"], item["checagem"] = [], ["abrir o arquivo e conferir"]
     roteiro["aceite"] = [so_checagem]
     bancada = montar_bancada(tmp_path, roteiro)
-    _goal_do_gerente(bancada, criterio="Criterio")
+    _goal_do_gerente(bancada)
 
     parada = bancada.orquestrador().rodar("goal-calc", AUTONOMO, bancada.repositorio)
 

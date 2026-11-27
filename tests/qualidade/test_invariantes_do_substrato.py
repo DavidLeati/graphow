@@ -23,8 +23,7 @@ SEMENTES_EXAMINADAS: tuple[int, ...] = (1, 7, 13, 42, 99)
 OPERACOES_POR_SEMENTE: int = 40
 
 ID_PROJETO: str = "proj-1"
-ID_SETOR: str = "setor-1"
-ID_SESSAO: str = "sess-1"
+ID_GOAL: str = "goal-1"
 
 PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (
     PapelAutor.PLANEJADOR,
@@ -63,33 +62,30 @@ def _operacao_de_aresta(id_aresta: str, origem: str, destino: str, tipo: TipoAre
 
 
 def _operacoes_de_hierarquia_ausente(kernel: WriteKernel) -> list[ItemPatch]:
-    """Recria o que faltar da cadeia Projeto → Setor → Sessao que pendura o trabalho.
+    """Recria o que faltar da cadeia Projeto → Goal que pendura o trabalho.
 
-    A sequência arbitrária pode ter removido qualquer elo; sem Sessao nenhum nó
+    A sequência arbitrária pode ter removido qualquer elo; sem Goal nenhum nó
     novo teria onde se pendurar e o resto da sequência deixaria de escrever.
     """
     view = kernel.obter_view()
-    if view.contem_no(ID_SESSAO):
+    if view.contem_no(ID_GOAL):
         return []
     operacoes: list[ItemPatch] = []
-    if not view.contem_no(ID_SETOR):
-        if not view.contem_no(ID_PROJETO):
-            operacoes.append(_operacao_de_no(ID_PROJETO, TipoNo.PROJETO))
-        operacoes.append(_operacao_de_no(ID_SETOR, TipoNo.SETOR))
-        operacoes.append(_operacao_de_aresta("c-setor", ID_PROJETO, ID_SETOR, TipoAresta.CONTEM))
-    operacoes.append(_operacao_de_no(ID_SESSAO, TipoNo.SESSAO))
-    operacoes.append(_operacao_de_aresta("c-sessao", ID_SETOR, ID_SESSAO, TipoAresta.CONTEM))
+    if not view.contem_no(ID_PROJETO):
+        operacoes.append(_operacao_de_no(ID_PROJETO, TipoNo.PROJETO))
+    operacoes.append(_operacao_de_no(ID_GOAL, TipoNo.GOAL))
+    operacoes.append(_operacao_de_aresta("c-goal", ID_PROJETO, ID_GOAL, TipoAresta.CONTEM))
     return operacoes
 
 
 def _operacoes_de_trabalho(
     kernel: WriteKernel, id_no: str, tipo: TipoNo, propriedades: dict[str, str] | None = None
 ) -> list[ItemPatch]:
-    """Cria um nó de trabalho já pendurado na Sessao por `produz`, no mesmo lote."""
+    """Cria um nó de trabalho já pendurado no Goal por `contem`, no mesmo lote."""
     return [
         *_operacoes_de_hierarquia_ausente(kernel),
         _operacao_de_no(id_no, tipo, propriedades),
-        _operacao_de_aresta(f"p-{id_no}", ID_SESSAO, id_no, TipoAresta.PRODUZ),
+        _operacao_de_aresta(f"p-{id_no}", ID_GOAL, id_no, TipoAresta.CONTEM),
     ]
 
 
@@ -107,7 +103,7 @@ def _aplicar_mutacao_sorteada(kernel: WriteKernel, sorteador: random.Random, ind
         _submeter(kernel, _operacoes_de_trabalho(kernel, f"task-{indice}", TipoNo.TASK, {"status": "pendente"}))
         return
     if escolha == 1:
-        _submeter(kernel, _operacoes_de_trabalho(kernel, f"note-{indice}", TipoNo.NOTE))
+        _submeter(kernel, _operacoes_de_trabalho(kernel, f"dec-{indice}", TipoNo.DECISION))
         return
     if escolha == 2:
         _ligar_tarefas_existentes(kernel, sorteador, indice)
@@ -216,7 +212,7 @@ def test_lote_recusado_nao_deixa_efeito_parcial() -> None:
 def test_colisao_de_sequencia_nunca_grava_metade_do_lote() -> None:
     """Invariante de durabilidade: o repositório recusa o lote inteiro na colisão."""
     kernel = montar_kernel_em_memoria()
-    _submeter(kernel, _operacoes_de_trabalho(kernel, "n1", TipoNo.NOTE))
+    _submeter(kernel, _operacoes_de_trabalho(kernel, "n1", TipoNo.DECISION))
     eventos_existentes = kernel.repositorio.ler_eventos("main")
 
     with pytest.raises(ErroConflitoDeSequencia):

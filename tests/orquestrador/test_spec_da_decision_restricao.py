@@ -1,7 +1,9 @@
 """A Decision `tipo: restricao` entra na seção de restrições da spec, ao lado da Constraint antiga (T4f1.3)."""
 
+from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import ItemPatch
 from graphow.orquestrador.spec_do_goal import montar_spec_do_goal
+from tests.apoio_do_livro import gravar_legado
 from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no, submeter
 
 
@@ -66,7 +68,8 @@ def test_decision_restricao_pendurada_so_por_contem_tambem_vale_edge_case() -> N
 
 def test_goal_antigo_com_constraint_sai_como_antes_edge_case() -> None:
     """Caso de borda: o Goal da forma antiga, com Constraint, segue com a restrição pelo rótulo."""
-    kernel = kernel_com(_goal_antigo_com_constraint())
+    kernel = montar_kernel_em_memoria()
+    gravar_legado(kernel, _goal_antigo_com_constraint())
 
     spec = montar_spec_do_goal(kernel.obter_view(), "g")
 

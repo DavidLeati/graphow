@@ -13,6 +13,7 @@ from graphow.orquestrador.contexto_do_laco import MotivoDaParada, OpcoesDoLaco
 from graphow.projection.graph_view import GrafoView
 from graphow.projection.projeto_do_repositorio import VARIAVEL_DO_PROJETO
 
+from tests.apoio_do_livro import gravar_legado
 from tests.harness.ambiente_do_hook import garantir_ambiente_do_hook
 from tests.orquestrador.apoio_git import criar_repositorio
 from tests.orquestrador.apoio_laco import Bancada, montar_bancada
@@ -56,7 +57,7 @@ def _goal_do_gerente_no_setor(kernel: WriteKernel, id_setor: str) -> None:
         valor = {"id": f"{tipo.value}-{origem}-{destino}", "origem_id": origem, "destino_id": destino, "tipo": tipo.value}
         return ItemPatch(OperacaoPatch.ADD, f"/arestas/{valor['id']}", valor)
 
-    _submeter_como_humano(kernel, [
+    gravar_legado(kernel, [
         no("sessao-gerente", TipoNo.SESSAO), aresta(id_setor, "sessao-gerente", TipoAresta.CONTEM),
         no("goal-gerente", TipoNo.GOAL), aresta("sessao-gerente", "goal-gerente", TipoAresta.PRODUZ),
     ])
