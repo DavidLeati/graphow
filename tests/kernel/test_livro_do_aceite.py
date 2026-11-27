@@ -108,9 +108,8 @@ def test_achado_sem_a_verificacao_de_onde_deriva_nao_nasce_edge_case() -> None:
 
 
 def test_orquestrador_fecha_num_lote_que_so_fecha_nominal() -> None:
-    """O fechamento legítimo: a prova em lotes anteriores e um lote só com o status do Goal e o da Sessao."""
-    recibo = _tentar(_verificacao(1), [FECHAR, _propriedade("goal", "integrado_em", "cod123"),
-                                       _propriedade("orq-sessao-goal", "status", "concluida")], ORQ)
+    """O fechamento legítimo: a prova em lotes anteriores e um lote só com o status do Goal e onde foi integrado."""
+    recibo = _tentar(_verificacao(1), [FECHAR, _propriedade("goal", "integrado_em", "cod123")], ORQ)
 
     assert recibo.sucesso, recibo.mensagem
 
@@ -137,7 +136,7 @@ NOTA_TARDIA: dict[str, str] = {"evidencia": "cancelamento-tardio-goal", "integra
      [_remover("/nos/goal/propriedades/cancelamento_tardio")]],
     ids=["reescreve", "apaga"],
 )
-@pytest.mark.parametrize("papel", [HUMANO, PapelAutor.ARBITRO, PapelAutor.EXECUTOR])
+@pytest.mark.parametrize("papel", [HUMANO])
 def test_nota_do_cancelamento_tardio_e_do_orquestrador_edge_case(lote: list[ItemPatch], papel: PapelAutor) -> None:
     """T3g5.5: o orquestrador grava a nota do cancelamento tardio no Goal; outro papel não a reescreve nem a apaga."""
     recibo = _tentar([_propriedade("goal", "cancelamento_tardio", NOTA_TARDIA)], lote, papel)

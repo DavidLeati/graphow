@@ -16,10 +16,10 @@ from graphow.kernel.write_kernel import DependenciasKernel, WriteKernel
 from graphow.storage.lock_store import LockStoreSQLite
 from graphow.storage.sqlite_store import SQLiteEventStore
 
-ID_SESSAO: str = "sess-1"
-# Projeto, Setor, Sessao e as duas `contem`: o que o primeiro `_criar_task` grava a mais.
-EVENTOS_DA_HIERARQUIA: int = 5
-# A Task e a aresta `produz` que a pendura na Sessao.
+ID_GOAL: str = "goal-1"
+# Projeto, Goal e a `contem` entre eles: o que o primeiro `_criar_task` grava a mais.
+EVENTOS_DA_HIERARQUIA: int = 3
+# A Task e a aresta `contem` que a pendura no Goal.
 EVENTOS_POR_TASK: int = 2
 
 
@@ -46,20 +46,18 @@ def _aresta(id_aresta: str, origem: str, destino: str, tipo: TipoAresta) -> Item
 
 
 def _operacoes_de_hierarquia(kernel: WriteKernel) -> list[ItemPatch]:
-    """Projeto, Setor e Sessao, só se a Sessao ainda não estiver no banco."""
-    if kernel.obter_view().contem_no(ID_SESSAO):
+    """Projeto e Goal, só se o Goal ainda não estiver no banco."""
+    if kernel.obter_view().contem_no(ID_GOAL):
         return []
     return [
         _no("proj-1", TipoNo.PROJETO),
-        _no("setor-1", TipoNo.SETOR),
-        _aresta("c-setor-1", "proj-1", "setor-1", TipoAresta.CONTEM),
-        _no(ID_SESSAO, TipoNo.SESSAO),
-        _aresta("c-sess-1", "setor-1", ID_SESSAO, TipoAresta.CONTEM),
+        _no(ID_GOAL, TipoNo.GOAL),
+        _aresta("c-goal-1", "proj-1", ID_GOAL, TipoAresta.CONTEM),
     ]
 
 
 def _criar_task(kernel: WriteKernel, id_task: str) -> None:
-    """Cria uma Task pendente no ramo principal, pendurada na Sessao."""
+    """Cria uma Task pendente no ramo principal, pendurada no Goal."""
     _submeter(
         kernel,
         [
@@ -74,7 +72,7 @@ def _criar_task(kernel: WriteKernel, id_task: str) -> None:
                     "propriedades": {"status": StatusTask.PENDENTE.value},
                 },
             ),
-            _aresta(f"p-{id_task}", ID_SESSAO, id_task, TipoAresta.PRODUZ),
+            _aresta(f"p-{id_task}", ID_GOAL, id_task, TipoAresta.CONTEM),
         ],
     )
 
@@ -94,7 +92,7 @@ def _bloquear_task(kernel: WriteKernel, id_task: str, id_questao: str) -> None:
                     "propriedades": {"status": StatusQuestion.ABERTA.value},
                 },
             ),
-            _aresta(f"p-{id_questao}", ID_SESSAO, id_questao, TipoAresta.PRODUZ),
+            _aresta(f"p-{id_questao}", ID_GOAL, id_questao, TipoAresta.CONTEM),
             ItemPatch(
                 op=OperacaoPatch.ADD,
                 path=f"/arestas/bloq-{id_questao}",

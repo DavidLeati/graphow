@@ -10,11 +10,10 @@ from graphow.core.types import PapelAutor, TipoAresta, TipoNo
 from graphow.kernel import invariant_gate
 from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.fechamento_do_goal import motivos_para_nao_fechar
-from graphow.kernel.papel_do_orquestrador import sessao_do_goal
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch, ResultadoValidacao
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
+from tests.apoio_do_livro import aceitar, lote_do_projeto
 
-SESSAO: str = sessao_do_goal("goal")
 PONTA: dict[str, str] = {"commit": "doc123", "commit_do_codigo": "cod123"}
 # O commit em que a verificação foi vista (a âncora da Evidence, kernel/ancora_da_evidencia.py); o fechamento olha o do código.
 COMMIT_VERIFICADO: str = "c0de" * 10
@@ -29,9 +28,10 @@ def _submeter(kernel: WriteKernel, operacoes: Sequence[ItemPatch], papel: PapelA
 
 
 def _no(id_no: str, tipo: TipoNo, propriedades: dict[str, Any] | None = None) -> list[ItemPatch]:
-    """O nó produzido pela Sessao do orquestrador."""
+    """O nó que pende do Goal `goal` por `contem` (o próprio Goal pende do Projeto)."""
     valor = {"id": id_no, "tipo": tipo.value, "rotulo": id_no, "propriedades": propriedades or {}}
-    return [ItemPatch(OperacaoPatch.ADD, f"/nos/{id_no}", valor), _aresta(SESSAO, id_no, TipoAresta.PRODUZ)]
+    pai = "proj" if tipo == TipoNo.GOAL else "goal"
+    return [ItemPatch(OperacaoPatch.ADD, f"/nos/{id_no}", valor), _aresta(pai, id_no, TipoAresta.CONTEM)]
 
 
 def _aresta(origem: str, destino: str, tipo: TipoAresta) -> ItemPatch:
@@ -47,16 +47,12 @@ def _propriedade(id_no: str, chave: str, valor: object) -> ItemPatch:
 
 
 def _kernel_com_goal(**goal: object) -> WriteKernel:
-    """O Goal conduzido com o critério C1 como nó, o plano que o lista e a ponta da branch."""
+    """O Projeto do humano e o Goal conduzido sob ele, com o critério C1 como nó, o plano que o lista e a ponta da branch."""
     kernel = montar_kernel_em_memoria()
     propriedades = {"status": "pendente", "orquestracao": {"modo": "autonomo"}, "ponta_do_ramo": PONTA,
                     "plano": {"criterios": [{"id": "C1", "no": "crit-1"}]}, **goal}
+    aceitar(kernel, lote_do_projeto(), PapelAutor.HUMANO)
     recibo = _submeter(kernel, [
-        *[ItemPatch(OperacaoPatch.ADD, "/nos/proj", {"id": "proj", "tipo": "Projeto", "rotulo": "p", "propriedades": {}})],
-        ItemPatch(OperacaoPatch.ADD, "/nos/setor", {"id": "setor", "tipo": "Setor", "rotulo": "s", "propriedades": {}}),
-        _aresta("proj", "setor", TipoAresta.CONTEM),
-        ItemPatch(OperacaoPatch.ADD, f"/nos/{SESSAO}", {"id": SESSAO, "tipo": "Sessao", "rotulo": "s", "propriedades": {}}),
-        _aresta("setor", SESSAO, TipoAresta.CONTEM),
         *_no("goal", TipoNo.GOAL, propriedades),
         *_no("crit-1", TipoNo.CRITERIO, {"codigo": "C1", "texto": "somar", "verificacao": "teste"}),
         _aresta("crit-1", "goal", TipoAresta.ESCOPA),
@@ -204,13 +200,9 @@ def test_goal_de_antes_do_aceite_no_centro_fecha_como_fechava_edge_case() -> Non
     """Caso de borda: o Goal sem condução nem Criterio (o fluxo do humano de antes) não é alcançado pela regra."""
     kernel = montar_kernel_em_memoria()
     operacoes = [
-        ItemPatch(OperacaoPatch.ADD, "/nos/proj", {"id": "proj", "tipo": "Projeto", "rotulo": "p", "propriedades": {}}),
-        ItemPatch(OperacaoPatch.ADD, "/nos/setor", {"id": "setor", "tipo": "Setor", "rotulo": "s", "propriedades": {}}),
-        _aresta("proj", "setor", TipoAresta.CONTEM),
-        ItemPatch(OperacaoPatch.ADD, "/nos/sess", {"id": "sess", "tipo": "Sessao", "rotulo": "s", "propriedades": {}}),
-        _aresta("setor", "sess", TipoAresta.CONTEM),
+        *lote_do_projeto(),
         ItemPatch(OperacaoPatch.ADD, "/nos/g", {"id": "g", "tipo": "Goal", "rotulo": "g", "propriedades": {"status": "pendente"}}),
-        _aresta("sess", "g", TipoAresta.PRODUZ),
+        _aresta("proj", "g", TipoAresta.CONTEM),
     ]
     assert _submeter(kernel, operacoes, PapelAutor.HUMANO).sucesso
 
@@ -226,8 +218,8 @@ def test_criar_o_goal_ja_concluido_tambem_e_conferido_edge_case() -> None:
     criterio = {"id": "crit-2", "tipo": "Criterio", "rotulo": "c", "propriedades": {"codigo": "C1"}}
 
     recibo = _submeter(kernel, [
-        ItemPatch(OperacaoPatch.ADD, "/nos/goal-2", goal), _aresta(SESSAO, "goal-2", TipoAresta.PRODUZ),
-        ItemPatch(OperacaoPatch.ADD, "/nos/crit-2", criterio), _aresta(SESSAO, "crit-2", TipoAresta.PRODUZ),
+        ItemPatch(OperacaoPatch.ADD, "/nos/goal-2", goal), _aresta("proj", "goal-2", TipoAresta.CONTEM),
+        ItemPatch(OperacaoPatch.ADD, "/nos/crit-2", criterio), _aresta("goal-2", "crit-2", TipoAresta.CONTEM),
         _aresta("crit-2", "goal-2", TipoAresta.ESCOPA),
     ], PapelAutor.HUMANO)
 

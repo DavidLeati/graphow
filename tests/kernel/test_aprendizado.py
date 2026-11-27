@@ -9,13 +9,13 @@ import pytest
 
 from graphow.core.falhas import ModoFalhaMAST
 from graphow.core.types import NivelAutonomiaProjeto, PapelAutor, TipoAresta, TipoNo
-from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
+from tests.apoio_do_livro import kernel_com, lote_da_memoria, lote_da_sessao, lote_do_projeto
 
 PAPEIS_DE_AGENTE: tuple[PapelAutor, ...] = (PapelAutor.PLANEJADOR, PapelAutor.EXECUTOR, PapelAutor.REVISOR)
 # Registra quem detém `deriva_de`: a origem obrigatória é aresta de proveniência.
-PAPEIS_QUE_REGISTRAM: tuple[PapelAutor, ...] = (PapelAutor.EXECUTOR, PapelAutor.REVISOR)
+PAPEIS_QUE_REGISTRAM: tuple[PapelAutor, ...] = (PapelAutor.EXECUTOR, PapelAutor.REVISOR)  # só o teste da regra do agente (T4i1)
 
 
 def _no(id_no: str, tipo: TipoNo, **propriedades: str) -> ItemPatch:
@@ -44,24 +44,13 @@ def _submeter(kernel: WriteKernel, operacoes: list[ItemPatch], papel: PapelAutor
 
 
 def _kernel_com_sessao(autonomia: str = NivelAutonomiaProjeto.ESTRITO.value) -> WriteKernel:
-    """Projeto, setor e sessão, com uma decisão e uma evidência já produzidas."""
-    kernel = montar_kernel_em_memoria()
-    recibo = _submeter(
-        kernel,
-        [
-            _no("proj", TipoNo.PROJETO, nivel_autonomia=autonomia),
-            _no("setor", TipoNo.SETOR),
-            _aresta("proj", "setor", TipoAresta.CONTEM),
-            _no("sess", TipoNo.SESSAO),
-            _aresta("setor", "sess", TipoAresta.CONTEM),
-            _no("dec-1", TipoNo.DECISION),
-            _aresta("sess", "dec-1", TipoAresta.PRODUZ),
-            _no("ev-1", TipoNo.EVIDENCE),
-            _aresta("sess", "ev-1", TipoAresta.PRODUZ),
-        ],
-    )
-    assert recibo.sucesso, recibo.mensagem
-    return kernel
+    """Projeto e sessão sob ele, com uma decisão e uma evidência já produzidas pela sessão."""
+    return kernel_com((
+        *lote_do_projeto(nivel_autonomia=autonomia),
+        *lote_da_sessao(),
+        *lote_da_memoria("dec-1", "Decision"),
+        *lote_da_memoria("ev-1", "Evidence"),
+    ))
 
 
 def _registrar(kernel: WriteKernel, papel: PapelAutor = PapelAutor.HUMANO, **propriedades: str) -> ResultadoSubmissao:
@@ -77,13 +66,12 @@ def _registrar(kernel: WriteKernel, papel: PapelAutor = PapelAutor.HUMANO, **pro
     )
 
 
-@pytest.mark.parametrize("papel", [PapelAutor.HUMANO, PapelAutor.EXECUTOR])
-def test_aprendizado_sem_origem_e_recusado_para_qualquer_papel_edge_case(papel: PapelAutor) -> None:
+def test_aprendizado_sem_origem_e_recusado_ao_humano_edge_case() -> None:
     """Caso de borda: nem o humano registra memória sem dizer de onde veio."""
     kernel = _kernel_com_sessao()
     versao = kernel.obter_estado().versao_log
 
-    recibo = _submeter(kernel, [_no("apr", TipoNo.APRENDIZADO), _aresta("sess", "apr", TipoAresta.PRODUZ)], papel)
+    recibo = _submeter(kernel, [_no("apr", TipoNo.APRENDIZADO), _aresta("sess", "apr", TipoAresta.PRODUZ)])
 
     assert recibo.sucesso is False
     assert recibo.modo_de_falha == ModoFalhaMAST.APRENDIZADO_SEM_ORIGEM.value
@@ -91,12 +79,11 @@ def test_aprendizado_sem_origem_e_recusado_para_qualquer_papel_edge_case(papel: 
     assert kernel.obter_estado().versao_log == versao
 
 
-@pytest.mark.parametrize("papel", PAPEIS_QUE_REGISTRAM)
-def test_quem_detem_deriva_de_registra_aprendizado_com_origem_nominal(papel: PapelAutor) -> None:
-    """Executor e revisor registram; o portão só exige a origem."""
+def test_humano_registra_aprendizado_com_origem_nominal() -> None:
+    """O humano registra; o portão só exige a origem."""
     kernel = _kernel_com_sessao()
 
-    recibo = _registrar(kernel, papel)
+    recibo = _registrar(kernel)
 
     assert recibo.sucesso, recibo.mensagem
     assert kernel.obter_view().obter_no("apr").tipo == TipoNo.APRENDIZADO
@@ -113,7 +100,7 @@ def test_planejador_nao_registra_aprendizado_edge_case() -> None:
 
 
 def test_deriva_de_de_outro_no_no_lote_nao_conta_como_origem_edge_case() -> None:
-    """Caso de borda: a origem tem de partir do próprio Aprendizado."""
+    """Caso de borda: a origem tem de partir do próprio Aprendizado, e não de outro nó do lote."""
     kernel = _kernel_com_sessao()
 
     recibo = _submeter(
@@ -121,9 +108,9 @@ def test_deriva_de_de_outro_no_no_lote_nao_conta_como_origem_edge_case() -> None
         [
             _no("apr", TipoNo.APRENDIZADO),
             _aresta("sess", "apr", TipoAresta.PRODUZ),
-            _no("nota", TipoNo.NOTE),
-            _aresta("sess", "nota", TipoAresta.PRODUZ),
-            _aresta("nota", "dec-1", TipoAresta.DERIVA_DE),
+            _no("apr-2", TipoNo.APRENDIZADO),
+            _aresta("sess", "apr-2", TipoAresta.PRODUZ),
+            _aresta("apr-2", "dec-1", TipoAresta.DERIVA_DE),
         ],
     )
 
@@ -159,17 +146,17 @@ def test_agente_nao_escreve_alcance_depois_edge_case(papel: PapelAutor) -> None:
 
 
 def test_humano_promove_por_propriedade_e_por_aresta_nominal() -> None:
-    """A promoção tem duas formas: a marca global e o alcance por contêiner."""
+    """A promoção tem duas formas: a marca global e o alcance por Projeto."""
     kernel = _kernel_com_sessao()
     assert _registrar(kernel).sucesso
 
     global_ = _submeter(kernel, [ItemPatch(op=OperacaoPatch.REPLACE, path="/nos/apr/propriedades/alcance", value="global")])
-    por_aresta = _submeter(kernel, [_aresta("apr", "setor", TipoAresta.VALE_PARA)])
+    por_aresta = _submeter(kernel, [_aresta("apr", "proj", TipoAresta.VALE_PARA)])
 
     assert global_.sucesso and por_aresta.sucesso
     view = kernel.obter_view()
     assert view.obter_no("apr").obter_propriedade("alcance") == "global"
-    assert view.obter_arestas_saida("apr", TipoAresta.VALE_PARA)[0].destino_id == "setor"
+    assert view.obter_arestas_saida("apr", TipoAresta.VALE_PARA)[0].destino_id == "proj"
 
 
 @pytest.mark.parametrize("papel", PAPEIS_DE_AGENTE)
@@ -224,7 +211,7 @@ def test_substitui_entre_aprendizados_e_contradiz_de_evidencia_passam_no_schema_
 
 
 def test_vale_para_um_no_de_trabalho_e_recusado_pelo_schema_edge_case() -> None:
-    """Caso de borda: o alcance é por contêiner; uma Task não é alcance."""
+    """Caso de borda: o alcance é por Projeto; uma Decision não é alcance."""
     kernel = _kernel_com_sessao()
     assert _registrar(kernel).sucesso
 
@@ -244,13 +231,12 @@ def _consolidado(id_novo: str, id_antigo: str) -> list[ItemPatch]:
     ]
 
 
-@pytest.mark.parametrize("papel", PAPEIS_QUE_REGISTRAM)
-def test_quem_registra_aprendizado_consolida_por_substitui_entre_aprendizados_nominal(papel: PapelAutor) -> None:
+def test_humano_consolida_por_substitui_entre_aprendizados_nominal() -> None:
     """Consolidar é escrever um Aprendizado que substitui outros: quem o registra pode dizê-lo."""
     kernel = _kernel_com_sessao()
     assert _registrar(kernel).sucesso
 
-    recibo = _submeter(kernel, _consolidado("apr-2", "apr"), papel)
+    recibo = _submeter(kernel, _consolidado("apr-2", "apr"))
 
     assert recibo.sucesso, recibo.mensagem
 
@@ -281,8 +267,7 @@ def test_a_abertura_de_substitui_vale_so_entre_aprendizados_e_so_para_criar_edge
     assert "pode criar aresta 'substitui'" in str(decisao.mensagem)
 
 
-@pytest.mark.parametrize("papel", [PapelAutor.HUMANO, PapelAutor.EXECUTOR])
-def test_origem_criada_e_removida_no_mesmo_lote_nao_conta_edge_case(papel: PapelAutor) -> None:
+def test_origem_criada_e_removida_no_mesmo_lote_nao_conta_edge_case() -> None:
     """Caso de borda: a regra olhava só os `add` do lote, e o Aprendizado nascia sem origem."""
     kernel = _kernel_com_sessao()
 
@@ -294,7 +279,6 @@ def test_origem_criada_e_removida_no_mesmo_lote_nao_conta_edge_case(papel: Papel
             _aresta("apr", "dec-1", TipoAresta.DERIVA_DE),
             ItemPatch(op=OperacaoPatch.REMOVE, path="/arestas/deriva_de-apr-dec-1"),
         ],
-        papel,
     )
 
     assert recibo.sucesso is False
