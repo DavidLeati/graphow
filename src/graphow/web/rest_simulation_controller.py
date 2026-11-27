@@ -1,4 +1,4 @@
-"""Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto."""
+"""Controlador REST da vista de um nó dentro de um orçamento de tokens."""
 
 from typing import Any
 
@@ -10,19 +10,18 @@ from graphow.web.dto import RequisicaoSimularVista
 
 
 class SimulationWebController:
-    """Controlador para simular a visão materializada consumida por agentes de IA."""
+    """Controlador da vista de um nó, sempre materializada como a do humano que usa a web."""
 
     def __init__(self, kernel: WriteKernel, materializador: MaterializadorContexto | None = None) -> None:
         self._kernel: WriteKernel = kernel
         self._materializador: MaterializadorContexto = materializador or MaterializadorContexto()
 
     def simular_vista(self, req: RequisicaoSimularVista) -> dict[str, Any]:
-        """Gera a vista em Markdown e métricas de tokens para o papel e orçamento solicitados."""
+        """Gera a vista em Markdown e as métricas de tokens do orçamento solicitado."""
         view = self._kernel.obter_view(req.ramo_id)
-        papel_autor = self._parse_papel(req.papel)
         req_interna = RequisicaoVista(
             id_alvo=req.id_alvo,
-            papel=papel_autor,
+            papel=PapelAutor.HUMANO,
             orcamento_tokens=req.orcamento_tokens,
         )
         try:
@@ -30,7 +29,6 @@ class SimulationWebController:
             return {
                 "sucesso": True,
                 "id_alvo": vista.id_alvo,
-                "papel": vista.papel.value,
                 "orcamento_tokens": vista.orcamento_tokens,
                 "tokens_estimados": vista.tokens_estimados,
                 "conteudo_markdown": vista.conteudo_formatado,
@@ -48,10 +46,3 @@ class SimulationWebController:
             return {"sucesso": True, "no": dados}
         except ErroEntidadeNaoEncontrada as err:
             return {"sucesso": False, "mensagem": str(err)}
-
-    def _parse_papel(self, papel_str: str) -> PapelAutor:
-        """Converte string de papel em enum com fallback seguro para EXECUTOR."""
-        try:
-            return PapelAutor(papel_str)
-        except ValueError:
-            return PapelAutor.EXECUTOR

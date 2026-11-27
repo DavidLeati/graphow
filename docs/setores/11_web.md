@@ -10,15 +10,15 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-28 módulos · 3344 linhas · 57 classes
+28 módulos · 3335 linhas · 57 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`web/colapso_visual.py`](#webcolapsovisual) | 162 | Recorte do canvas no servidor: colapso em super-nós, escopo ativo e gargalos. |
 | [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
-| [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 217 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
+| [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 216 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 334 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 333 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
@@ -32,12 +32,12 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
 | [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
 | [`web/rest_modo_controller.py`](#webrestmodocontroller) | 136 | Controlador REST do modo: o que a aba de configurações lê e o que o humano grava nela. |
-| [`web/rest_simulation_controller.py`](#webrestsimulationcontroller) | 57 | Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto. |
+| [`web/rest_simulation_controller.py`](#webrestsimulationcontroller) | 48 | Controlador REST da vista de um nó dentro de um orçamento de tokens. |
 | [`web/rest_timeline_controller.py`](#webresttimelinecontroller) | 76 | Controlador REST especializado na Timeline de eventos bitemporais e Replay Temporal. |
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 62 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_modo.py`](#webrotasmodo) | 80 | As rotas HTTP do modo, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 387 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 389 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -101,7 +101,7 @@ Conversão pura de payloads JSON da interface nos DTOs de requisição.
 - `converter_nova_aresta(payload: Mapping[str, Any]) -> RequisicaoNovaAresta` — Monta o pedido de criação de aresta tipada.
 - `converter_edicao_no(payload: Mapping[str, Any]) -> RequisicaoEdicaoNo` — Monta o pedido de edição de rótulo e propriedades de um nó.
 - `converter_criar_fork(payload: Mapping[str, Any]) -> RequisicaoCriarFork` — Monta o pedido de bifurcação a partir de um ponto de corte.
-- `converter_simular_vista(payload: Mapping[str, Any]) -> RequisicaoSimularVista` — Monta o pedido do simulador de orçamento, onde o papel é uma pergunta.
+- `converter_simular_vista(payload: Mapping[str, Any]) -> RequisicaoSimularVista` — Monta o pedido do simulador de orçamento: o nó, o orçamento e o ramo, sem papel.
 - `converter_exclusao_lote(payload: Mapping[str, Any]) -> RequisicaoExclusaoLote` — Monta o pedido de exclusão atômica de vários elementos.
 - `converter_exclusao_projeto(payload: Mapping[str, Any]) -> RequisicaoExclusaoProjeto` — Monta o pedido de exclusão em cascata de um projeto.
 - `converter_salvar_layout(payload: Mapping[str, Any]) -> RequisicaoSalvarLayout` — Monta o pedido de persistência do arranjo visual do canvas.
@@ -243,7 +243,7 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 *DTO imutável* — DTO imutável de entrada para simulação de orçamentos de tokens.
 
-**Campos:** `id_alvo: str`, `papel: str`, `orcamento_tokens: int`, `ramo_id: str`
+**Campos:** `id_alvo: str`, `orcamento_tokens: int`, `ramo_id: str`
 
 ### `RespostaHttpWeb`
 
@@ -528,13 +528,13 @@ Controlador REST do modo: o que a aba de configurações lê e o que o humano gr
 
 ## `web/rest_simulation_controller.py`
 
-Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto.
+Controlador REST da vista de um nó dentro de um orçamento de tokens.
 
 ### `SimulationWebController`
 
-*serviço* — Controlador para simular a visão materializada consumida por agentes de IA.
+*serviço* — Controlador da vista de um nó, sempre materializada como a do humano que usa a web.
 
-- `simular_vista(req: RequisicaoSimularVista) -> dict[str, Any]` — Gera a vista em Markdown e métricas de tokens para o papel e orçamento solicitados.
+- `simular_vista(req: RequisicaoSimularVista) -> dict[str, Any]` — Gera a vista em Markdown e as métricas de tokens do orçamento solicitado.
 - `expandir_no(id_no: str, ramo_id: str) -> dict[str, Any]` — Executa a ferramenta expandir_no sob demanda revelando propriedades e arestas.
 
 ## `web/rest_timeline_controller.py`

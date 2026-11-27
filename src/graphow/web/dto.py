@@ -144,7 +144,6 @@ class RequisicaoSimularVista:
     """DTO imutável de entrada para simulação de orçamentos de tokens."""
 
     id_alvo: str
-    papel: str = "planejador"
     orcamento_tokens: int = 1000
     ramo_id: str = "main"
 

@@ -23,9 +23,6 @@ export class GraphowState {
   constructor() {
     this.currentBranch = "main";
     this.branches = ["main"];
-    // Papel apenas do simulador de tokens: e a pergunta "o que um executor
-    // veria daqui?", nunca a credencial de quem escreve.
-    this.simulationRole = "executor";
     // Contêiner aberto na aba ativa: nenhum, { tipo, id, rotulo, projetoId }, ou
     // a raiz das sessões do hook, que é um âmbito ({ tipo: "Ambito", ambito }).
     this.escopo = null;
@@ -278,11 +275,6 @@ export class GraphowState {
 
   emSelecaoMultipla() {
     return this.nosSelecionados.size > 1;
-  }
-
-  setSimulationRole(role) {
-    this.simulationRole = role;
-    this.notify("SIMULATION_ROLE_CHANGED", { role });
   }
 
   setBranch(branch) {

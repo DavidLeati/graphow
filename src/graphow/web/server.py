@@ -272,7 +272,9 @@ class GraphowHTTPHandler(ManipuladorProtegido):
         self._responder_json(recibo.__dict__, HTTPStatus.CREATED if recibo.sucesso else HTTPStatus.BAD_REQUEST)
 
     def _tratar_post_simulation_view(self, payload: Mapping[str, Any]) -> None:
-        """Processa simulação de vista de contexto."""
+        """Processa a vista de um nó; recusa o corpo que declara papel ou autor, como as outras rotas."""
+        if self._recusar_identidade_declarada(payload):
+            return
         resultado = self.server.sim_ctrl.simular_vista(converter_simular_vista(payload))
         self._responder_json(resultado, HTTPStatus.OK if resultado["sucesso"] else HTTPStatus.BAD_REQUEST)
 

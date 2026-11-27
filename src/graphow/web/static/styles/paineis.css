@@ -456,7 +456,7 @@
 
 /* Vista do agente ----------------------------------------------------------- */
 .simulador-controles { display: flex; gap: 10px; margin-bottom: 8px; }
-.simulador-controles .campo-compacto:first-child { flex: 1; }
+.simulador-controles .campo-compacto { flex: 1; }
 .chips.mod-orcamentos { margin-bottom: 12px; }
 .medidor {
   padding: 10px 12px;

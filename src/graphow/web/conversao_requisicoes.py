@@ -89,10 +89,9 @@ def converter_criar_fork(payload: Mapping[str, Any]) -> RequisicaoCriarFork:
 
 
 def converter_simular_vista(payload: Mapping[str, Any]) -> RequisicaoSimularVista:
-    """Monta o pedido do simulador de orçamento, onde o papel é uma pergunta."""
+    """Monta o pedido do simulador de orçamento: o nó, o orçamento e o ramo, sem papel."""
     return RequisicaoSimularVista(
         id_alvo=str(payload.get("id_alvo", "")),
-        papel=str(payload.get("papel", "planejador")),
         orcamento_tokens=int(payload.get("orcamento_tokens", 1000)),
         ramo_id=extrair_ramo(payload),
     )
