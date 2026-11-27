@@ -340,7 +340,7 @@ export class CanvasRenderer {
       ? `<span class="badge badge-status">${escapeHtml(situacao)}</span>` : "";
     const blockBadge = node.esta_bloqueado ? `<span class="badge badge-blocked">⚠️ Bloqueado</span>` : "";
 
-    // Tudo o que vem do grafo passa por escapeHtml: status, posse, tipo e id
+    // Tudo o que vem do grafo passa por escapeHtml: status, tipo e id
     // são escritos por agentes, e o card roda na origem que escreve como humano.
     const tipoSeguro = escapeHtml(node.tipo);
     const idSeguro = escapeHtml(id);
