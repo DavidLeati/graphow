@@ -219,7 +219,7 @@ export class DialogosDeMemoria {
     const global = modal.querySelector("[data-campo=global]").checked;
     const alvo = modal.querySelector("[data-campo=alvo]").value;
     if (!global && !alvo) {
-      avisar("Escolha o alcance: global, ou um Projeto ou Setor.", "info");
+      avisar("Escolha o alcance: global, ou um Projeto.", "info");
       return false;
     }
     const recibo = await api.promoverAprendizado({ id_aprendizado: no.id, id_alvo: alvo, global, ramo_id: this.ramo });

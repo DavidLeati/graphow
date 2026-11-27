@@ -336,6 +336,8 @@ class GraphowApp {
       return;
     }
     this.state.definirEscopo(aba.escopo);
+    // A memória é do Projeto do escopo: ela relê quando o escopo troca de Projeto.
+    if (this.painelEsquerdoVisivel("memoria")) this.memoria.atualizar();
     if (this.state.isTimeTraveling) this.state.isTimeTraveling = false;
     await this.fetchCanvas();
     this.atualizarViagem();

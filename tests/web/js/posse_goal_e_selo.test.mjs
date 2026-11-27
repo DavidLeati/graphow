@@ -155,16 +155,17 @@ test("a leitura da Question mostra o selo so quando respondida pelo arbitro", ()
   assert.doesNotMatch(leitura.raiz.innerHTML, /selo-arbitro/);
 });
 
-test("a memoria marca o aprendizado promovido pelo arbitro", () => {
+test("a memoria diz em texto quem promoveu o aprendizado, sem o selo do arbitro", () => {
   const memoria = new MemoriaView(raizDeMentira(), { state: estado(), indice: INDICE, acoes: {} });
   const item = {
     id: "apr-1", afirmacao: "A", como_aplicar: "", alcances: ["proj-1"], origens: [], contradicoes: [], substituto: null,
     valido_ate: "", promovido: true, vigente: true, autor: "executor", papel: "executor", seq_criacao: 3,
     promovido_por: "arbitro-1", promovido_por_papel: "arbitro",
   };
-  assert.match(memoria.montarAprendizado(item), /selo-arbitro[^>]*title="Promovido pelo árbitro \(arbitro-1\)"/);
-  assert.doesNotMatch(memoria.montarAprendizado({ ...item, promovido_por_papel: "humano" }), /selo-arbitro/);
-  assert.doesNotMatch(memoria.montarAprendizado({ ...item, promovido_por: undefined, promovido_por_papel: undefined }), /selo-arbitro/);
+  assert.match(memoria.montarAprendizado(item), /promovido por arbitro-1 \(arbitro\)/);
+  assert.doesNotMatch(memoria.montarAprendizado(item), /selo-arbitro/);
+  assert.match(memoria.montarAprendizado({ ...item, promovido_por_papel: "humano" }), /promovido por arbitro-1 \(humano\)/);
+  assert.doesNotMatch(memoria.montarAprendizado({ ...item, promovido_por: undefined, promovido_por_papel: undefined }), /promovido (por|\()/);
 });
 
 test("api.liberarPosse faz POST com o token e o ramo na rota da Task", async () => {

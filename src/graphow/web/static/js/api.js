@@ -77,7 +77,8 @@ export const api = {
   criarFork: (corpo) => pedir("/api/forks", comCorpo("POST", corpo)),
   diff: (ramoA, ramoB) => pedir(`/api/diff?${montarQuery({ ramo_a: ramoA, ramo_b: ramoB })}`),
   // A memória do ramo inteiro: aprendizados com origem e alcance, sessões com fechamento.
-  memoria: (ramo) => pedir(`/api/memoria?${montarQuery({ ramo })}`),
+  memoria: (ramo, { projetoId = "", comTelemetria = false } = {}) =>
+    pedir(`/api/memoria?${montarQuery({ ramo, projeto_id: projetoId, sessoes: comTelemetria ? "todas" : "" })}`),
   registrarAprendizado: (corpo) => pedir("/api/memoria/aprendizados", comCorpo("POST", corpo)),
   promoverAprendizado: (corpo) => pedir("/api/memoria/promocoes", comCorpo("POST", corpo)),
   // O rastro do Criterio no Goal que ele escopa: testes, fatias, verificação e achados (o mesmo do `--rastro`).
