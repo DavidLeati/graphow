@@ -90,7 +90,7 @@ class ModoWebController:
 
 def _descrever_projeto(projeto: NoGrafo, view: GrafoView) -> dict[str, Any]:
     """O Projeto como a aba o mostra: o modo que vale, a origem, se está gravado no Projeto e os Goals abertos."""
-    global_antigo = view.obter_no(ID_DO_NO_GLOBAL_ANTIGO)
+    global_antigo = _global_antigo(view)
     escolhido = escolher_modo(None, projeto.propriedades, global_antigo.propriedades if global_antigo else None, id_projeto=projeto.id)
     goals = DescendenciaDoProjeto.de(projeto.id, view).do_tipo(TipoNo.GOAL, goal_esta_aberto)
     return {
@@ -101,6 +101,15 @@ def _descrever_projeto(projeto: NoGrafo, view: GrafoView) -> dict[str, Any]:
         "declarado": not validar_modo_do_projeto(projeto.propriedades.get(PROPRIEDADE_MODO_DO_PROJETO)),
         "goals": [_descrever_goal(goal) for goal in goals],
     }
+
+
+def _global_antigo(view: GrafoView) -> NoGrafo | None:
+    """O nó `governanca-global`; o recorte anonimizado do banco real o guarda com outro id, e então vale o único nó Governanca."""
+    no = view.obter_no(ID_DO_NO_GLOBAL_ANTIGO)
+    if no is not None:
+        return no
+    todos = view.listar_nos_por_tipo(TipoNo.GOVERNANCA)
+    return todos[0] if len(todos) == 1 else None
 
 
 def _descrever_goal(goal: NoGrafo) -> dict[str, Any]:
