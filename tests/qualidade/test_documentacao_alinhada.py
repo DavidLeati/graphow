@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 
 from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
-from graphow.orquestrador.leituras_do_git import LEITURAS_DO_GIT, LEITURAS_EM_TEXTO
+from graphow.orquestrador.leituras_do_git import ACOES_QUE_LEEM_CONFIG, LEITURAS_DO_GIT, LEITURAS_EM_TEXTO
 from tests.compat.ferramentas_removidas import AS_DEZESSETE_REMOVIDAS, OS_DOIS_COMANDOS_REMOVIDOS
 
 RAIZ_PROJETO: Path = Path(__file__).parent.parent.parent
@@ -225,7 +225,9 @@ def test_readme_diz_todas_as_leituras_que_o_hook_do_git_deixa_passar_nominal() -
     linha = _linha_do_readme_com("`LEITURAS_DO_GIT`")
     cauda = LEITURAS_EM_TEXTO.split(", branch e tag", 1)[1]
     assert f"{len(LEITURAS_DO_GIT)} leituras" in linha
-    assert "stash list/show" in linha and "config --get/--get-all/--list" in linha, cauda
+    assert "stash list/show" in linha, cauda
+    faltam = sorted(acao for acao in ACOES_QUE_LEEM_CONFIG if acao.lstrip("-") not in linha)
+    assert not faltam, f"o README nao cita as leituras de config {faltam}"
 
 
 def test_readme_diz_as_tres_formas_da_ancora_do_artifact_nominal() -> None:
