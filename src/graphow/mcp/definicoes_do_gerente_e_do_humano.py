@@ -53,7 +53,7 @@ DEFINICOES_DO_GERENTE_E_DO_HUMANO: list[Definicao] = [
         "Busca textual ranqueada em rotulos e propriedades; devolve 'total' e 'truncado'.",
         {
             "termo": _texto("Texto a buscar."),
-            "tipos_no": _lista({"type": "string"}, "Tipos de no a considerar, como Goal ou Decision."),
+            "tipos_no": _lista({"type": "string"}, "Tipos de no, como Goal; sem ele, nao traz legado."),
             "limite": _inteiro("Quantos resultados, no maximo 50; padrao 5."),
             "escopo": _escolha(("tudo", "ativo"), "'ativo' busca perto de trabalho aberto; padrao 'tudo'."),
             "raio_do_escopo": _inteiro("Saltos a partir do trabalho aberto com escopo 'ativo'; padrao 1."),

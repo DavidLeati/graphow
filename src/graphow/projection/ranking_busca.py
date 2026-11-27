@@ -15,10 +15,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from graphow.core.models import NoGrafo
+from graphow.core.ontologia import TIPOS_DA_ESCRITA
 from graphow.core.types import StatusQuestion, StatusTask, TipoNo
 
 LIMITE_PADRAO_DE_RESULTADOS: int = 5
 LIMITE_MAXIMO_DE_RESULTADOS: int = 50
+
+# O que a busca devolve quando ninguém pede um tipo: os da escrita (o livro-razão e a
+# memória). Setor, Note, Constraint, Run e Governanca seguem no log como legado e só
+# aparecem quando o tipo vem pedido, na ordem do enum.
+TIPOS_DA_BUSCA_PADRAO: tuple[TipoNo, ...] = tuple(tipo for tipo in TipoNo if tipo in TIPOS_DA_ESCRITA)
 
 # Um nó nestes estados raramente é o que a busca procura, mas continua achável:
 # ele desce no ranking, nunca é filtrado. Decisão "adotada" fica de fora da lista

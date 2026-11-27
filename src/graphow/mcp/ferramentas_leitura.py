@@ -7,7 +7,7 @@ from graphow.context.materializer import MaterializadorContexto, RequisicaoVista
 from graphow.core.types import TipoNo
 from graphow.mcp.submissao import ContextoFerramentaMCP, extrair_ramo
 from graphow.projection.graph_view import GrafoView
-from graphow.projection.ranking_busca import LIMITE_PADRAO_DE_RESULTADOS, CriterioBusca
+from graphow.projection.ranking_busca import LIMITE_PADRAO_DE_RESULTADOS, TIPOS_DA_BUSCA_PADRAO, CriterioBusca
 from graphow.projection.working_set import RAIO_PADRAO, EscopoAtivo
 
 ORCAMENTO_TOKENS_PADRAO: int = 1500
@@ -64,6 +64,9 @@ class FerramentasLeitura:
         O corte só existe porque há ranking: cortar uma lista sem ordem devolveria
         resultados arbitrários, e o agente perderia o que procurava sem ficar
         sabendo. `total` e `truncado` dizem quando vale a pena refinar o termo.
+
+        Sem `tipos_no`, a busca devolve só os tipos da escrita: o legado (Setor,
+        Note, Constraint, Run e Governanca) fica no log e aparece quando o tipo é pedido.
         """
         view = self._contexto.kernel.obter_view(extrair_ramo(dict(argumentos)))
         tipos, invalidos = self._converter_tipos(argumentos.get("tipos_no"))
@@ -71,7 +74,7 @@ class FerramentasLeitura:
             return {"sucesso": False, "mensagem": f"Tipos de no desconhecidos: {', '.join(invalidos)}"}
         criterio = CriterioBusca(
             termo=str(argumentos["termo"]),
-            tipos=tipos,
+            tipos=tipos or TIPOS_DA_BUSCA_PADRAO,
             limite=int(argumentos.get("limite", LIMITE_PADRAO_DE_RESULTADOS)),
         )
         resultado = view.buscar_ranqueado(criterio, self._resolver_escopo(argumentos, view))

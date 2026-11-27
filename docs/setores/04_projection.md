@@ -10,7 +10,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 
 ## Inventário
 
-14 módulos · 1838 linhas · 20 classes
+14 módulos · 1844 linhas · 20 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,7 +23,7 @@ Dobra os eventos do log no estado em memória e mantém a projeção reconciliad
 | [`projection/instantaneo.py`](#projectioninstantaneo) | 156 | Reconstrução de um ramo a partir do último instantâneo guardado, conferido contra o log. |
 | [`projection/projecao_sincronizada.py`](#projectionprojecaosincronizada) | 108 | Projeção que reconsulta o log antes de responder, em vez de confiar num cache eterno. |
 | [`projection/projeto_do_repositorio.py`](#projectionprojetodorepositorio) | 140 | A que Projeto um caminho pertence: o repositório que o contém, achado no grafo sem gravar nada. |
-| [`projection/ranking_busca.py`](#projectionrankingbusca) | 191 | Ordenação e corte dos resultados de busca textual no grafo. |
+| [`projection/ranking_busca.py`](#projectionrankingbusca) | 197 | Ordenação e corte dos resultados de busca textual no grafo. |
 | [`projection/reducer.py`](#projectionreducer) | 34 | Redutor determinístico de eventos append-only para estado de grafo em memória. |
 | [`projection/rollup.py`](#projectionrollup) | 221 | Resumo agregado de cada subárvore de contenção, calculado uma vez por commit. |
 | [`projection/working_set.py`](#projectionworkingset) | 174 | Escopo ativo: o que está perto do trabalho que ainda não terminou. |
@@ -234,6 +234,7 @@ Ordenação e corte dos resultados de busca textual no grafo.
 | :--- | :--- | :--- |
 | `LIMITE_PADRAO_DE_RESULTADOS` | `int` | `5` |
 | `LIMITE_MAXIMO_DE_RESULTADOS` | `int` | `50` |
+| `TIPOS_DA_BUSCA_PADRAO` | `tuple[TipoNo, ...]` | `tuple((tipo for tipo in TipoNo if tipo in TIPOS_DA_ESCRITA))` |
 | `STATUS_ENCERRADOS` | `frozenset[str]` | `frozenset({StatusTask.CONCLUIDO.value, StatusQuestion.RESPONDIDA.value,…` |
 | `CASOU_NO_ROTULO` | `str` | `'rotulo'` |
 | `CASOU_NAS_PROPRIEDADES` | `str` | `'propriedades'` |
