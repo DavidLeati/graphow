@@ -231,19 +231,6 @@ DEFINICOES_FERRAMENTAS_MCP: list[dict[str, Any]] = [
         },
     },
     {
-        "name": "promover_aprendizado",
-        "description": "Da alcance a um Aprendizado: aresta vale_para um Projeto, ou a marca 'alcance: global' para valer em todo projeto. Os alcances sao o Projeto e o global: um Setor como id_alvo e recusado, e a mensagem diz o id do Projeto a usar. A partir dai ele entra na secao Aprendizados Aplicaveis da vista de qualquer tarefa sob esse alcance. E o gesto promover_aprendizado da politica de governanca: do humano, ou do arbitro quando a politica do projeto o entrega (o arbitro nao promove o aprendizado que ele mesmo registrou); com global=true e sempre o humano; planejador, executor e revisor sao recusados. Grava promovido_por e promovido_por_papel. Sem id_alvo nem global, promove ao Projeto da sessao que o produziu, esteja a sessao sob um Setor ou direto no Projeto; global fica para o que vale em qualquer projeto.",
-        "inputSchema": {
-            "type": "object",
-            "properties": {
-                "id_aprendizado": {"type": "string", "description": "ID do Aprendizado a promover."},
-                "id_alvo": {"type": "string", "description": "ID do Projeto onde o aprendizado passa a valer. Omitido, e sem global, vale o Projeto da sessao de origem. Um Setor e recusado."},
-                "global": {"type": "boolean", "default": False, "description": "Vale para todo projeto, sem conteiner ficticio na hierarquia."},
-            },
-            "required": ["id_aprendizado"],
-        },
-    },
-    {
         "name": "excluir_projeto",
         "description": "Remove um projeto e opcionalmente todos os seus setores, sessões e nós em cascata. É o gesto excluir da política de governança: do humano, ou do árbitro quando a política do projeto o entrega; os demais papéis são recusados.",
         "inputSchema": {

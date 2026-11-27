@@ -18,8 +18,7 @@ promove o consolidado.
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo, projeto_de_origem
-from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
+from graphow.context.memoria import CAMPO_COMO_APLICAR
 from graphow.core.types import StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
 from graphow.mcp.condensacao_da_sessao import operacoes_da_condensacao
@@ -38,6 +37,7 @@ from graphow.mcp.construcao_operacoes import (
     montar_operacao_criar_no,
     montar_operacao_definir_propriedade,
 )
+from graphow.mcp.promocao_da_memoria import promocao_pedida
 from graphow.mcp.sessao_da_escrita import operacoes_da_sessao
 from graphow.mcp.submissao import (
     ContextoFerramentaMCP,
@@ -51,8 +51,6 @@ CAMPO_RESUMO: str = "resumo"
 CAMPO_ORIGENS: str = "origens"
 CAMPO_EVIDENCIAS: str = "evidencias"
 CAMPO_SUBSTITUI: str = "substitui"
-CAMPO_PROMOVIDO_POR: str = "promovido_por"
-CAMPO_PROMOVIDO_POR_PAPEL: str = "promovido_por_papel"
 
 
 class FerramentasMemoria:
@@ -242,64 +240,14 @@ class FerramentasMemoria:
         )
 
     def promover_aprendizado(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
-        """Dá alcance ao Aprendizado: `vale_para` um Projeto, ou a marca global; sem alvo, o Projeto de origem."""
+        """Dá ao aprendizado alcance sobre o Projeto, se a regra de quem promove deixa; senão recusa com o campo."""
         id_aprendizado = str(argumentos["id_aprendizado"])
-        ramo = extrair_ramo(dict(argumentos))
-        view = self._contexto.kernel.obter_view(ramo)
-        id_alvo = str(argumentos.get("id_alvo", "") or "").strip()
-        eh_global = bool(argumentos.get("global", False))
-        if not id_alvo and not eh_global:
-            id_alvo = projeto_de_origem(id_aprendizado, view)
-        erro = self._erro_do_alvo(id_alvo, eh_global, view)
-        if erro:
-            return {"sucesso": False, "erro": erro}
-        ja_promovido = bool(id_alvo) and ja_vale_para(id_aprendizado, id_alvo, view)
+        promocao = promocao_pedida(self._contexto.kernel.obter_view(), argumentos, self._contexto.identidade)
         pedido = PedidoSubmissaoMCP(
-            operacoes=self._operacoes_com_proveniencia(
-                id_aprendizado, "" if ja_promovido else id_alvo, eh_global
-            ),
-            justificativa=f"Promocao do aprendizado {id_aprendizado}",
-            ramo_id=ramo,
-            identificadores_criados={"id_aprendizado": id_aprendizado},
+            operacoes=promocao.operacoes,
+            justificativa=f"Promocao do aprendizado {id_aprendizado} pela sessao {argumentos['id_sessao']}",
+            identificadores_criados={"id_aprendizado": id_aprendizado, "id_sessao": str(argumentos["id_sessao"])},
         )
         resposta = self._submissor.submeter_e_relatar(pedido)
-        resposta["alcance"] = id_alvo or ALCANCE_GLOBAL
+        resposta["alcance"] = promocao.projeto
         return resposta
-
-    def _erro_do_alvo(self, id_alvo: str, eh_global: bool, view: GrafoView) -> str:
-        """Por que a promoção não segue: sem alvo e sem origem, ou um Setor como alvo; vazio quando segue."""
-        if not id_alvo and not eh_global:
-            return (
-                "Aprendizado sem sessao de origem neste ramo: informe 'id_alvo' (um Projeto) "
-                "ou 'global': true"
-            )
-        return motivo_de_recusa_do_alvo(id_alvo, view) if id_alvo else ""
-
-    def _operacoes_com_proveniencia(self, id_aprendizado: str, id_alvo: str, eh_global: bool) -> tuple[ItemPatch, ...]:
-        """A promoção e, havendo uma, quem a fez e com que papel: é o que alimenta o selo e a auditoria da UI.
-
-        Promoção repetida a um alcance que já vale não muda nada, e não troca o promotor original.
-        """
-        promocao = self._operacoes_de_promocao(id_aprendizado, id_alvo, eh_global)
-        if not promocao:
-            return promocao
-        identidade = self._contexto.identidade
-        return promocao + (
-            montar_operacao_definir_propriedade(id_aprendizado, CAMPO_PROMOVIDO_POR, identidade.autor),
-            montar_operacao_definir_propriedade(id_aprendizado, CAMPO_PROMOVIDO_POR_PAPEL, identidade.papel.value),
-        )
-
-    def _operacoes_de_promocao(self, id_aprendizado: str, id_alvo: str, eh_global: bool) -> tuple[ItemPatch, ...]:
-        """A marca global como propriedade e o alcance por contêiner como aresta."""
-        operacoes: list[ItemPatch] = []
-        if eh_global:
-            operacoes.append(montar_operacao_definir_propriedade(id_aprendizado, CAMPO_ALCANCE, ALCANCE_GLOBAL))
-        if id_alvo:
-            alcance = EspecificacaoAresta(
-                id=f"vale-{id_aprendizado}-{id_alvo}",
-                origem_id=id_aprendizado,
-                destino_id=id_alvo,
-                tipo=TipoAresta.VALE_PARA,
-            )
-            operacoes.append(montar_operacao_criar_aresta(alcance))
-        return tuple(operacoes)

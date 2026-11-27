@@ -24,6 +24,9 @@ from tests.mcp.cenario_governanca import (
 )
 
 FERRAMENTAS_SOB_POLITICA = sorted(GESTO_POR_FERRAMENTA)
+PROMOVER = "promover_aprendizado"
+# A sessao que promove não é a que registrou o aprendizado (sess-a) e ainda não gravou nada.
+DE_OUTRA_SESSAO: dict[str, str] = {"id_sessao": "sess-promotora", "alvo": "projeto"}
 PAPEIS_DE_AGENTE_SEM_GESTO = ("planejador", "executor", "revisor")
 
 
@@ -94,9 +97,7 @@ def test_arbitro_promove_ao_projeto_e_grava_quem_promoveu_nominal() -> None:
     definir_preset_global(kernel, "arbitragem_maxima")
     id_aprendizado = registrar_aprendizado_como_agente(kernel)
 
-    resposta = servidor(kernel, "arbitro").executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": id_aprendizado}
-    )
+    resposta = servidor(kernel, "arbitro").executar_ferramenta(PROMOVER, {"id_aprendizado": id_aprendizado, **DE_OUTRA_SESSAO})
 
     assert resposta["sucesso"] is True, resposta
     view = kernel.obter_view()
@@ -109,19 +110,20 @@ def test_arbitro_promove_ao_projeto_e_grava_quem_promoveu_nominal() -> None:
 
 
 def test_humano_promove_e_grava_o_papel_humano_nominal() -> None:
-    """A promoção do humano leva o papel humano; a global grava o alcance."""
+    """A promoção do humano, no Projeto autônomo, leva o papel humano; o global não é da ferramenta."""
     kernel = montar_kernel()
+    definir_preset_global(kernel, "arbitragem_maxima")
     id_aprendizado = registrar_aprendizado_como_agente(kernel)
 
-    resposta = servidor(kernel, "humano").executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": id_aprendizado, "global": True}
-    )
+    resposta = servidor(kernel, "humano").executar_ferramenta(PROMOVER, {"id_aprendizado": id_aprendizado, **DE_OUTRA_SESSAO})
+    global_ = servidor(kernel, "humano").executar_ferramenta(PROMOVER, {"id_aprendizado": id_aprendizado, **DE_OUTRA_SESSAO, "alvo": "global"})
 
     assert resposta["sucesso"] is True, resposta
+    assert global_["sucesso"] is False and "alvo" in global_["erro"]
     aprendizado = kernel.obter_view().obter_no(id_aprendizado)
     assert aprendizado.obter_propriedade("promovido_por") == "david"
     assert aprendizado.obter_propriedade("promovido_por_papel") == "humano"
-    assert aprendizado.obter_propriedade("alcance") == "global"
+    assert aprendizado.obter_propriedade("alcance") is None
 
 
 def test_arbitro_nao_promove_aprendizado_que_ele_registrou_edge_case() -> None:
@@ -133,7 +135,7 @@ def test_arbitro_nao_promove_aprendizado_que_ele_registrou_edge_case() -> None:
     )
 
     resposta = servidor(kernel, "arbitro", "arbitro-1").executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": registro["id_aprendizado"]}
+        PROMOVER, {"id_aprendizado": registro["id_aprendizado"], **DE_OUTRA_SESSAO}
     )
 
     assert resposta["sucesso"] is False
@@ -188,7 +190,7 @@ def test_arbitro_e_recusado_com_global_true_mesmo_em_arbitragem_maxima_edge_case
     id_aprendizado = registrar_aprendizado_como_agente(kernel)
 
     resposta = servidor(kernel, "arbitro").executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": id_aprendizado, "global": True}
+        PROMOVER, {"id_aprendizado": id_aprendizado, **DE_OUTRA_SESSAO, "alvo": "global"}
     )
 
     assert resposta["sucesso"] is False

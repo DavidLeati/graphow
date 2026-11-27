@@ -10,7 +10,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-29 módulos · 3473 linhas · 28 classes
+30 módulos · 3572 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -18,7 +18,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
 | [`mcp/construtores_de_schema.py`](#mcpconstrutoresdeschema) | 46 | Construtores do schema das ferramentas MCP de schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/decisao_da_sessao.py`](#mcpdecisaodasessao) | 38 | A Decision que a sessão grava sem Goal: produzida pela Sessao, como a Evidence. |
-| [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 67 | As ferramentas de memória com o schema completo: registrar a evidência e o aprendizado, e condensar a sessão. |
+| [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 81 | As ferramentas de memória com o schema completo: registrar a evidência e o aprendizado, e condensar a sessão. |
 | [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 118 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/descricao_da_questao.py`](#mcpdescricaodaquestao) | 51 | A dúvida (Question) como a ferramenta MCP a devolve. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
@@ -27,20 +27,21 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
 | [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
-| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 305 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
+| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 253 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
 | [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
 | [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 238 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
 | [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 161 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
 | [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 239 | Identidade imutável de uma sessão MCP e política de autorização por ferramenta. |
 | [`mcp/orquestracao_tarefa.py`](#mcporquestracaotarefa) | 132 | O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arquivos-alvo, correção e decisões. |
+| [`mcp/promocao_da_memoria.py`](#mcppromocaodamemoria) | 150 | A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
 | [`mcp/server.py`](#mcpserver) | 162 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |
 | [`mcp/stdio_protocolo.py`](#mcpstdioprotocolo) | 195 | Transporte e despacho do protocolo JSON-RPC 2.0 usado pelo servidor MCP stdio. |
 | [`mcp/stdio_server.py`](#mcpstdioserver) | 97 | Servidor MCP sobre transporte stdio com protocolo JSON-RPC 2.0. |
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
-| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 258 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
+| [`mcp/tool_definitions.py`](#mcptooldefinitions) | 245 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
 | [`mcp/validacao_dos_argumentos.py`](#mcpvalidacaodosargumentos) | 23 | Os argumentos de uma chamada, conferidos contra o `inputSchema` da ferramenta antes do manipulador. |
 
 ## `mcp/condensacao_da_sessao.py`
@@ -273,8 +274,6 @@ Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover
 | `CAMPO_ORIGENS` | `str` | `'origens'` |
 | `CAMPO_EVIDENCIAS` | `str` | `'evidencias'` |
 | `CAMPO_SUBSTITUI` | `str` | `'substitui'` |
-| `CAMPO_PROMOVIDO_POR` | `str` | `'promovido_por'` |
-| `CAMPO_PROMOVIDO_POR_PAPEL` | `str` | `'promovido_por_papel'` |
 
 ### `FerramentasMemoria`
 
@@ -285,7 +284,7 @@ Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover
 - `condensar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava na Sessao o corpo e as origens da condensação; a vista dela passa a abrir por ele.
 - `registrar_evidencia(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a Evidence da sessão; a Sessao e o Projeto dela nascem no mesmo lote se ainda faltam.
 - `registrar_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria o Aprendizado produzido pela sessão, derivado de cada origem e de cada Evidence do pedido.
-- `promover_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Dá alcance ao Aprendizado: `vale_para` um Projeto, ou a marca global; sem alvo, o Projeto de origem.
+- `promover_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Dá ao aprendizado alcance sobre o Projeto, se a regra de quem promove deixa; senão recusa com o campo.
 
 ## `mcp/ferramentas_navegacao.py`
 
@@ -441,6 +440,32 @@ O que `criar_tarefa` grava para a orquestração: modelo, trilha, entrega, arqui
 - `propriedades_de_orquestracao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — As propriedades que vieram na chamada; as ausentes não entram, para a Task antiga não mudar de forma.
 - `arestas_de_orientacao(id_task: str, argumentos: Mapping[str, Any]) -> tuple[EspecificacaoAresta, ...]` — Uma aresta `orienta` de cada Decision declarada para a Task nova.
 - `aresta_de_espera_da_correcao(id_task: str, argumentos: Mapping[str, Any]) -> tuple[EspecificacaoAresta, ...]` — A tarefa corrigida passa a depender da correção.
+
+## `mcp/promocao_da_memoria.py`
+
+A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `ALVO_PROJETO` | `str` | `'projeto'` |
+| `ALVO_GLOBAL` | `str` | `'global'` |
+| `CAMPO_ID_DO_APRENDIZADO` | `str` | `'id_aprendizado'` |
+| `CAMPO_ID_DA_SESSAO` | `str` | `'id_sessao'` |
+| `CAMPO_ALVO` | `str` | `'alvo'` |
+| `CAMPO_PROMOVIDO_POR` | `str` | `'promovido_por'` |
+| `CAMPO_PROMOVIDO_POR_PAPEL` | `str` | `'promovido_por_papel'` |
+| `CAMPO_PROMOVIDO_NA_SESSAO` | `str` | `'promovido_na_sessao'` |
+| `NA_TELA` | `str` | `'a promocao e feita na tela de Memoria, pelo dono'` |
+
+### `PromocaoPedida`
+
+*DTO imutável* — O lote da promoção e o Projeto que ela alcança; sem operação quando o aprendizado já vale para ele.
+
+**Campos:** `operacoes: tuple[ItemPatch, ...]`, `projeto: str`
+
+### Funções do módulo
+
+- `promocao_pedida(view: GrafoView, argumentos: Mapping[str, Any], quem: IdentidadeSessaoMCP) -> PromocaoPedida` — A promoção ao Projeto do aprendizado, com a proveniência; recusa com o campo o que a regra não deixa.
 
 ## `mcp/questoes_do_goal.py`
 

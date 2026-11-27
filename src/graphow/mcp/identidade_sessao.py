@@ -206,7 +206,7 @@ class PoliticaIdentidadeMCP:
     ) -> ResultadoAutorizacao:
         """O árbitro passa se a política do alvo lhe entrega o gesto; os demais papéis de agente, nunca."""
         gesto = GESTO_POR_FERRAMENTA[nome_ferramenta]
-        if nome_ferramenta == "promover_aprendizado" and argumentos.get("global"):
+        if nome_ferramenta == "promover_aprendizado" and argumentos.get("alvo") == "global":
             return ResultadoAutorizacao.negado(
                 f"A promocao global e sempre do humano, em qualquer politica. "
                 f"Esta sessao foi aberta como '{identidade.papel.value}'. "

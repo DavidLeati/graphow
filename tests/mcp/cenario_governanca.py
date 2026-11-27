@@ -134,7 +134,7 @@ def chamadas_do_gesto(kernel: WriteKernel) -> dict[str, dict[str, Any]]:
     """
     return {
         "responder_questao": {"id_questao": abrir_questao_como_agente(kernel), "resposta": "Siga"},
-        "promover_aprendizado": {"id_aprendizado": registrar_aprendizado_como_agente(kernel)},
+        "promover_aprendizado": {"id_aprendizado": registrar_aprendizado_como_agente(kernel), "id_sessao": "sess-promotora", "alvo": "projeto"},
         "encerrar_sessao": {"id_sessao": "sess-a"},
         "excluir_projeto": {"id_projeto": "proj-a"},
         "excluir_em_lote": {"ids_nos": ["dec-a"]},

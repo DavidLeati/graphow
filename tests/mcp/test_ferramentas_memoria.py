@@ -1,4 +1,6 @@
-"""Testes das ferramentas MCP de memória: encerrar, registrar o aprendizado (a Sessao nasce na primeira escrita) e promover."""
+"""Testes das ferramentas MCP de memória: encerrar, registrar o aprendizado (a Sessao nasce na primeira escrita) e condensar a sessão.
+
+A promoção pela ferramenta está em `test_promocao_ao_projeto.py`."""
 
 from pathlib import Path
 from typing import Any
@@ -155,77 +157,11 @@ def test_agente_nao_promove_aprendizado_edge_case() -> None:
     )
 
     resposta = servidor.executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": registro["id_aprendizado"], "id_alvo": "proj"}
+        "promover_aprendizado", {"id_aprendizado": registro["id_aprendizado"], "id_sessao": "outra", "alvo": "projeto"}
     )
 
     assert resposta["sucesso"] is False
     assert "gesto 'promover_aprendizado'" in resposta["erro"]
-
-
-def test_humano_promove_por_conteiner_e_por_marca_global_nominal() -> None:
-    """A promoção tem duas formas: o alcance por contêiner e a marca global."""
-    servidor, kernel = _servidor("humano")
-    registro = servidor.executar_ferramenta(
-        "registrar_aprendizado", {"afirmacao": "Licao", **SESSAO_ANTIGA, "origens": ["dec-1"]}
-    )
-    id_aprendizado = registro["id_aprendizado"]
-
-    por_conteiner = servidor.executar_ferramenta(
-        "promover_aprendizado", {"id_aprendizado": id_aprendizado, "id_alvo": "proj"}
-    )
-    global_ = servidor.executar_ferramenta("promover_aprendizado", {"id_aprendizado": id_aprendizado, "global": True})
-
-    assert por_conteiner["sucesso"] is True, por_conteiner
-    assert global_["sucesso"] is True, global_
-    view = kernel.obter_view()
-    assert view.obter_arestas_saida(id_aprendizado, TipoAresta.VALE_PARA)[0].destino_id == "proj"
-    assert view.obter_no(id_aprendizado).obter_propriedade("alcance") == "global"
-
-
-def test_promover_de_novo_para_o_mesmo_alvo_nao_e_recusado_edge_case() -> None:
-    """Caso de borda: a segunda promoção recriava `vale-<id>-<alvo>`, e `add` passou a só criar.
-
-    O aprendizado já vale para o alvo; a ferramenta tira a aresta do lote em
-    vez de pedir ao kernel uma criação que ele recusa.
-    """
-    servidor, kernel = _servidor("humano")
-    registro = servidor.executar_ferramenta(
-        "registrar_aprendizado", {"afirmacao": "Licao", **SESSAO_ANTIGA, "origens": ["dec-1"]}
-    )
-    pedido = {"id_aprendizado": registro["id_aprendizado"], "id_alvo": "proj"}
-    primeira = servidor.executar_ferramenta("promover_aprendizado", pedido)
-
-    segunda = servidor.executar_ferramenta("promover_aprendizado", pedido)
-
-    assert primeira["sucesso"] is True, primeira
-    assert segunda["sucesso"] is True, segunda
-    assert segunda["alcance"] == "proj"
-    assert len(kernel.obter_view().obter_arestas_saida(registro["id_aprendizado"], TipoAresta.VALE_PARA)) == 1
-
-
-def test_promover_sem_alvo_vai_ao_projeto_da_sessao_de_origem_nominal() -> None:
-    """O alcance padrão é o Projeto onde a lição foi aprendida; o global é escolha explícita."""
-    servidor, kernel = _servidor("humano")
-    registro = servidor.executar_ferramenta(
-        "registrar_aprendizado", {"afirmacao": "Licao", **SESSAO_ANTIGA, "origens": ["dec-1"]}
-    )
-
-    resposta = servidor.executar_ferramenta("promover_aprendizado", {"id_aprendizado": registro["id_aprendizado"]})
-
-    assert resposta["sucesso"] is True, resposta
-    assert resposta["alcance"] == "proj"
-    arestas = kernel.obter_view().obter_arestas_saida(registro["id_aprendizado"], TipoAresta.VALE_PARA)
-    assert [aresta.destino_id for aresta in arestas] == ["proj"]
-
-
-def test_promover_sem_alvo_um_aprendizado_sem_sessao_e_recusa_explicada_edge_case() -> None:
-    """Caso de borda: sem sessão de origem não há Setor padrão; promover para lugar nenhum não é promover."""
-    servidor, _ = _servidor("humano")
-
-    resposta = servidor.executar_ferramenta("promover_aprendizado", {"id_aprendizado": "apr-x"})
-
-    assert resposta["sucesso"] is False
-    assert "id_alvo" in resposta["erro"]
 
 
 def test_agente_consolida_registrando_com_substitui_nominal() -> None:

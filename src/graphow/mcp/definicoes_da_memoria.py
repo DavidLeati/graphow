@@ -7,7 +7,7 @@ do `repositorio`: por isso o `repositorio` é obrigatório. O papel e o ramo nã
 são argumentos.
 """
 
-from graphow.mcp.construtores_de_schema import Definicao, ferramenta, lista, objeto, texto, texto_cheio
+from graphow.mcp.construtores_de_schema import Definicao, escolha, ferramenta, lista, objeto, texto, texto_cheio
 
 ONDE_A_SESSAO_GRAVA: dict[str, dict[str, object]] = {
     "id_sessao": texto_cheio("ID da Sessao que grava. Se ainda nao existe, nasce neste mesmo lote, sob o Projeto do repositorio."),
@@ -40,7 +40,7 @@ DEFINICOES_DA_MEMORIA: list[Definicao] = [
         "com a afirmacao numa linha, como aplicar e de onde saiu. Nasce produzido pela sessao e aponta por deriva_de para cada origem; "
         "sem nenhuma, em origens ou em evidencias, e recusado. Evidencias descreve Evidence novas (mesmo ponteiro de registrar_evidencia), "
         "criadas no mesmo lote e ligadas por deriva_de. Para consolidar, passe em substitui os ids dos Aprendizados absorvidos. "
-        "Promover (promover_aprendizado) e do humano; ate la o aprendizado vale so onde nasceu.",
+        "Promover (promover_aprendizado): no Projeto autonomo, outra sessao promove; no supervisionado, o dono promove na tela de Memoria. Ate la o aprendizado vale so onde nasceu.",
         {
             **ONDE_A_SESSAO_GRAVA,
             "afirmacao": texto_cheio("A licao em uma linha: e o rotulo do no."),
@@ -63,5 +63,19 @@ DEFINICOES_DA_MEMORIA: list[Definicao] = [
             "origens": lista(texto_cheio("ID de um no que a sessao produziu."), "Os ids dos nos que o corpo resume: Evidence, Decision, Artifact, Aprendizado e outros que a sessao produziu."),
         },
         obrigatorias=("id_sessao", "corpo", "origens"),
+    ),
+    ferramenta(
+        "promover_aprendizado",
+        "Da ao Aprendizado alcance sobre o Projeto dele: ele passa a valer para todo Goal e sessao do Projeto. "
+        "No Projeto em modo autonomo, uma sessao promove o que OUTRA registrou: a sessao que registrou o aprendizado nao o promove. "
+        "No modo supervisionado a ferramenta recusa, e a promocao e feita na tela de Memoria, pelo dono. "
+        "O alvo global tambem e sempre recusado, em qualquer modo: promover ao global e na tela. "
+        "Grava promovido_por, promovido_por_papel e promovido_na_sessao.",
+        {
+            "id_aprendizado": texto_cheio("ID do Aprendizado a promover."),
+            "id_sessao": texto_cheio("ID da sessao que promove. Nao pode ser a que registrou o aprendizado."),
+            "alvo": escolha(("projeto", "global"), "'projeto': o Projeto onde o aprendizado nasceu. 'global' e sempre recusado pela ferramenta: e da tela."),
+        },
+        obrigatorias=("id_aprendizado", "id_sessao", "alvo"),
     ),
 ]
