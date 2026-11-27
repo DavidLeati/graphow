@@ -8,7 +8,7 @@ import { copiarTexto } from "./dom.js";
 import { avisar } from "./modais.js";
 import { apresentarStatus, apresentarTipo, ehConteiner, niveisDeAutonomia, statusDoTipo } from "./ontologia_ui.js";
 
-const ROTULO_DO_FILHO = { Projeto: "Novo setor…", Setor: "Nova sessão…", Sessao: "Novo nó nesta sessão…" };
+const ROTULO_DO_FILHO = { Projeto: "Novo goal…", Sessao: "Novo nó nesta sessão…" };
 
 /** Clique direito num nó da seleção múltipla: o menu age sobre todos eles. */
 export function itensDoMenuDaSelecao(app) {
@@ -60,7 +60,7 @@ function itensDeConteiner(app, no, viajando) {
     { secao: `${apresentarTipo(no.tipo).nome} · ${no.rotulo}` },
     { rotulo: "Abrir no canvas", icone: "folder-open", acao: () => app.abrirEscopo(escopo) },
     { rotulo: "Abrir em nova aba", icone: "plus", acao: () => app.abrirEscopo(escopo, { novaAba: true }) },
-    { rotulo: ROTULO_DO_FILHO[no.tipo], icone: "plus", desabilitado: viajando, acao: () => app.novoFilho(no) },
+    ROTULO_DO_FILHO[no.tipo] ? { rotulo: ROTULO_DO_FILHO[no.tipo], icone: "plus", desabilitado: viajando, acao: () => app.novoFilho(no) } : null,
     ...itensDeSessao(app, no, viajando),
     "-",
   ];
@@ -83,9 +83,14 @@ function itensDeSessao(app, no, viajando) {
 
 function itensDeTrabalho(app, no) {
   const sessao = no.sessao_id && app.indice.escopoDe(no.sessao_id);
+  const goal = no.goal_id && app.indice.escopoDe(no.goal_id);
+  const escopoDoGoal = no.tipo === "Goal" ? app.indice.escopoDe(no.id) : null;
   return [
     { secao: `${apresentarTipo(no.tipo).nome} · ${no.rotulo || no.id}` },
     { rotulo: "Centralizar no canvas", icone: "crosshair", acao: () => app.focarNo(no.id, no) },
+    escopoDoGoal ? { rotulo: "Abrir o goal no canvas", icone: "folder-open", acao: () => app.abrirEscopo(escopoDoGoal) } : null,
+    escopoDoGoal ? { rotulo: "Novo nó neste goal…", icone: "plus", desabilitado: app.state.isTimeTraveling, acao: () => app.novoFilho(no) } : null,
+    goal ? { rotulo: `Abrir o goal “${goal.rotulo}”`, icone: "target", acao: () => app.abrirEscopo(goal) } : null,
     sessao ? { rotulo: `Abrir a sessão “${sessao.rotulo}”`, icone: "folder-clock", acao: () => app.abrirEscopo(sessao) } : null,
     ...itensDeMemoria(app, no),
     "-",

@@ -36,7 +36,7 @@ import { MemoriaView } from "./memoria_view.js";
 import { itensDoMenuDaAresta, itensDoMenuDaSelecao, itensDoMenuDeRamos, itensDoMenuDoFundo, itensDoMenuDoNo } from "./menus_do_grafo.js";
 import { Minimap } from "./minimap.js";
 import { abrirModal, avisar } from "./modais.js";
-import { apresentarTipo, corDoTipo, definirVocabulario, ehConteiner, tiposDeTrabalho } from "./ontologia_ui.js";
+import { apresentarTipo, corDoTipo, definirVocabulario, ehNavegavel, tiposDeTrabalho } from "./ontologia_ui.js";
 import { PatchConsoleView } from "./patch_console_view.js";
 import { QuadroView } from "./quadro_view.js";
 import { QuickFinder } from "./quick_finder.js";
@@ -156,7 +156,7 @@ class GraphowApp {
       state: this.state,
       indice: this.indice,
       aoEscolher: (item, { novaAba }) => {
-        if (ehConteiner(item.tipo)) this.abrirEscopo(this.indice.escopoDe(item.id), { novaAba });
+        if (ehNavegavel(item.tipo)) this.abrirEscopo(this.indice.escopoDe(item.id), { novaAba });
         else this.focarNo(item.id, item);
       },
     });
@@ -449,12 +449,12 @@ class GraphowApp {
 
   tipoDeConteinerSugerido() {
     const tipo = this.state.escopo?.tipo;
-    return { Projeto: "Setor", Setor: "Sessao", Sessao: "Sessao" }[tipo] || "Projeto";
+    return { Projeto: "Goal", Goal: "Goal", Sessao: "Sessao" }[tipo] || "Projeto";
   }
 
   /** O que acabou de nascer fica à vista: o contêiner na árvore, o nó no canvas e no inspetor. */
   async aoCriarNo(id, dica) {
-    if (ehConteiner(dica.tipo)) {
+    if (ehNavegavel(dica.tipo)) {
       this.revelarNoExplorador(id);
       return;
     }
@@ -463,9 +463,8 @@ class GraphowApp {
   }
 
   novoFilho(no) {
-    if (no.tipo === "Projeto") this.dialogos.novoConteiner({ tipo: "Setor", paiId: no.id });
-    else if (no.tipo === "Setor") this.dialogos.novoConteiner({ tipo: "Sessao", paiId: no.id });
-    else this.dialogos.novoNo({ sessaoId: no.id });
+    if (no.tipo === "Projeto") this.dialogos.novoConteiner({ tipo: "Goal", paiId: no.id });
+    else this.dialogos.novoNo({ paiId: no.id });
   }
 
   // ------------------------------------------------------------------ foco e seleção
@@ -500,11 +499,12 @@ class GraphowApp {
   }
 
   escopoQueMostra(id, info) {
-    if (ehConteiner(info?.tipo)) {
+    if (ehNavegavel(info?.tipo)) {
       const pai = this.indice.paiDe.get(id);
       return pai ? this.indice.escopoDe(pai) : null;
     }
-    if (info?.sessao_id && this.indice.conteineres.has(info.sessao_id)) return this.indice.escopoDe(info.sessao_id);
+    const conteiner = info?.conteiner_id ?? info?.goal_id ?? info?.sessao_id;
+    if (conteiner && this.indice.conteineres.has(conteiner)) return this.indice.escopoDe(conteiner);
     return null;
   }
 
@@ -705,7 +705,7 @@ class GraphowApp {
   aoDuploCliqueNoNo(id) {
     const no = this.state.nodes.get(id);
     if (!no) return;
-    if (ehConteiner(no.tipo)) this.abrirEscopo(this.indice.escopoDe(id) || { tipo: no.tipo, id, rotulo: no.rotulo });
+    if (ehNavegavel(no.tipo)) this.abrirEscopo(this.indice.escopoDe(id) || { tipo: no.tipo, id, rotulo: no.rotulo });
     else this.mostrarPainelDireito("propriedades");
   }
 

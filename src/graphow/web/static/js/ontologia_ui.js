@@ -9,7 +9,28 @@
 
 export const TIPOS_CONTEINER = ["Projeto", "Setor", "Sessao"];
 
-// Ordem de leitura dentro de uma sessão: intenção, trabalho, bloqueio, decisão, prova.
+// O que a árvore abre como escopo do canvas: os contêineres e o Goal, que guarda o livro-razão dele.
+export const TIPOS_NAVEGAVEIS = [...TIPOS_CONTEINER, "Goal"];
+
+// Os tipos que a escrita aceita, enquanto /api/ontologia não responde; depois dela, vale o que ela publica.
+const TIPOS_DA_ESCRITA_PADRAO = ["Projeto", "Goal", "Sessao", "Criterio", "Task", "Question", "Decision", "Evidence", "Achado", "Artifact", "Aprendizado"];
+
+// De onde cada tipo pende, enquanto /api/ontologia não responde: [aresta, tipos do pai].
+const PAIS_PADRAO = {
+  Goal: ["contem", ["Projeto"]],
+  Sessao: ["contem", ["Projeto"]],
+  Criterio: ["contem", ["Goal"]],
+  Decision: ["contem", ["Goal"]],
+  Task: ["contem", ["Goal"]],
+  Artifact: ["contem", ["Goal"]],
+  Evidence: ["contem", ["Goal"]],
+  Achado: ["contem", ["Goal"]],
+  Question: ["contem", ["Goal"]],
+  Aprendizado: ["produz", ["Sessao"]],
+};
+
+// Ordem de leitura dentro de um Goal ou de uma sessão: intenção, trabalho, bloqueio, decisão, prova.
+// Os tipos legados (Constraint, Run, Note) ficam na lista para o legado ler na mesma ordem; ela não decide o que se cria.
 export const ORDEM_DE_TRABALHO = ["Goal", "Criterio", "Task", "Question", "Decision", "Constraint", "Evidence", "Achado", "Artifact", "Run", "Note", "Aprendizado"];
 
 const APRESENTACAO_DOS_TIPOS = {
@@ -42,6 +63,10 @@ export function corDoTipo(tipo) {
 
 export function ehConteiner(tipo) {
   return TIPOS_CONTEINER.includes(tipo);
+}
+
+export function ehNavegavel(tipo) {
+  return TIPOS_NAVEGAVEIS.includes(tipo);
 }
 
 // Leitura em duas direções: quem está na origem "decompõe"; quem está no destino "é decomposto por".
@@ -113,7 +138,8 @@ export function apresentarStatus(status) {
  * Os valores iniciais só existem para a tela funcionar se essa leitura falhar.
  */
 const vocabulario = {
-  tiposNo: [...TIPOS_CONTEINER, ...ORDEM_DE_TRABALHO],
+  tiposNo: TIPOS_DA_ESCRITA_PADRAO,
+  tiposLegados: ["Setor", "Note", "Constraint", "Run", "Governanca"],
   arestas: {},
   status: {
     Task: ["pendente", "em_andamento", "pronto_para_revisao", "concluido", "bloqueado"],
@@ -127,6 +153,7 @@ const vocabulario = {
 export function definirVocabulario(publicado) {
   if (!publicado || !publicado.arestas) return;
   vocabulario.tiposNo = publicado.tipos_no || vocabulario.tiposNo;
+  vocabulario.tiposLegados = publicado.tipos_legados || vocabulario.tiposLegados;
   vocabulario.arestas = publicado.arestas;
   vocabulario.status = publicado.status || vocabulario.status;
   vocabulario.niveisAutonomia = publicado.niveis_autonomia || vocabulario.niveisAutonomia;
@@ -152,6 +179,43 @@ export function niveisDeAutonomia() {
   return vocabulario.niveisAutonomia;
 }
 
+/** Os tipos de nó que o menu de criação oferece: só os que a escrita aceita, sem os contêineres. */
 export function tiposDeTrabalho() {
   return vocabulario.tiposNo.filter((tipo) => !ehConteiner(tipo));
+}
+
+/** Todos os tipos da escrita, contêineres inclusive: o que a busca oferece como filtro. */
+export function tiposDaEscrita() {
+  return [...vocabulario.tiposNo];
+}
+
+/** Indica que o tipo é legado: o banco o guarda e a tela o lê, mas a escrita já não o cria. */
+export function ehTipoLegado(tipo) {
+  return vocabulario.tiposLegados.includes(tipo);
+}
+
+/**
+ * De onde o nó novo pende, lido das arestas que o portão aceita: `contem` (o Goal ou
+ * o Projeto) ou `produz` (a Sessao), com os tipos que podem ser o pai. Null quando o
+ * tipo não pende de ninguém (o Projeto).
+ */
+export function paisDoNovoNo(tipo) {
+  for (const aresta of ["contem", "produz"]) {
+    const tiposDoPai = (vocabulario.arestas[aresta] || []).filter(([, destino]) => destino === tipo)
+      .map(([origem]) => origem)
+      .filter((origem) => !ehTipoLegado(origem));
+    if (tiposDoPai.length) return { aresta, tiposDoPai };
+  }
+  const padrao = PAIS_PADRAO[tipo];
+  return padrao ? { aresta: padrao[0], tiposDoPai: padrao[1] } : null;
+}
+
+/**
+ * A marca de legado do nó, em uma frase, ou vazio quando o nó é do livro-razão. O nó legado
+ * (um tipo que a escrita já não cria, ou um nó que pende de um Setor) segue lido, movido e removido.
+ */
+export function descricaoDoLegado(no) {
+  if (!no) return "";
+  if (ehTipoLegado(no.tipo)) return `${apresentarTipo(no.tipo).nome} é um tipo legado: a escrita já não o cria. Ele segue lido, movido e removido.`;
+  return no.legado ? "Este nó pende de um Setor, que é legado. Ele segue lido, movido e removido." : "";
 }

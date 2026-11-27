@@ -14,10 +14,12 @@ import { icone } from "./icones.js";
 import { abrirModal, avisar, confirmar, pedirTexto } from "./modais.js";
 import {
   apresentarTipo, arestasPermitidas, corDoTipo, ehConteiner, lerAresta, niveisDeAutonomia,
-  tiposDeAresta, tiposDeTrabalho,
+  paisDoNovoNo, tiposDeAresta, tiposDeTrabalho,
 } from "./ontologia_ui.js";
 
-const PAI_DO_CONTEINER = { Setor: "Projeto", Sessao: "Setor" };
+// Os contêineres que a escrita cria: o Goal e a Sessao pendem do Projeto. O Setor é legado e não se cria.
+const PAI_DO_CONTEINER = { Goal: "Projeto", Sessao: "Projeto" };
+const TIPOS_DE_CONTEINER_NOVO = ["Projeto", "Goal", "Sessao"];
 const STATUS_INICIAL = { Task: "pendente", Question: "aberta" };
 
 // Numa dúvida o corpo não é uma descrição: é a pergunta, e o título é só a
@@ -80,22 +82,35 @@ export class DialogosDoGrafo {
     return true;
   }
 
-  opcoesDeSessao(selecionada) {
-    const sessoes = this.indice.listar("Sessao");
-    const opcoes = sessoes.map((sessao) => `<option value="${escapeHtml(sessao.id)}" ${sessao.id === selecionada ? "selected" : ""}>${escapeHtml(sessao.caminho)}</option>`);
-    // Não há opção "sem sessão": o kernel recusa o nó que nasceria fora da hierarquia.
-    const vazio = sessoes.length ? "Escolha a sessão" : "Nenhuma sessão existe ainda — crie uma antes";
-    return `<option value="" disabled ${selecionada ? "" : "selected"}>${vazio}</option>${opcoes.join("")}`;
+  /** Os pais que o tipo aceita, os do legado de fora: o Goal para o livro-razão, a Sessão para o aprendizado. */
+  candidatosDePai(tipo) {
+    const pais = paisDoNovoNo(tipo);
+    if (!pais) return [];
+    return pais.tiposDoPai.flatMap((tipoDoPai) => this.indice.listar(tipoDoPai)).filter((pai) => !pai.legado);
   }
 
-  sessaoSugerida() {
-    const escopo = this.state.escopo;
-    if (escopo?.tipo === "Sessao") return escopo.id;
+  /** O pai que a tela sugere: o contêiner do que está selecionado, ou o que a aba tem aberto. */
+  paiSugeridoDoNo(candidatos, paiId) {
+    if (paiId && candidatos.some((pai) => pai.id === paiId)) return paiId;
     const selecionado = this.state.selectedElement?.type === "node" ? this.state.selectedElement.data : null;
-    return selecionado?.tipo === "Sessao" ? selecionado.id : selecionado?.sessao_id || "";
+    const ancestrais = [selecionado?.id, selecionado?.goal_id, selecionado?.sessao_id, this.state.escopo?.id]
+      .filter(Boolean)
+      .flatMap((id) => [id, ...this.indice.ancestrais(id).map((no) => no.id)]);
+    return ancestrais.find((id) => candidatos.some((pai) => pai.id === id)) || "";
   }
 
-  novoNo({ tipo = "Task", x = null, y = null, sessaoId = null } = {}) {
+  opcoesDePai(tipo, paiId) {
+    const pais = paisDoNovoNo(tipo);
+    const candidatos = this.candidatosDePai(tipo);
+    const selecionado = this.paiSugeridoDoNo(candidatos, paiId);
+    const nome = (pais?.tiposDoPai || []).map((tipoDoPai) => apresentarTipo(tipoDoPai).nome).join(" ou ");
+    const opcoes = candidatos.map((pai) => `<option value="${escapeHtml(pai.id)}" ${pai.id === selecionado ? "selected" : ""}>${escapeHtml(pai.caminho)}</option>`);
+    // Não há opção "sem pai": o kernel recusa o nó que nasceria fora da hierarquia.
+    const vazio = candidatos.length ? `Escolha: ${nome}` : `Nenhum(a) ${nome} existe ainda — crie antes`;
+    return `<option value="" disabled ${selecionado ? "" : "selected"}>${vazio}</option>${opcoes.join("")}`;
+  }
+
+  novoNo({ tipo = "Task", x = null, y = null, paiId = null } = {}) {
     const tipos = tiposDeTrabalho();
     abrirModal({
       titulo: "Novo nó",
@@ -108,8 +123,8 @@ export class DialogosDoGrafo {
         </div>
         <label class="campo"><span class="campo-rotulo">Título</span>
           <input type="text" class="entrada" data-campo="rotulo"></label>
-        <label class="campo"><span class="campo-rotulo">Sessão</span>
-          <select class="seletor" data-campo="sessao">${this.opcoesDeSessao(sessaoId ?? this.sessaoSugerida())}</select></label>
+        <label class="campo"><span class="campo-rotulo" data-rotulo-pai>Dentro de</span>
+          <select class="seletor" data-campo="pai"></select></label>
         <label class="campo"><span class="campo-rotulo" data-rotulo-corpo></span>
           <textarea class="entrada mod-area" data-campo="corpo" rows="3"></textarea></label>
         <div data-bloco-artifact></div>`,
@@ -117,15 +132,20 @@ export class DialogosDoGrafo {
         { rotulo: "Cancelar" },
         { rotulo: "Criar nó", primario: true, acao: (modal) => this.enviarNovoNo(modal, { x, y }) },
       ],
-      aoAbrir: (modal) => this.ligarCorpoDoTipo(modal),
+      aoAbrir: (modal) => this.ligarCorpoDoTipo(modal, paiId),
     });
   }
 
   /** O campo de texto longo acompanha o tipo escolhido: numa dúvida ele é a pergunta; no Artifact, vem o bloco da âncora. */
-  ligarCorpoDoTipo(modal) {
+  ligarCorpoDoTipo(modal, paiId) {
     const aplicar = (evento) => {
       const tipo = modal.querySelector("input[name=tipo-no]:checked")?.value || "Task";
       const corpo = corpoDoTipo(tipo);
+      // O pai depende do tipo: o livro-razão pende do Goal e o aprendizado, da Sessão.
+      if (!evento || evento.target?.name === "tipo-no") {
+        modal.querySelector("[data-campo=pai]").innerHTML = this.opcoesDePai(tipo, paiId);
+        modal.querySelector("[data-rotulo-pai]").textContent = `Dentro de (${(paisDoNovoNo(tipo)?.tiposDoPai || []).map((t) => apresentarTipo(t).nome).join(" ou ")})`;
+      }
       modal.querySelector("[data-rotulo-corpo]").innerHTML = `${escapeHtml(corpo.rotulo)} <span class="texto-fraco">(${escapeHtml(corpo.nota)})</span>`;
       modal.querySelector("[data-campo=corpo]").placeholder = corpo.dica;
       modal.querySelector("[data-campo=rotulo]").placeholder = corpo.exemploDeTitulo;
@@ -161,9 +181,9 @@ export class DialogosDoGrafo {
       avisar("Dê um título ao nó.", "erro");
       return false;
     }
-    const sessao = modal.querySelector("[data-campo=sessao]").value;
-    if (!sessao) {
-      avisar("Escolha a sessão do nó: sem ela ele nasceria fora da hierarquia.", "erro");
+    const pai = modal.querySelector("[data-campo=pai]").value;
+    if (!pai) {
+      avisar("Escolha onde o nó fica: sem pai ele nasceria fora da hierarquia.", "erro");
       return false;
     }
     const propriedades = {};
@@ -177,9 +197,11 @@ export class DialogosDoGrafo {
       : { propriedades: {}, deriva_de: [] };
     Object.assign(propriedades, artifact.propriedades);
     const id = novoIdDeNo(tipo);
-    const recibo = await api.criarNo({ id_no: id, tipo, rotulo, propriedades, sessao_id: sessao, ramo_id: this.ramo, deriva_de: artifact.deriva_de });
+    const penduradoNaSessao = paisDoNovoNo(tipo)?.aresta === "produz";
+    const filiacao = penduradoNaSessao ? { sessao_id: pai } : { contido_em: pai };
+    const recibo = await api.criarNo({ id_no: id, tipo, rotulo, propriedades, ...filiacao, ramo_id: this.ramo, deriva_de: artifact.deriva_de });
     const criou = await this.concluir(recibo, `${apresentarTipo(tipo).nome} criado`);
-    if (criou) this.aoCriar?.(id, { tipo, sessao_id: sessao });
+    if (criou) this.aoCriar?.(id, { tipo, conteiner_id: pai, ...(penduradoNaSessao ? { sessao_id: pai } : { goal_id: pai }) });
     return criou;
   }
 
@@ -187,7 +209,7 @@ export class DialogosDoGrafo {
     abrirModal({
       titulo: "Novo contêiner",
       corpo: `
-        <div class="segmentado mod-largo" data-tipos>${["Projeto", "Setor", "Sessao"].map((opcao) => `
+        <div class="segmentado mod-largo" data-tipos>${TIPOS_DE_CONTEINER_NOVO.map((opcao) => `
           <button type="button" class="${opcao === tipo ? "is-ativo" : ""}" data-tipo="${opcao}">${icone(apresentarTipo(opcao).icone, { tamanho: 14 })} ${apresentarTipo(opcao).nome}</button>`).join("")}
         </div>
         <label class="campo"><span class="campo-rotulo">Título</span><input type="text" class="entrada" data-campo="rotulo" placeholder="Ex.: Sprint 1, Relatório de fornecedores"></label>
