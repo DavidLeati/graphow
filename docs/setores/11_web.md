@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-29 módulos · 3588 linhas · 57 classes
+31 módulos · 3810 linhas · 60 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,7 +19,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/composicao.py`](#webcomposicao) | 24 | Raiz de composição do servidor web: quem escuta os commits do kernel. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 217 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 338 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 350 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
@@ -33,12 +33,14 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/rest_governanca_controller.py`](#webrestgovernancacontroller) | 205 | Controlador REST da governança: o que a tela de configurações lê e o que o humano grava nela. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
 | [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
+| [`web/rest_modo_controller.py`](#webrestmodocontroller) | 127 | Controlador REST do modo: o que a aba de configurações lê e o que o humano grava nela. |
 | [`web/rest_simulation_controller.py`](#webrestsimulationcontroller) | 57 | Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto. |
 | [`web/rest_timeline_controller.py`](#webresttimelinecontroller) | 76 | Controlador REST especializado na Timeline de eventos bitemporais e Replay Temporal. |
 | [`web/rotas_governanca.py`](#webrotasgovernanca) | 122 | As rotas HTTP da governança, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_memoria.py`](#webrotasmemoria) | 62 | As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um roteador. |
+| [`web/rotas_modo.py`](#webrotasmodo) | 80 | As rotas HTTP do modo, fora do roteador para ele continuar do tamanho de um roteador. |
 | [`web/rotas_rastro.py`](#webrotasrastro) | 93 | A rota GET /api/rastro: o rastro dos critérios de um Goal, o mesmo dado do `graphow orquestrar --rastro`. |
-| [`web/server.py`](#webserver) | 387 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
+| [`web/server.py`](#webserver) | 390 | Servidor HTTP integrado e despachante de rotas REST, SSE e Assets da interface do Graphow. |
 | [`web/sse_controller.py`](#webssecontroller) | 123 | Controlador de Server-Sent Events para transmissão de eventos em tempo real para a UI. |
 | [`web/static_assets_provider.py`](#webstaticassetsprovider) | 61 | Provedor seguro de arquivos estáticos para a Single-Page Application do Graphow. |
 | [`web/vigia_do_log.py`](#webvigiadolog) | 129 | Vigia que leva ao canal SSE os eventos escritos por outros processos. |
@@ -224,6 +226,12 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 *DTO imutável* — DTO imutável de entrada da escrita de governança, global ou de um Projeto.
 
 **Campos:** `preset: Any`, `personalizada: Any`, `operacao: Any`, `ramo_id: str`
+
+### `RequisicaoModo`
+
+*DTO imutável* — DTO imutável de entrada da escrita do modo de um Projeto.
+
+**Campos:** `modo: Any`, `ramo_id: str`
 
 ### `RequisicaoNovaAresta`
 
@@ -547,6 +555,23 @@ Controlador REST da memória: o que o canvas mostra dela e o que o humano faz co
 - `montar_operacoes_de_registro(id_aprendizado: str, req: RequisicaoRegistroDeAprendizado) -> tuple[ItemPatch, ...]` — O nó, o `produz` da sessão e uma aresta `deriva_de` por origem, como o MCP faz.
 - `montar_operacoes_de_promocao(req: RequisicaoPromocaoDeAprendizado, ja_promovido: bool) -> tuple[ItemPatch, ...]` — A marca global como propriedade e o alcance por contêiner como aresta.
 
+## `web/rest_modo_controller.py`
+
+Controlador REST do modo: o que a aba de configurações lê e o que o humano grava nela.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `MENSAGEM_SEM_MODO` | `str` | `'Informe o modo: supervisionado ou autonomo'` |
+| `MENSAGEM_GRAVADO` | `str` | `'Modo gravado'` |
+| `MENSAGEM_NADA_A_GRAVAR` | `str` | `'Nada a gravar'` |
+
+### `ModoWebController`
+
+*serviço* — Lê o modo dos Projetos e dos Goals abertos do ramo para a tela, e grava o modo do Projeto pelo humano.
+
+- `obter(ramo_id: str) -> RespostaHttpWeb` — Cada Projeto com o modo, a origem e os Goals abertos dele, pelo rótulo do Projeto.
+- `gravar(id_projeto: str, req: RequisicaoModo) -> RespostaHttpWeb` — Grava `Projeto.modo`; repetir o que o Projeto já declara não escreve nada.
+
 ## `web/rest_simulation_controller.py`
 
 Controlador REST especializado na simulação de orçamentos de tokens e visualização de contexto.
@@ -615,6 +640,28 @@ As rotas HTTP da memória, fora do roteador para ele continuar do tamanho de um 
 - `tratar_get_memoria(manipulador: ManipuladorComMemoria, params: Mapping[str, list[str]]) -> None` — Publica os aprendizados e as sessões do ramo, ou do Projeto pedido, para o painel de memória.
 - `tratar_post_aprendizado(manipulador: ManipuladorComMemoria, payload: Mapping[str, Any]) -> None` — Registra um aprendizado sob a identidade fixada no servidor.
 - `tratar_post_promocao(manipulador: ManipuladorComMemoria, payload: Mapping[str, Any]) -> None` — Promove um aprendizado: o gesto humano que lhe dá alcance.
+
+## `web/rotas_modo.py`
+
+As rotas HTTP do modo, fora do roteador para ele continuar do tamanho de um roteador.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMINHO_DA_LEITURA` | `str` | `'/api/modos'` |
+| `ROTA_DO_PROJETO` | `re.Pattern[str]` | `re.compile('^/api/projetos/([^/]+)/modo$')` |
+| `CAMPOS_DA_ESCRITA` | `frozenset[str]` | `frozenset({'modo', 'ramo_id'})` |
+| `RAMO_PADRAO` | `str` | `'main'` |
+
+### `ManipuladorComModo` (Protocol)
+
+*serviço* — O que estas rotas usam do manipulador HTTP: o servidor, o corpo e as respostas padrão.
+
+**Campos:** `server: Any`
+
+### Funções do módulo
+
+- `tratar_get_modo(manipulador: ManipuladorComModo, caminho: str, params: Mapping[str, list[str]]) -> bool` — Atende a leitura do modo; False quando o caminho não é dela.
+- `tratar_put_modo(manipulador: ManipuladorComModo, caminho: str) -> bool` — Atende a escrita do modo do Projeto; False quando o caminho não é dela.
 
 ## `web/rotas_rastro.py`
 

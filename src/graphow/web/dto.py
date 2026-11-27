@@ -331,6 +331,18 @@ class RequisicaoGovernanca:
 
 
 @dataclass(frozen=True)
+class RequisicaoModo:
+    """DTO imutável de entrada da escrita do modo de um Projeto.
+
+    O `modo` chega como o corpo o trouxe: quem decide se é um dos dois modos é
+    `core/modo_do_projeto.py`, o mesmo que o kernel confere.
+    """
+
+    modo: Any = None
+    ramo_id: str = "main"
+
+
+@dataclass(frozen=True)
 class RespostaHttpWeb:
     """Corpo e status HTTP de uma resposta que o controlador decide por inteiro."""
 
