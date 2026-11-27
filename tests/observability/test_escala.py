@@ -18,7 +18,9 @@ from tests.apoio_do_livro import gravar_legado
 
 # Saída gravada de `graphow medir-escala` antes de mover `avaliacao/escala.py`,
 # para o mesmo grafo pequeno abaixo (normalizando apenas os milissegundos do rollup).
-# Os tamanhos do payload do canvas caíram 0,1 a 0,2 KB na T4i1: o nó deixou de levar `lock_ativo`.
+# Os tamanhos do payload do canvas caíram 0,1 a 0,2 KB na T4i1: o nó deixou de levar `lock_ativo`. Na T4k2 voltaram a
+# crescer 0,2 KB: o nó leva `goal_id`, `legado` e `estado`. A primeira linha é o que a tela abre, sem o legado; as
+# demais o pedem (`legado=1`), como a árvore faz.
 # O panorama da raiz subiu de 70 para 99 tokens na T4k1: a vista do Projeto passou a listar os Goals
 # e as sessões com memória, e a contar o legado (Setor), em vez de listar os filhos por tipo.
 SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
@@ -29,11 +31,12 @@ SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
     "Panorama da raiz a 1500 tokens: 99 tokens",
     "",
     "Payload do canvas por recorte:",
-    "  sem recorte                   6 nos       3.5 KB",
-    "  colapsado em setor            3 nos       1.9 KB",
-    "  colapsado em sessao           4 nos       2.7 KB",
-    "  escopo ativo (raio 1)         4 nos       2.8 KB",
-    "  caminho critico               6 nos       3.6 KB",
+    "  sem recorte, sem legado       2 nos       1.3 KB",
+    "  sem recorte                   6 nos       3.7 KB",
+    "  colapsado em setor            3 nos       2.1 KB",
+    "  colapsado em sessao           4 nos       2.9 KB",
+    "  escopo ativo (raio 1)         4 nos       3.0 KB",
+    "  caminho critico               6 nos       3.9 KB",
     "",
     "Descobrir onde ha trabalho aberto:",
     "  varredura de todos os conteineres     316 tokens",

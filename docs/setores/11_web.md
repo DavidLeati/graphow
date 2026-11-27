@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-31 módulos · 3537 linhas · 58 classes
+31 módulos · 3538 linhas · 58 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,7 +23,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/estado_do_no.py`](#webestadodono) | 42 | O estado que cada tipo do livro-razão mostra no cartão do nó. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
-| [`web/legado_do_canvas.py`](#weblegadodocanvas) | 56 | O legado que o canvas deixa de fora quando a tela não o pede. |
+| [`web/legado_do_canvas.py`](#weblegadodocanvas) | 57 | O legado que o canvas deixa de fora quando a tela não o pede. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
 | [`web/mapeamento_escopo.py`](#webmapeamentoescopo) | 93 | Mapeamento de cada nó do grafo à Sessão, ao Setor e ao Projeto que o contêm. |
 | [`web/memoria_do_projeto.py`](#webmemoriadoprojeto) | 91 | O recorte da tela de Memória por Projeto: o que é dele, o que é trabalho e o que está pendente. |

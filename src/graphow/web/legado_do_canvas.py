@@ -52,5 +52,6 @@ def levantar_legado(view: GrafoView, mapa_setores: Mapping[str, str]) -> LegadoD
         id_no for id_no in mapa_setores
         if id_no not in por_tipo and (no := view.obter_no(id_no)) is not None and no.tipo != TipoNo.GOVERNANCA
     )
-    do_livro = sum(1 for no in view.listar_todos_os_nos() if no.tipo != TipoNo.GOVERNANCA and no.id not in por_tipo | sob_setor)
+    legado = por_tipo | sob_setor
+    do_livro = sum(1 for no in view.listar_todos_os_nos() if no.tipo != TipoNo.GOVERNANCA and no.id not in legado)
     return LegadoDoGrafo(por_tipo=por_tipo, sob_setor=sob_setor, do_livro=do_livro)

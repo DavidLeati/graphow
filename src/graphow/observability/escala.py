@@ -155,16 +155,18 @@ class MedidorDeEscala:
     def _medir_canvas(self, ramo_id: str) -> tuple[MedidaDeCanvas, ...]:
         """Pesa o payload do canvas sob cada recorte que a interface oferece."""
         controlador = CanvasWebController(self._kernel)
+        # A tela abre sem o legado; os recortes de navegação o pedem (`legado=1`), como a árvore faz.
         recortes = (
-            ("sem recorte", OpcoesDeRecorteVisual()),
-            ("colapsado em setor", OpcoesDeRecorteVisual(colapsar_em="setor")),
-            ("colapsado em sessao", OpcoesDeRecorteVisual(colapsar_em="sessao")),
-            ("escopo ativo (raio 1)", OpcoesDeRecorteVisual(escopo_ativo=True, raio=1)),
-            ("caminho critico", OpcoesDeRecorteVisual(caminho_critico=True)),
+            ("sem recorte, sem legado", OpcoesDeRecorteVisual(), False),
+            ("sem recorte", OpcoesDeRecorteVisual(), True),
+            ("colapsado em setor", OpcoesDeRecorteVisual(colapsar_em="setor"), True),
+            ("colapsado em sessao", OpcoesDeRecorteVisual(colapsar_em="sessao"), True),
+            ("escopo ativo (raio 1)", OpcoesDeRecorteVisual(escopo_ativo=True, raio=1), True),
+            ("caminho critico", OpcoesDeRecorteVisual(caminho_critico=True), True),
         )
         return tuple(
-            self._pesar_canvas(rotulo, controlador.obter_canvas(ramo_id, opcoes=opcoes))
-            for rotulo, opcoes in recortes
+            self._pesar_canvas(rotulo, controlador.obter_canvas(ramo_id, opcoes=opcoes, legado=legado))
+            for rotulo, opcoes, legado in recortes
         )
 
     def _pesar_canvas(self, rotulo: str, dados: DadosCanvasVisual) -> MedidaDeCanvas:

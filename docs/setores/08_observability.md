@@ -10,11 +10,11 @@ Traduz o modo de falha que o portão declarou em categoria MAST e recebe os span
 
 ## Inventário
 
-5 módulos · 515 linhas · 12 classes
+5 módulos · 517 linhas · 12 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`observability/escala.py`](#observabilityescala) | 254 | Medição de escala sobre o grafo que estiver aberto, não sobre um cenário gravado. |
+| [`observability/escala.py`](#observabilityescala) | 256 | Medição de escala sobre o grafo que estiver aberto, não sobre um cenário gravado. |
 | [`observability/exportador_spans.py`](#observabilityexportadorspans) | 40 | Exportador de spans para arquivo NDJSON, uma linha por span. |
 | [`observability/mast_evaluator.py`](#observabilitymastevaluator) | 73 | Avaliador de falhas na taxonomia MAST (Cemri et al., 2025). |
 | [`observability/tracer.py`](#observabilitytracer) | 117 | Spans GenAI do Graphow: coleta em memória e forma serializável. |
