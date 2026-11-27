@@ -135,6 +135,27 @@ def test_linhas_do_legado_dos_projetos_somam_as_contagens_do_manifesto_nominal(r
     assert {tipo: somas[tipo] for tipo in LEGADOS_DO_PROJETO} == {tipo: manifesto[tipo] for tipo in LEGADOS_DO_PROJETO}
 
 
+def test_vista_do_goal_antigo_le_o_criterio_e_a_restricao_das_constraints_marcadas_como_legado_nominal(recorte: tuple[WriteKernel, Path, int]) -> None:
+    """T4k1.2: no Goal antigo do recorte, a Constraint `criterio_aceite` é critério e as outras, restrição, ambos com a marca."""
+    kernel, banco, total = recorte
+    view = kernel.obter_view()
+    vistos = 0
+    for goal in view.listar_nos_por_tipo(TipoNo.GOAL):
+        escopam = [view.estado.nos[a.origem_id] for a in view.obter_arestas_entrada(goal.id, TipoAresta.ESCOPA)]
+        constraints = [no for no in escopam if no.tipo == TipoNo.CONSTRAINT]
+        criterios = {no.id for no in constraints if no.obter_propriedade("tipo") == "criterio_aceite"}
+        restricoes = {no.id for no in constraints} - criterios
+        conteudo = _ler_vista(kernel, goal.id)
+        bloco_dos_criterios, _, resto = conteudo.partition("## Criterios de Aceite do Goal")
+        secao_dos_criterios = resto.split("\n## ")[0]
+        assert all(f"- [{id_no}] [legado]" in secao_dos_criterios for id_no in criterios)
+        assert all(f"[{id_no}]" not in bloco_dos_criterios for id_no in criterios), "o criterio nao e restricao"
+        assert all(f"- [{id_no}] [legado]" in bloco_dos_criterios for id_no in restricoes)
+        vistos += len(constraints)
+    assert vistos > 0
+    assert _contar_eventos_sql(banco) == total
+
+
 def test_vista_do_projeto_dos_promovidos_segue_com_a_secao_de_aprendizados_nominal(recorte: tuple[WriteKernel, Path, int]) -> None:
     """T4k1.1: a seção de aprendizados não mudou: o Projeto que contém o Setor dos promovidos a traz, ao lado dos Goals."""
     kernel, banco, total = recorte

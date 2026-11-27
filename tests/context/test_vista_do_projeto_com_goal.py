@@ -1,6 +1,7 @@
 """A vista do Projeto desce pelo Goal pendurado nele (T4f1.2)."""
 
 from graphow.context.materializer import MaterializadorContexto, RequisicaoVista
+from graphow.context.vista_do_goal import TITULO_DAS_FATIAS
 from graphow.context.vista_do_projeto import TITULO_DOS_GOALS
 from graphow.core.types import PapelAutor
 from tests.kernel.lotes_sob_o_projeto import kernel_com, lote_do_goal_sob_o_projeto
@@ -23,6 +24,9 @@ def test_vista_do_projeto_lista_o_goal_com_o_estado_e_o_trabalho_aberto_nominal(
     assert "- [goal] goal | sem status | 0/1 tarefas concluidas, 1 abertas, 4 nos <- trabalho aberto" in conteudo
 
 
-def test_panorama_do_goal_lista_a_task_que_pende_dele_nominal() -> None:
+def test_vista_do_goal_lista_a_fatia_que_pende_dele_nominal() -> None:
     """Descer da vista do Projeto ao Goal mostra a Task pendurada nele por `contem`."""
-    assert "- [task] (Task): task [pendente]" in _vista("goal")
+    conteudo = _vista("goal")
+
+    assert TITULO_DAS_FATIAS in conteudo
+    assert "- [task] task [pendente]" in conteudo

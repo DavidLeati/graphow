@@ -65,7 +65,7 @@ def test_task_nao_recebe_material_de_outro_objetivo_nominal() -> None:
     assert not any(id_no.endswith("-b") for id_no in ids), ids
 
 
-def test_goal_recebe_as_tarefas_que_o_decompoem_nominal() -> None:
+def test_goal_recebe_as_fatias_dele_nominal() -> None:
     """A vista do Goal traz as tarefas que o decompõem, e só elas."""
     ids = PoliticaDoHumano().extrair_recorte("goal-a", _montar_view()).ids_incluidos()
     assert "task-a" in ids
@@ -80,9 +80,12 @@ def test_duvida_bloqueante_e_secao_universal_edge_case() -> None:
 
 
 def test_secao_vazia_nao_e_exibida_edge_case() -> None:
-    """Caso de borda: um alvo sem evidência do trabalho não ganha a seção dela."""
+    """Caso de borda: o Goal sem Evidence não ganha a seção dela, e o bloco das dúvidas diz `nenhum`."""
     recorte = PoliticaDoHumano().extrair_recorte("goal-b", _montar_view())
-    assert "Evidencias Relacionadas" not in _titulos(recorte)
+    secoes = {secao.titulo: secao for secao in recorte.secoes_por_exibicao()}
+
+    assert "Evidencias do Goal" not in secoes
+    assert secoes["Duvidas Abertas do Goal"].linhas == ("- nenhum",)
 
 
 def test_alvo_inexistente_e_recusado_edge_case() -> None:

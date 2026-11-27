@@ -24,7 +24,11 @@ Conferir = Callable[[NoGrafo], ConferenciaDaEvidencia | None]
 
 def formatar_evidencia_em_linha(no: NoGrafo, conferencia: ConferenciaDaEvidencia | None) -> str:
     """A linha do nó, com o estado da conferência (e o motivo, quando há) entre colchetes depois do id."""
-    linha = formatar_no_em_linha(no)
+    return com_a_marca_da_conferencia(formatar_no_em_linha(no), no, conferencia)
+
+
+def com_a_marca_da_conferencia(linha: str, no: NoGrafo, conferencia: ConferenciaDaEvidencia | None) -> str:
+    """A linha `- [id] ...` do nó com a marca da conferência logo depois do id; sem conferência, a linha."""
     if conferencia is None:
         return linha
     cabeca = f"- [{em_uma_linha(no.id)}]"

@@ -6,6 +6,7 @@ from typing import Any
 from graphow.context.aprendizados_aplicaveis import IndiceSemantico, IndiceSemanticoNulo
 from graphow.context.legado import e_legado
 from graphow.context.politicas import PoliticaDoHumano
+from graphow.context.vista_do_goal import TITULO_DAS_FATIAS
 from graphow.context.vista_do_projeto import TITULO_DAS_SESSOES, TITULO_DOS_GOALS
 from graphow.context.renderizacao import RenderizadorContexto, TextoRenderizado
 from graphow.context.secoes import filtrar_propriedades_de_dominio
@@ -17,8 +18,8 @@ from graphow.projection.working_set import RAIO_PADRAO, EscopoAtivo
 ORCAMENTO_TOKENS_PADRAO: int = 1500
 TITULO_SECAO_VIZINHOS: str = "Vizinhos a 1 Salto"
 # As seções cujos nós a vista entrega como ponto de descida: a lista de vizinhos e, no
-# Projeto, que a troca pelas próprias, os Goals e as sessões com memória.
-TITULOS_EXPANSIVEIS: tuple[str, ...] = (TITULO_SECAO_VIZINHOS, TITULO_DOS_GOALS, TITULO_DAS_SESSOES)
+# Projeto e no Goal, que a trocam pelas próprias, os Goals, as sessões e as fatias.
+TITULOS_EXPANSIVEIS: tuple[str, ...] = (TITULO_SECAO_VIZINHOS, TITULO_DOS_GOALS, TITULO_DAS_SESSOES, TITULO_DAS_FATIAS)
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,7 @@ from graphow.context.restricoes_de_escopo import (
     formatar_restricao_curta,
     ordenar_restricoes,
 )
+from graphow.context.vista_do_goal import TrabalhoDoGoal, e_criterio_do_goal_de_antes, montar_secoes_do_goal
 from graphow.context.vista_do_projeto import montar_secoes_do_projeto
 from graphow.context.vizinhanca import montar_secao_de_vizinhos
 from graphow.orquestrador.conferencia_da_evidencia import ConferenciaDaEvidencia
@@ -54,8 +55,8 @@ ARESTAS_DE_ASCENDENCIA: frozenset[TipoAresta] = frozenset({TipoAresta.DECOMPOE, 
 ARESTAS_DO_TRABALHO: frozenset[TipoAresta] = frozenset(
     {TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTIFICA, TipoAresta.ORIENTA, TipoAresta.DECOMPOE}
 )
-# O Projeto traz as seções próprias no lugar do panorama e da lista de vizinhos.
-TIPOS_COM_VISTA_PROPRIA: frozenset[TipoNo] = frozenset({TipoNo.PROJETO})
+# O Projeto e o Goal trazem as seções próprias no lugar do panorama e da lista de vizinhos.
+TIPOS_COM_VISTA_PROPRIA: frozenset[TipoNo] = frozenset({TipoNo.PROJETO, TipoNo.GOAL})
 
 
 @dataclass(frozen=True)
@@ -110,9 +111,11 @@ class PoliticaDoHumano:
         )
 
     def _secoes_do_tipo(self, alvo: NoGrafo, ambiente: AmbienteDoRecorte) -> tuple[SecaoContexto, ...]:
-        """As seções próprias do Projeto; os demais alvos leem o que os governa."""
+        """As seções próprias do Projeto e do Goal; os demais alvos leem o que os governa."""
         if alvo.tipo == TipoNo.PROJETO:
             return montar_secoes_do_projeto(ambiente.view, ambiente.descendentes)
+        if alvo.tipo == TipoNo.GOAL:
+            return montar_secoes_do_goal(TrabalhoDoGoal(alvo, ambiente.view, ambiente.descendentes, ambiente.conferir))
         evidencias = self._filtrar_por_tipo(self._coletar(alvo, ambiente, ARESTAS_DO_TRABALHO), TipoNo.EVIDENCE)
         return (
             montar_secao_das_decisoes_que_governam(alvo, ambiente.view, ordem=3),
@@ -162,7 +165,7 @@ class PoliticaDoHumano:
         Nunca filtrada pelo escopo ativo: uma restrição inviolável ignorada vira
         trabalho invalidado, e o recorte existe para poupar tokens, não garantias.
         """
-        restricoes = ordenar_restricoes(self._coletar_restricoes(alvo, ambiente.explorador))
+        restricoes = ordenar_restricoes(self._restricoes_do_alvo(alvo, ambiente.explorador))
         linhas = tuple(formatar_restricao(no) for no in restricoes)
         ids = tuple(no.id for no in restricoes)
         return SecaoContexto(
@@ -183,6 +186,13 @@ class PoliticaDoHumano:
             ),
             titulo_resumido="Restricoes Inviolaveis (resumidas: use expandir_no em cada uma antes de agir)",
         )
+
+    def _restricoes_do_alvo(self, alvo: NoGrafo, explorador: ExploradorSubgrafo) -> tuple[NoGrafo, ...]:
+        """As restrições do alvo; no Goal, o critério sai: ele tem o bloco próprio, com o estado."""
+        restricoes = self._coletar_restricoes(alvo, explorador)
+        if alvo.tipo != TipoNo.GOAL:
+            return restricoes
+        return tuple(no for no in restricoes if no.tipo != TipoNo.CRITERIO and not e_criterio_do_goal_de_antes(no))
 
     def _coletar_restricoes(self, alvo: NoGrafo, explorador: ExploradorSubgrafo) -> tuple[NoGrafo, ...]:
         """Reúne as constraints do alvo e as herdadas dos ancestrais, com as Decisions `tipo: restricao`."""

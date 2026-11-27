@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-24 módulos · 2846 linhas · 28 classes
+25 módulos · 3134 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -18,16 +18,16 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/aprendizados_aplicaveis.py`](#contextaprendizadosaplicaveis) | 319 | A seção Aprendizados Aplicaveis: os aprendizados que alcançam o alvo, por herança, por léxico ou por índice. |
 | [`context/contencao.py`](#contextcontencao) | 37 | O que pende de um nó pela contenção, de uma vez só. |
 | [`context/corte.py`](#contextcorte) | 106 | Escada de degradação da vista sob pressão de orçamento, em uma tabela só. |
-| [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
+| [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 49 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
-| [`context/materializer.py`](#contextmaterializer) | 141 | Motor de materialização de vistas de contexto com orçamento de tokens. |
+| [`context/materializer.py`](#contextmaterializer) | 142 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
-| [`context/politicas.py`](#contextpoliticas) | 260 | A política da vista: a do humano, a única que lê o grafo. |
+| [`context/politicas.py`](#contextpoliticas) | 270 | A política da vista: a do humano, a única que lê o grafo. |
 | [`context/protocolo.py`](#contextprotocolo) | 49 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 160 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 75 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
@@ -35,6 +35,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/substituicao.py`](#contextsubstituicao) | 51 | Marcação de proveniência e de decisões substituídas nas linhas da vista. |
 | [`context/token_counter.py`](#contexttokencounter) | 40 | Fachada de contagem de tokens sobre o estimador calibrado corrente. |
 | [`context/tokenizacao.py`](#contexttokenizacao) | 113 | Estimadores de tokens atrás de uma interface, calibrados por classe de caractere. |
+| [`context/vista_do_goal.py`](#contextvistadogoal) | 273 | A vista de um Goal: o que o aceite pede, o que se decidiu e em que pé está o trabalho. |
 | [`context/vista_do_projeto.py`](#contextvistadoprojeto) | 99 | A vista de um Projeto: os Goals com o estado e as sessões que guardaram memória. |
 | [`context/vizinhanca.py`](#contextvizinhanca) | 83 | Montagem da seção de vizinhos: ordem por relevância e corte por tipo. |
 
@@ -145,6 +146,7 @@ A Evidence na vista com a conferência dela na ponta, logo depois do id.
 ### Funções do módulo
 
 - `formatar_evidencia_em_linha(no: NoGrafo, conferencia: ConferenciaDaEvidencia | None) -> str` — A linha do nó, com o estado da conferência (e o motivo, quando há) entre colchetes depois do id.
+- `com_a_marca_da_conferencia(linha: str, no: NoGrafo, conferencia: ConferenciaDaEvidencia | None) -> str` — A linha `- [id] ...` do nó com a marca da conferência logo depois do id; sem conferência, a linha.
 - `montar_secao_de_evidencias(titulo: str, nos: Sequence[NoGrafo], ordens: tuple[int, PrioridadeRetencao]) -> SecaoContexto` — A seção de Evidence, cada uma conferida na hora da leitura.
 
 ## `context/exploracao.py`
@@ -228,7 +230,7 @@ Motor de materialização de vistas de contexto com orçamento de tokens.
 | :--- | :--- | :--- |
 | `ORCAMENTO_TOKENS_PADRAO` | `int` | `1500` |
 | `TITULO_SECAO_VIZINHOS` | `str` | `'Vizinhos a 1 Salto'` |
-| `TITULOS_EXPANSIVEIS` | `tuple[str, ...]` | `(TITULO_SECAO_VIZINHOS, TITULO_DOS_GOALS, TITULO_DAS_SESSOES)` |
+| `TITULOS_EXPANSIVEIS` | `tuple[str, ...]` | `(TITULO_SECAO_VIZINHOS, TITULO_DOS_GOALS, TITULO_DAS_SESSOES, TITULO_DA…` |
 
 ### `MaterializadorContexto`
 
@@ -351,7 +353,7 @@ A política da vista: a do humano, a única que lê o grafo.
 | :--- | :--- | :--- |
 | `ARESTAS_DE_ASCENDENCIA` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DECOMPOE, TipoAresta.PRODUZ, TipoAresta.CONTEM})` |
 | `ARESTAS_DO_TRABALHO` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.DERIVA_DE, TipoAresta.SUBSTITUI, TipoAresta.JUSTI…` |
-| `TIPOS_COM_VISTA_PROPRIA` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO})` |
+| `TIPOS_COM_VISTA_PROPRIA` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO, TipoNo.GOAL})` |
 
 ### `AmbienteDoRecorte`
 
@@ -552,6 +554,36 @@ Estimadores de tokens atrás de uma interface, calibrados por classe de caracter
 ### Funções do módulo
 
 - `classificar(caractere: str) -> ClasseDeCaractere` — Consulta pura que enquadra o caractere na faixa de custo correspondente.
+
+## `context/vista_do_goal.py`
+
+A vista de um Goal: o que o aceite pede, o que se decidiu e em que pé está o trabalho.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `TITULO_DOS_CRITERIOS` | `str` | `'Criterios de Aceite do Goal'` |
+| `TITULO_DAS_DECISOES` | `str` | `'Decisoes do Goal'` |
+| `TITULO_DAS_FATIAS` | `str` | `'Fatias do Goal (status e commit)'` |
+| `TITULO_DA_VERIFICACAO` | `str` | `'Ultima Verificacao do Goal'` |
+| `TITULO_DOS_ACHADOS` | `str` | `'Achados Abertos do Goal'` |
+| `TITULO_DAS_DUVIDAS` | `str` | `'Duvidas Abertas do Goal'` |
+| `TITULO_DAS_EVIDENCIAS` | `str` | `'Evidencias do Goal'` |
+| `TAMANHO_DO_COMMIT_NA_VISTA` | `int` | `10` |
+| `SEM_ITENS` | `str` | `'- nenhum'` |
+
+### `TrabalhoDoGoal`
+
+*DTO imutável* — O Goal, o que pende dele pela contenção e como conferir a Evidence: a base de todos os blocos.
+
+**Campos:** `goal: NoGrafo`, `view: GrafoView`, `descendentes: Sequence[NoGrafo]`, `conferir: Conferir`
+
+- `fatias() -> tuple[NoGrafo, ...]` `[property]` — As Tasks do Goal, as subtarefas inclusive.
+- `do_tipo(tipo: TipoNo) -> tuple[NoGrafo, ...]` — Os descendentes do tipo, na ordem do log.
+
+### Funções do módulo
+
+- `montar_secoes_do_goal(trabalho: TrabalhoDoGoal) -> tuple[SecaoContexto, ...]` — Os seis blocos do Goal, e a Evidence dele com a conferência na ponta.
+- `e_criterio_do_goal_de_antes(no: NoGrafo) -> bool` — A Constraint `criterio_aceite` dos Goals antigos: hoje é o nó Criterio.
 
 ## `context/vista_do_projeto.py`
 
