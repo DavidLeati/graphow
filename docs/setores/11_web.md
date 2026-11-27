@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-30 módulos · 3452 linhas · 58 classes
+31 módulos · 3502 linhas · 58 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,7 +19,8 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/contexto_do_canvas.py`](#webcontextodocanvas) | 55 | O escopo que a tela abriu e o contexto de filtragem que o canvas consulta nó a nó. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 224 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 330 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 335 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/estado_do_no.py`](#webestadodono) | 42 | O estado que cada tipo do livro-razão mostra no cartão do nó. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
 | [`web/legado_do_canvas.py`](#weblegadodocanvas) | 47 | O legado que o canvas deixa de fora quando a tela não o pede. |
@@ -29,7 +30,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/observador_sse.py`](#webobservadorsse) | 24 | Adaptador que publica no canal SSE os eventos aceitos pelo kernel. |
 | [`web/ontologia_publica.py`](#webontologiapublica) | 50 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
 | [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 134 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
-| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 351 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
+| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 354 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
 | [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
@@ -179,7 +180,7 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 *DTO imutável* — DTO imutável para representação de um nó no Canvas.
 
-**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `legado: bool`, `conferencia: Mapping[str, Any] | None`
+**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `legado: bool`, `conferencia: Mapping[str, Any] | None`, `estado: Mapping[str, str]`
 
 ### `NoCitadoWeb`
 
@@ -294,6 +295,19 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 *DTO imutável* — Uma Sessão vista pela memória: status, fechamento e o estado da condensação.
 
 **Campos:** `id: str`, `rotulo: str`, `status: str`, `resumo: str`, `setor_id: str | None`, `fechamento: Sequence[str]`, `condensacao: str`, `id_condensacao: str | None`, `seq_criacao: int`
+
+## `web/estado_do_no.py`
+
+O estado que cada tipo do livro-razão mostra no cartão do nó.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPOS_DE_ESTADO` | `Mapping[TipoNo, tuple[str, ...]]` | `{TipoNo.GOAL: (a.CAMPO_STATUS,), TipoNo.CRITERIO: (a.CAMPO_ESTADO,), Ti…` |
+| `CHAVE_DA_CONFERENCIA` | `str` | `'conferencia'` |
+
+### Funções do módulo
+
+- `estado_do_no(no: NoGrafo, conferencia: Mapping[str, Any] | None) -> dict[str, str]` — Os campos de estado que o tipo do nó mostra, com o valor que o nó tem; a Evidence leva a marca da conferência.
 
 ## `web/guarda_http.py`
 

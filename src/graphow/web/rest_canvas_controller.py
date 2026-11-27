@@ -11,6 +11,7 @@ from graphow.orquestrador.conferencia_na_leitura import LeituraPorGoal, MemoriaD
 from graphow.projection.graph_view import GrafoView
 from graphow.web.colapso_visual import OpcoesDeRecorteVisual, RecortadorVisual, SelecaoVisual
 from graphow.web.contexto_do_canvas import ContextoFiltroVisual, EscopoDoCanvas
+from graphow.web.estado_do_no import estado_do_no
 from graphow.web.identidade_web import IdentidadeSessaoWeb
 from graphow.web.legado_do_canvas import levantar_legado
 from graphow.web.mapeamento_escopo import MapeadorEscopo
@@ -155,6 +156,7 @@ class CanvasWebController:
 
     def _converter_no(self, no: NoGrafo, view: GrafoView, ctx: ContextoFiltroVisual) -> DadosNoVisual:
         """Projeta o nó no DTO visual, com o agregado da subárvore quando houver."""
+        conferencia = conferencia_em_json(ctx.conferencia.conferir(no)) if ctx.conferencia else None
         bloqueado = no.id in ctx.nos_bloqueados or no.obter_propriedade("status") == StatusTask.BLOQUEADO.value
         resumo = view.obter_resumo(no.id)
         return DadosNoVisual(
@@ -170,7 +172,8 @@ class CanvasWebController:
             seq_atualizacao=no.ordem.seq_atualizacao,
             resumo=None if resumo is None else dict(resumo.em_dicionario()),
             legado=ctx.legado.contem(no.id),
-            conferencia=conferencia_em_json(ctx.conferencia.conferir(no)) if ctx.conferencia else None,
+            conferencia=conferencia,
+            estado=estado_do_no(no, conferencia),
         )
 
     def _extrair_arestas_visuais(self, view: GrafoView, nos_visuais: list[DadosNoVisual]) -> list[DadosArestaVisual]:

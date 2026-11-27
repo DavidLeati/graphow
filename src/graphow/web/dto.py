@@ -21,6 +21,10 @@ class DadosNoVisual:
     `conferencia` é a da Evidence sobre código na hora da leitura (estado,
     arquivos que mudaram, motivo e rótulo; orquestrador/conferencia_na_leitura.py),
     que o inspetor mostra; None nos outros nós e na Evidence que não fala de código.
+
+    `estado` é o que o cartão do nó mostra de cada tipo (o `estado` do Critério, o
+    `status` e o commit da Task, o veredito e a marca da conferência da Evidence,
+    a gravidade e o `estado` do Achado, o `status` da Question; web/estado_do_no.py).
     """
 
     id: str
@@ -36,6 +40,7 @@ class DadosNoVisual:
     resumo: Mapping[str, Any] | None = None
     legado: bool = False
     conferencia: Mapping[str, Any] | None = None
+    estado: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
