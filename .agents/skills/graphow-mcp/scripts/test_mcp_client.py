@@ -1,11 +1,9 @@
-"""Script utilitário para validar o ciclo de vida e aperto de mão do Graphow MCP stdio.
+"""Script utilitário para validar o aperto de mão e as doze ferramentas do Graphow MCP stdio.
 
-O script iniciava o servidor sem `--papel`, obrigatório desde o Passo 1: o
-processo saía com erro de argumento e a primeira leitura terminava em
-`JSONDecodeError`, sem dizer o que havia acontecido. Agora o papel é explícito,
-a saída de erro do servidor é reportada, e a verificação inclui a recusa de um
-servidor com papel de agente: desde a fase 1 só a sessão do humano abre
-servidor, e os agentes do `graphow orquestrar` rodam sem MCP do graphow.
+O papel é explícito (`humano`), a saída de erro do servidor é reportada, e a
+verificação inclui a recusa de um servidor com papel de agente: só a sessão do
+humano abre servidor, e os agentes do `graphow orquestrar` rodam sem MCP do
+graphow.
 """
 
 import json
@@ -19,15 +17,17 @@ AUTOR_DA_SESSAO = "agente-teste"
 
 FERRAMENTAS_ESPERADAS = (
     "ler_vista",
-    "expandir_no",
-    "propor_patch",
-    "abrir_questao",
     "buscar",
-    "proximas_tarefas",
-    "assumir_tarefa",
-    "liberar_tarefa",
-    "minhas_questoes",
-    "aguardar_resposta",
+    "expandir_no",
+    "definir_goal",
+    "registrar_decisao",
+    "questoes",
+    "responder_questao",
+    "aprovar_plano",
+    "registrar_evidencia",
+    "registrar_aprendizado",
+    "condensar_sessao",
+    "promover_aprendizado",
 )
 
 
@@ -102,6 +102,7 @@ def conferir_lista_de_ferramentas(processo):
     nomes = [ferramenta["name"] for ferramenta in resposta["result"]["tools"]]
     ausentes = [nome for nome in FERRAMENTAS_ESPERADAS if nome not in nomes]
     assert not ausentes, f"Ferramentas ausentes: {ausentes}"
+    assert len(nomes) == len(FERRAMENTAS_ESPERADAS), f"Ferramentas a mais ou a menos: {nomes}"
     print(f"   -> {len(nomes)} ferramentas publicadas.")
 
 

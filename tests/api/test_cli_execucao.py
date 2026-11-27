@@ -315,7 +315,7 @@ def test_skill_instalar_copia_a_skill_do_repositorio_para_o_destino_nominal(tmp_
     assert codigo == CODIGO_SUCESSO
     assert any("Skill graphow-mcp instalada em" in linha for linha in console.linhas)
     assert (destino / "graphow-mcp" / "SKILL.md").is_file()
-    assert (destino / "graphow-mcp" / "references" / "patch_cookbook.md").is_file()
+    assert (destino / "graphow-mcp" / "references" / "ferramentas.md").is_file()
 
 
 def test_skill_instalar_com_origem_sem_skill_recusa_edge_case(tmp_path: Path) -> None:

@@ -13,7 +13,7 @@ from graphow.mcp.tool_definitions import DEFINICOES_FERRAMENTAS_MCP
 RAIZ_PROJETO: Path = Path(__file__).parent.parent.parent
 CAMINHO_README: Path = RAIZ_PROJETO / "README.md"
 CAMINHO_SKILL: Path = RAIZ_PROJETO / ".agents" / "skills" / "graphow-mcp" / "SKILL.md"
-CAMINHO_COOKBOOK: Path = RAIZ_PROJETO / ".agents" / "skills" / "graphow-mcp" / "references" / "patch_cookbook.md"
+CAMINHO_FERRAMENTAS: Path = RAIZ_PROJETO / ".agents" / "skills" / "graphow-mcp" / "references" / "ferramentas.md"
 
 CONTAGENS_ANTIGAS_DE_FERRAMENTAS: tuple[str, ...] = ("expõe 5 ferramentas", "expõe 29 ferramentas")
 
@@ -56,7 +56,7 @@ def test_readme_descreve_os_mecanismos_que_sustentam_as_promessas_edge_case() ->
 
 def test_skill_nao_instrui_agente_a_declarar_papel_edge_case() -> None:
     """Caso de borda: instruir o agente a mandar 'papel' voltaria a quebrar o portão."""
-    for caminho in (CAMINHO_SKILL, CAMINHO_COOKBOOK):
+    for caminho in (CAMINHO_SKILL, CAMINHO_FERRAMENTAS):
         conteudo = _ler(caminho)
         assert '"papel":' not in conteudo, caminho.name
 
