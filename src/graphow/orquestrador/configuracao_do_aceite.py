@@ -26,11 +26,12 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import re
 from typing import Any
 
 from graphow.orquestrador.aceite_intocado import SECOES_DE_TESTE, e_configuracao_de_teste
 from graphow.orquestrador.git_do_goal import GitDoGoal
-from graphow.orquestrador.saida_do_aceite import dentro_do_aceite
+from graphow.orquestrador.saida_do_aceite import SaidaDoAceite, dentro_do_aceite
 
 CHAVES_DE_TESTE_DO_PACOTE: tuple[str, ...] = ("jest", "mocha", "vitest", "ava")
 # Quanto do diff da configuração de teste vai ao verificador.
@@ -113,6 +114,26 @@ def diff_da_configuracao(area: Path, commit_do_aceite: str) -> str:
         return diff
     return (diff[:LIMITE_DO_DIFF_DA_CONFIGURACAO] + f"\n[cortado em {LIMITE_DO_DIFF_DA_CONFIGURACAO} caracteres; o resto com "
             f"`git diff {commit_do_aceite[:12]} HEAD -- {' '.join(caminhos)}`]")
+
+
+def testes_que_citam(aceite: SaidaDoAceite, area: Path, trocados: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
+    """O critério e o teste cujo arquivo de aceite cita, pelo nome, um arquivo que a rodada do aceite trocou.
+
+    Esse teste lê a configuração para conferir o que o critério pede (uma
+    chave do `package.json`, do `pyproject.toml`): com a do commit do aceite
+    ele falha numa asserção por construção, e não por esconder uma falha. O
+    arquivo lido é o de `aceite/`, de volta ao commit do aceite (o executor
+    não o escreve), e o nome vale com o caminho inteiro ou só o último trecho.
+    """
+    nomes = {Path(caminho).name for caminho in trocados} | set(trocados)
+    cita = re.compile(r"(?<![\w.-])(?:" + "|".join(re.escape(nome) for nome in sorted(nomes)) + r")(?![\w-])") if nomes else None
+    lidos = {teste.arquivo: _texto(area / teste.arquivo) for _, teste in aceite.testes()}
+    return tuple((criterio.id, teste.nome) for criterio, teste in aceite.testes() if cita and cita.search(lidos[teste.arquivo]))
+
+
+def _texto(caminho: Path) -> str:
+    """O texto do arquivo, vazio quando não existe."""
+    return caminho.read_text(encoding="utf-8", errors="replace") if caminho.is_file() else ""
 
 
 def _de_teste(caminho: str) -> bool:

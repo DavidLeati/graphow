@@ -10,12 +10,12 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-80 módulos · 14903 linhas · 114 classes
+80 módulos · 14952 linhas · 114 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`orquestrador/aceite_intocado.py`](#orquestradoraceiteintocado) | 278 | Os testes de aceite rodam sempre da cópia intocada, sem arquivo solto do executor em `aceite/` nem configuração solta. |
-| [`orquestrador/aceite_no_commit.py`](#orquestradoraceitenocommit) | 202 | O aceite que o orquestrador roda no commit verificado: com a configuração entregue e, se ela mudou, também com a do commit do aceite. |
+| [`orquestrador/aceite_no_commit.py`](#orquestradoraceitenocommit) | 230 | O aceite que o orquestrador roda no commit verificado: com a configuração entregue e, se ela mudou, também com a do commit do aceite. |
 | [`orquestrador/aprovacao_do_plano.py`](#orquestradoraprovacaodoplano) | 42 | O portão do plano: o humano aprova junto o plano e os testes de aceite, no commit deles. |
 | [`orquestrador/arquivos_do_git.py`](#orquestradorarquivosdogit) | 134 | Os arquivos que mudam o que o git do humano roda, lidos em bytes, sem processo nenhum. |
 | [`orquestrador/atendimento_dos_pedidos.py`](#orquestradoratendimentodospedidos) | 67 | A conferência dos pedidos do humano contra o Goal como ele está, antes de gravá-los. |
@@ -28,7 +28,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/conferencia_da_evidencia.py`](#orquestradorconferenciadaevidencia) | 115 | A conferência da Evidence sobre código na leitura: os arquivos que ela afirma mudaram desde o commit dela? |
 | [`orquestrador/conferencia_do_humano.py`](#orquestradorconferenciadohumano) | 342 | A conferência do repositório do humano no fim de cada janela da foto: a perda para o laço, o avanço segue. |
 | [`orquestrador/conferencia_na_leitura.py`](#orquestradorconferencianaleitura) | 226 | A conferência da Evidence na hora da leitura: o briefing, a vista, o canvas e o `--status` perguntam aqui. |
-| [`orquestrador/configuracao_do_aceite.py`](#orquestradorconfiguracaodoaceite) | 204 | A segunda rodada do aceite: com a configuração de teste do commit do aceite, quando o executor a mudou. |
+| [`orquestrador/configuracao_do_aceite.py`](#orquestradorconfiguracaodoaceite) | 225 | A segunda rodada do aceite: com a configuração de teste do commit do aceite, quando o executor a mudou. |
 | [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 212 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
 | [`orquestrador/correcoes.py`](#orquestradorcorrecoes) | 106 | As fatias de correção de um ciclo: os bloqueantes dele todos numa fatia só. |
 | [`orquestrador/decisoes_do_agente.py`](#orquestradordecisoesdoagente) | 75 | O modo autônomo não tem humano no meio: o executor decide, e o teste de aceite errado se refaz sozinho, uma vez. |
@@ -132,16 +132,17 @@ O aceite que o orquestrador roda no commit verificado: com a configuração entr
 | `LIMITE_DE_CADA_SAIDA` | `int` | `900` |
 | `DESTINO_DO_CODIGO` | `str` | `'achado_automatico'` |
 | `DESTINO_DO_VERIFICADOR` | `str` | `'verificador'` |
+| `_LE_A_CONFIGURACAO` | `str` | `'Atencao: o arquivo de aceite de alguns destes testes le o arquivo de c…` |
 
 ### `AceiteNoCommit`
 
 *DTO imutável* — As execuções do aceite com a configuração entregue e, quando ela mudou, com a do commit do aceite e o diff dela.
 
-**Campos:** `execucoes: tuple[ExecucaoDeAceite, ...]`, `com_a_do_aceite: tuple[ExecucaoDeAceite, ...]`, `trocados: tuple[str, ...]`, `commit: str`, `diff: str`
+**Campos:** `execucoes: tuple[ExecucaoDeAceite, ...]`, `com_a_do_aceite: tuple[ExecucaoDeAceite, ...]`, `trocados: tuple[str, ...]`, `commit: str`, `diff: str`, `leem_a_configuracao: tuple[tuple[str, str], ...]`
 
 - `diferencas() -> tuple[Par, ...]` — Cada teste que passou numa configuração e não na outra: (com a entregue, com a do aceite).
-- `escondidas() -> tuple[Par, ...]` — Os que, com a configuração do aceite, falham numa asserção: a entregue esconde uma falha real.
-- `a_julgar() -> tuple[Par, ...]` — Os que, com a configuração do aceite, falham por import, coleta ou ambiente: vão ao verificador.
+- `escondidas() -> tuple[Par, ...]` — Os que, com a configuração do aceite, falham numa asserção sem ler a configuração trocada: a entregue esconde uma falha real.
+- `a_julgar() -> tuple[Par, ...]` — Os que, com a do aceite, falham por import, coleta ou ambiente, ou leem a configuração trocada: vão ao verificador.
 - `chaves_a_julgar() -> tuple[tuple[str, str], ...]` — O critério e o teste de cada diferença que pede o parecer do verificador.
 - `diferencas_em_json(pareceres: Sequence[ParecerDaDiferenca]) -> list[dict[str, Any]]` — As diferenças como a verificação as grava, com quem as julgou e o parecer do verificador, quando houve.
 - `para_o_verificador() -> list[str]` — As diferenças que o verificador julga, com o fim das duas saídas, o commit do aceite e o diff do que mudou.
@@ -419,6 +420,7 @@ A segunda rodada do aceite: com a configuração de teste do commit do aceite, q
 - `restaurar_a_configuracao_entregue(area: Path) -> tuple[str, ...]` — O que a rodada do aceite trocou e não desfez (o processo caiu no meio dela) volta à ponta; devolve o que voltou.
 - `trocas_da_configuracao(area: Path, commit_do_aceite: str) -> dict[str, str | None]` — O conteúdo que cada arquivo de configuração de teste tem de ter durante o aceite (None: o arquivo sai).
 - `diff_da_configuracao(area: Path, commit_do_aceite: str) -> str` — O diff, do commit do aceite à ponta, de cada arquivo que configura o teste (conftest, pyproject, pytest.ini, setup.cfg...).
+- `testes_que_citam(aceite: SaidaDoAceite, area: Path, trocados: tuple[str, ...]) -> tuple[tuple[str, str], ...]` — O critério e o teste cujo arquivo de aceite cita, pelo nome, um arquivo que a rodada do aceite trocou.
 
 ## `orquestrador/contexto_do_laco.py`
 

@@ -26,6 +26,14 @@ entregue aprova, e o Goal travava. Agora:
   parecer que falta invalida a saída. O comando de todos só conta quando
   nenhum teste sozinho mudou de resultado, e o teste que falha com a
   configuração entregue já reprova o critério pela rodada dela;
+- a exceção é o teste cujo arquivo de aceite cita, pelo nome, um arquivo que a
+  rodada com a do aceite trocou (o critério pede uma chave do `package.json`,
+  e o teste lê o arquivo para conferi-la): com a configuração do aceite ele
+  falha numa asserção por construção, porque o critério pede justamente a
+  configuração nova. Esse teste também vai ao verificador, com o diff e as
+  duas saídas, e o parecer decide. O arquivo é o de `aceite/`, que o
+  executor não escreve (volta ao commit do aceite antes de cada rodada),
+  então a entrega não escolhe quem cai nesta regra;
 - a mudança de configuração continua indo à revisão de risco
   (orquestrador/execucao_da_fatia.py).
 """
@@ -35,7 +43,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from graphow.core import aceite as a
-from graphow.orquestrador.configuracao_do_aceite import configuracao_do_aceite, diff_da_configuracao, trocas_da_configuracao
+from graphow.orquestrador.configuracao_do_aceite import (
+    configuracao_do_aceite,
+    diff_da_configuracao,
+    testes_que_citam,
+    trocas_da_configuracao,
+)
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal
 from graphow.orquestrador.gravacao_do_aceite import commit_da_configuracao
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal
@@ -56,6 +69,12 @@ DESTINO_DO_CODIGO: str = "achado_automatico"
 DESTINO_DO_VERIFICADOR: str = "verificador"
 # O par de execuções de um teste: com a configuração entregue e com a do commit do aceite.
 Par = tuple[ExecucaoDeAceite, ExecucaoDeAceite]
+_LE_A_CONFIGURACAO: str = (
+    "Atencao: o arquivo de aceite de alguns destes testes le o arquivo de configuracao que a rodada do commit do aceite "
+    "trocou. A falha com a do aceite pode vir de o proprio criterio pedir a configuracao nova (uma chave que o commit do "
+    "aceite ainda nao tem): o teste confere a entrega, e com a configuracao antiga ele falha por construcao. Nesse caso o "
+    "parecer e `legitima` se a configuracao entregue nao muda o que o teste prova (ela traz o que o criterio pede, e o "
+    "teste continua conferindo isso); e `ilegitima` se ela so faz o teste passar sem cumprir o criterio.")
 
 
 @dataclass(frozen=True)
@@ -67,6 +86,8 @@ class AceiteNoCommit:
     trocados: tuple[str, ...] = ()
     commit: str = ""
     diff: str = ""
+    # O critério e o teste cujo arquivo de aceite cita um arquivo de configuração trocado.
+    leem_a_configuracao: tuple[tuple[str, str], ...] = ()
 
     def diferencas(self) -> tuple[Par, ...]:
         """Cada teste que passou numa configuração e não na outra: (com a entregue, com a do aceite)."""
@@ -81,12 +102,16 @@ class AceiteNoCommit:
         return tuple(dos_testes or pares)
 
     def escondidas(self) -> tuple[Par, ...]:
-        """Os que, com a configuração do aceite, falham numa asserção: a entregue esconde uma falha real."""
-        return tuple(par for par in self._so_com_a_entregue() if not par[1].vermelho_invalido())
+        """Os que, com a configuração do aceite, falham numa asserção sem ler a configuração trocada: a entregue esconde uma falha real."""
+        return tuple(par for par in self._so_com_a_entregue() if not self._vai_ao_verificador(par))
 
     def a_julgar(self) -> tuple[Par, ...]:
-        """Os que, com a configuração do aceite, falham por import, coleta ou ambiente: vão ao verificador."""
-        return tuple(par for par in self._so_com_a_entregue() if par[1].vermelho_invalido())
+        """Os que, com a do aceite, falham por import, coleta ou ambiente, ou leem a configuração trocada: vão ao verificador."""
+        return tuple(par for par in self._so_com_a_entregue() if self._vai_ao_verificador(par))
+
+    def _vai_ao_verificador(self, par: Par) -> bool:
+        """A falha não é asserção, ou o teste cita um arquivo que a rodada do aceite trocou."""
+        return bool(par[1].vermelho_invalido()) or _chave(par) in self.leem_a_configuracao
 
     def chaves_a_julgar(self) -> tuple[tuple[str, str], ...]:
         """O critério e o teste de cada diferença que pede o parecer do verificador."""
@@ -109,10 +134,12 @@ class AceiteNoCommit:
             return []
         linhas = [f"A configuracao de teste mudou desde o commit do aceite {self.commit} ({', '.join(self.trocados)}). Estes testes "
                   "de aceite passam com a configuracao entregue e, com a do commit do aceite, falham fora de uma assercao (import, "
-                  "coleta, ambiente): pode ser um layout novo. Para cada um, de em `diferencas` o parecer, com o criterio e o teste "
+                  "coleta, ambiente) ou leem a configuracao trocada: pode ser um layout novo. Para cada um, de em `diferencas` o parecer, com o criterio e o teste "
                   "como aqui: `legitima` quando o teste ainda prova o criterio com a configuracao entregue (o modulo so mudou de "
                   "lugar), `ilegitima` quando ela muda o que ele prova (pula, desseleciona, troca o modulo que ele importa, finge "
                   "o resultado), com o motivo. O `ilegitima` reprova a entrega; faltar parecer invalida a verificacao."]
+        if any(_chave(par) in self.leem_a_configuracao for par in a_julgar):
+            linhas.append(_LE_A_CONFIGURACAO)
         if self.diff:
             linhas += ["O diff de cada arquivo que configura o teste, do commit do aceite a ponta (leia antes de julgar: e ele "
                        "que diz o que a configuracao entregue faz com o teste):", "```diff\n" + self.diff + "\n```"]
@@ -167,8 +194,9 @@ def rodar_o_aceite(contexto: ContextoDoGoal, estado: EstadoDoGoal, criterios: Se
     with configuracao_do_aceite(contexto.area, commit) as trocados:
         isoladas = rodar_testes(aceite, rodar, criterios)
         isoladas_todos = (rodar_o_comando_de_aceite(aceite, rodar),) if todos else ()
+        leem = testes_que_citam(aceite, contexto.area, trocados)
     return AceiteNoCommit((*execucoes, *todos, *juntos), (*isoladas, *isoladas_todos), trocados, commit,
-                          diff_da_configuracao(contexto.area, commit))
+                          diff_da_configuracao(contexto.area, commit), leem)
 
 
 def _situacao(execucao: ExecucaoDeAceite) -> str:
