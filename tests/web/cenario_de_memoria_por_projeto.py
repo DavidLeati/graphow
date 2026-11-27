@@ -2,7 +2,7 @@
 
 O Projeto A tem uma sessão encerrada com trabalho (uma Evidence, um Aprendizado
 sem alcance e um promovido), uma sessão que só tem um Run e o Aprendizado antigo
-promovido a um Setor. O Projeto B tem uma sessão com trabalho e um Aprendizado
+promovido a um Setor (o dado antigo, gravado como legado, sem portão). O Projeto B tem uma sessão com trabalho e um Aprendizado
 sem alcance. O Run nasce como nasce no banco do dono: pelo evento de execução.
 """
 
@@ -10,7 +10,7 @@ from graphow.core.events import DadosCriacaoEvento, EventoLog, TipoEvento
 from graphow.core.types import OrigemEvento, PapelAutor
 from graphow.kernel.patch_models import ItemPatch
 from graphow.kernel.write_kernel import WriteKernel
-from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no
+from tests.apoio_do_livro import aresta, gravar_legado, kernel_com, no
 
 PROJETO_A: str = "proj-a"
 PROJETO_B: str = "proj-b"
@@ -49,8 +49,6 @@ def kernel_de_dois_projetos() -> WriteKernel:
     operacoes = (
         no(PROJETO_A, "Projeto"),
         no(PROJETO_B, "Projeto"),
-        no(SETOR_A, "Setor"),
-        aresta(PROJETO_A, SETOR_A, "contem"),
         *_sessao_com_trabalho(SESSAO_COM_TRABALHO_A, "ev-a"),
         aresta(PROJETO_A, SESSAO_COM_TRABALHO_A, "contem"),
         *_aprendizado(SEM_PROMOCAO_A, SESSAO_COM_TRABALHO_A, "ev-a"),
@@ -58,17 +56,26 @@ def kernel_de_dois_projetos() -> WriteKernel:
         aresta(PROMOVIDO_A, PROJETO_A, "vale_para"),
         no(SESSAO_SO_RUN_A, "Sessao", status="ativa"),
         aresta(PROJETO_A, SESSAO_SO_RUN_A, "contem"),
-        *_sessao_com_trabalho(SESSAO_ANTIGA_A, "ev-antiga", status="concluida"),
-        aresta(SETOR_A, SESSAO_ANTIGA_A, "contem"),
-        *_aprendizado(PROMOVIDO_AO_SETOR_A, SESSAO_ANTIGA_A, "ev-antiga"),
-        aresta(PROMOVIDO_AO_SETOR_A, SETOR_A, "vale_para"),
         *_sessao_com_trabalho(SESSAO_B, "ev-b", status="ativa"),
         aresta(PROJETO_B, SESSAO_B, "contem"),
         *_aprendizado(SEM_PROMOCAO_B, SESSAO_B, "ev-b"),
     )
     kernel = kernel_com(operacoes)
+    gravar_legado(kernel, _setor_e_sessao_antiga())
     adicionar_run(kernel, "run-1", SESSAO_SO_RUN_A)
     return kernel
+
+
+def _setor_e_sessao_antiga() -> tuple[ItemPatch, ...]:
+    """O Setor do Projeto A, a Sessao pendurada nele e o Aprendizado promovido ao Setor: o que só o banco antigo tem."""
+    return (
+        no(SETOR_A, "Setor"),
+        aresta(PROJETO_A, SETOR_A, "contem"),
+        *_sessao_com_trabalho(SESSAO_ANTIGA_A, "ev-antiga", status="concluida"),
+        aresta(SETOR_A, SESSAO_ANTIGA_A, "contem"),
+        *_aprendizado(PROMOVIDO_AO_SETOR_A, SESSAO_ANTIGA_A, "ev-antiga"),
+        aresta(PROMOVIDO_AO_SETOR_A, SETOR_A, "vale_para"),
+    )
 
 
 def kernel_do_alcance_lotado() -> WriteKernel:

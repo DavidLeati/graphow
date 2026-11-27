@@ -13,6 +13,7 @@ from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.server import EnderecoServidor, GraphowWebServer
 from tests.web.cliente_http import cabecalhos_de_escrita
+from tests.web.legado_da_web import andaime_antigo
 
 
 def _obter_porta_livre() -> int:
@@ -23,10 +24,10 @@ def _obter_porta_livre() -> int:
 
 
 @contextmanager
-def _servidor() -> Iterator[str]:
-    """Sobe o servidor sobre um kernel em memória e devolve a URL base."""
+def _servidor(kernel: WriteKernel | None = None) -> Iterator[str]:
+    """Sobe o servidor sobre o kernel dado (ou um em memória) e devolve a URL base."""
     porta = _obter_porta_livre()
-    servidor = GraphowWebServer(WriteKernel(InMemoryEventStore()), EnderecoServidor(porta=porta))
+    servidor = GraphowWebServer(kernel or WriteKernel(InMemoryEventStore()), EnderecoServidor(porta=porta))
     servidor.iniciar(bloqueante=False)
     time.sleep(0.05)
     try:
@@ -46,16 +47,22 @@ def _postar(url: str, corpo: dict[str, Any]) -> tuple[int, dict[str, Any]]:
 
 
 def _pendurar_decisao(base_url: str) -> None:
-    """Projeto, Setor, Sessão e uma Decision produzida pela sessão."""
+    """Projeto, Sessão sob ele e uma Decision produzida pela sessão."""
     nos = (
         {"tipo": "Projeto", "rotulo": "Projeto HTTP", "id_no": "p-http"},
-        {"tipo": "Setor", "rotulo": "Memoria", "id_no": "s-http", "contido_em": "p-http"},
-        {"tipo": "Sessao", "rotulo": "Sessao HTTP", "id_no": "sess-http", "contido_em": "s-http"},
+        {"tipo": "Sessao", "rotulo": "Sessao HTTP", "id_no": "sess-http", "contido_em": "p-http"},
         {"tipo": "Decision", "rotulo": "Decisao HTTP", "id_no": "dec-http", "sessao_id": "sess-http"},
     )
     for corpo in nos:
         status, recibo = _postar(f"{base_url}/api/nodes", corpo)
         assert status == 201 and recibo["sucesso"] is True, recibo
+
+
+def _pendurar_decisao_da_sessao_antiga(base_url: str) -> None:
+    """A Decision produzida pela Sessao que o andaime antigo já gravou."""
+    corpo = {"tipo": "Decision", "rotulo": "Decisao HTTP", "id_no": "dec-http", "sessao_id": "sess-http"}
+    status, recibo = _postar(f"{base_url}/api/nodes", corpo)
+    assert status == 201 and recibo["sucesso"] is True, recibo
 
 
 def test_registrar_promover_e_ler_a_memoria_pelo_servidor_nominal() -> None:
@@ -185,8 +192,10 @@ def test_get_memoria_de_projeto_que_nao_existe_volta_400_edge_case() -> None:
 
 def test_promover_a_um_setor_pela_rota_diz_o_projeto_a_usar_edge_case() -> None:
     """T4o4.5 pela rota: o Setor é recusado com o id do Projeto, e o Projeto e o global são aceitos."""
-    with _servidor() as base_url:
-        _pendurar_decisao(base_url)
+    kernel = WriteKernel(InMemoryEventStore())
+    andaime_antigo(kernel, projeto="p-http", setor="s-http", sessao="sess-http")  # o Setor só existe como legado
+    with _servidor(kernel) as base_url:
+        _pendurar_decisao_da_sessao_antiga(base_url)
         corpo = {"afirmacao": "x", "id_sessao": "sess-http", "origens": ["dec-http"], "id_aprendizado": "apr-http"}
         assert _postar(f"{base_url}/api/memoria/aprendizados", corpo)[0] == 201
 

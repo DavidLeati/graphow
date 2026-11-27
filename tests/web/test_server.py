@@ -10,8 +10,9 @@ from graphow.kernel.write_kernel import WriteKernel
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.web.desconexao_cliente import eh_desconexao_do_cliente
 from graphow.web.server import EnderecoServidor, GraphowWebServer
-from tests.harness.ambiente_do_hook import garantir_ambiente_do_hook
 from tests.web.cliente_http import cabecalhos_de_escrita
+from tests.apoio_do_livro import aresta
+from tests.web.legado_da_web import ambiente_do_hook, gravar, no_rotulado
 
 
 def _obter_porta_livre() -> int:
@@ -31,12 +32,17 @@ def _postar_no(base_url: str, corpo: dict[str, str]) -> dict[str, object]:
     return recibo
 
 
-def _pendurar_sessao(base_url: str) -> str:
-    """Monta Projeto, Setor e Sessao pela API para que o trabalho nasça dentro da hierarquia."""
+def _pendurar_projeto(base_url: str) -> str:
+    """Cria o Projeto pela API, para que o Goal nasça dentro da hierarquia."""
     _postar_no(base_url, {"tipo": "Projeto", "rotulo": "Projeto HTTP", "id_no": "p-http"})
-    _postar_no(base_url, {"tipo": "Setor", "rotulo": "Setor HTTP", "id_no": "s-http", "contido_em": "p-http"})
-    _postar_no(base_url, {"tipo": "Sessao", "rotulo": "Sessao HTTP", "id_no": "sess-http", "contido_em": "s-http"})
-    return "sess-http"
+    return "p-http"
+
+
+def _pendurar_goal(base_url: str) -> str:
+    """Monta Projeto e Goal pela API para que o trabalho nasça dentro da hierarquia."""
+    projeto = _pendurar_projeto(base_url)
+    _postar_no(base_url, {"tipo": "Goal", "rotulo": "Goal HTTP", "id_no": "goal-http", "contido_em": projeto})
+    return "goal-http"
 
 
 def test_servidor_http_fluxo_nominal_get_post_put() -> None:
@@ -57,8 +63,8 @@ def test_servidor_http_fluxo_nominal_get_post_put() -> None:
             assert dados["total_nos"] == 0
 
         # 2. POST /api/nodes
-        sessao_id = _pendurar_sessao(base_url)
-        _postar_no(base_url, {"tipo": "Goal", "rotulo": "Meta Via HTTP", "id_no": "g-http", "sessao_id": sessao_id})
+        projeto_id = _pendurar_projeto(base_url)
+        _postar_no(base_url, {"tipo": "Goal", "rotulo": "Meta Via HTTP", "id_no": "g-http", "contido_em": projeto_id})
 
         # 3. GET / (index.html)
         with urllib.request.urlopen(f"{base_url}/") as resp:
@@ -72,6 +78,8 @@ def test_servidor_http_fluxo_nominal_get_post_put() -> None:
 def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> None:
     """As três leituras novas da moldura respondem pelo roteador, não só pelo controlador."""
     kernel = WriteKernel(InMemoryEventStore())
+    # o Setor só existe como legado
+    gravar(kernel, no_rotulado("p", "Projeto", "Alfa"), no_rotulado("s", "Setor", "Setor Alfa"), aresta("p", "s", "contem"))
     porta = _obter_porta_livre()
     servidor = GraphowWebServer(kernel, EnderecoServidor(porta=porta))
     servidor.iniciar(bloqueante=False)
@@ -79,10 +87,6 @@ def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> N
 
     base_url = f"http://127.0.0.1:{porta}"
     try:
-        for corpo in ({"tipo": "Projeto", "rotulo": "Alfa", "id_no": "p"}, {"tipo": "Setor", "rotulo": "Setor Alfa", "id_no": "s", "contido_em": "p"}):
-            req = urllib.request.Request(f"{base_url}/api/nodes", data=json.dumps(corpo).encode("utf-8"), headers=cabecalhos_de_escrita(base_url))
-            urllib.request.urlopen(req)
-
         with urllib.request.urlopen(f"{base_url}/api/busca?termo=alfa&limite=1") as resp:
             busca = json.loads(resp.read().decode("utf-8"))
         with urllib.request.urlopen(f"{base_url}/api/ontologia") as resp:
@@ -100,7 +104,7 @@ def test_servidor_http_publica_busca_ontologia_e_escopo_por_setor_nominal() -> N
 def test_servidor_http_separa_projetos_das_sessoes_do_hook_pelo_ambito_nominal() -> None:
     """O parâmetro `ambito` chega ao controlador, e a resposta traz o total de cada raiz."""
     kernel = WriteKernel(InMemoryEventStore())
-    garantir_ambiente_do_hook(kernel, nome="meu-repo")
+    ambiente_do_hook(kernel, "meu-repo", sessao="")
     porta = _obter_porta_livre()
     servidor = GraphowWebServer(kernel, EnderecoServidor(porta=porta))
     servidor.iniciar(bloqueante=False)
@@ -162,8 +166,8 @@ def test_rotas_de_escopo_governado_retornam_404_edge_case() -> None:
 
     base_url = f"http://127.0.0.1:{porta}"
     try:
-        sessao_id = _pendurar_sessao(base_url)
-        _postar_no(base_url, {"tipo": "Goal", "rotulo": "Meta", "id_no": "g-escopo", "sessao_id": sessao_id})
+        projeto_id = _pendurar_projeto(base_url)
+        _postar_no(base_url, {"tipo": "Goal", "rotulo": "Meta", "id_no": "g-escopo", "contido_em": projeto_id})
         for metodo, caminho, corpo in (
             ("GET", "/api/escopo?goal=g-escopo", None),
             ("POST", "/api/escopo/aprovar_plano", b'{"goal":"g-escopo"}'),
@@ -205,8 +209,8 @@ def test_servidor_http_delete_elementos_edge_case() -> None:
     base_url = f"http://127.0.0.1:{porta}"
     try:
         # Cria nó
-        sessao_id = _pendurar_sessao(base_url)
-        _postar_no(base_url, {"tipo": "Task", "rotulo": "Para Deletar", "id_no": "t-del", "sessao_id": sessao_id})
+        goal_id = _pendurar_goal(base_url)
+        _postar_no(base_url, {"tipo": "Task", "rotulo": "Para Deletar", "id_no": "t-del", "contido_em": goal_id})
 
         # Deleta nó via DELETE
         payload_del = json.dumps({"tipo": "nos", "id": "t-del"}).encode("utf-8")

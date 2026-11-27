@@ -22,7 +22,7 @@ from graphow.web.vigia_do_log import VigiaDoLogExterno
 
 TEMPO_LIMITE_DE_ESPERA: float = 5.0
 INTERVALO_CURTO: float = 0.05
-ID_SESSAO: str = "sess-vigia"
+ID_GOAL: str = "goal-vigia"
 
 
 def _montar_kernel(repositorios: ConjuntoRepositorios) -> WriteKernel:
@@ -75,22 +75,20 @@ def _submeter(kernel: WriteKernel, operacoes: tuple[ItemPatch, ...], justificati
 
 
 def _montar_hierarquia(kernel: WriteKernel) -> None:
-    """Projeto, Setor e Sessao onde as notas vão nascer penduradas."""
+    """Projeto e Goal onde as tarefas vão nascer penduradas."""
     operacoes = (
         _operacao_de_no("proj-vigia", TipoNo.PROJETO, "Projeto vigiado"),
-        _operacao_de_no("setor-vigia", TipoNo.SETOR, "Setor vigiado"),
-        _operacao_de_aresta("proj-vigia", "setor-vigia", TipoAresta.CONTEM),
-        _operacao_de_no(ID_SESSAO, TipoNo.SESSAO, "Sessao vigiada"),
-        _operacao_de_aresta("setor-vigia", ID_SESSAO, TipoAresta.CONTEM),
+        _operacao_de_no(ID_GOAL, TipoNo.GOAL, "Goal vigiado"),
+        _operacao_de_aresta("proj-vigia", ID_GOAL, TipoAresta.CONTEM),
     )
     _submeter(kernel, operacoes, "hierarquia")
 
 
 def _criar_nota(kernel: WriteKernel, id_no: str) -> None:
-    """Escreve uma Note pendurada na Sessao por `produz`: dois eventos no log."""
+    """Escreve uma Task pendurada no Goal por `contem`: dois eventos no log."""
     operacoes = (
-        _operacao_de_no(id_no, TipoNo.NOTE, f"Nota {id_no}"),
-        _operacao_de_aresta(ID_SESSAO, id_no, TipoAresta.PRODUZ),
+        _operacao_de_no(id_no, TipoNo.TASK, f"Tarefa {id_no}"),
+        _operacao_de_aresta(ID_GOAL, id_no, TipoAresta.CONTEM),
     )
     _submeter(kernel, operacoes, "escrita externa")
 
@@ -118,7 +116,7 @@ def test_escrita_de_outro_kernel_chega_ao_assinante_nominal() -> None:
     fila = controlador.registrar_assinante()
 
     _criar_nota(_montar_kernel(repositorios), "nota-externa")
-    assert vigia.varrer() == 2  # a Note e a aresta `produz` que a pendura
+    assert vigia.varrer() == 2  # a Task e a aresta `contem` que a pendura
 
     evento = _esperar_evento(fila)
     assert evento.tipo_evento == TipoEvento.NO_CRIADO
@@ -168,7 +166,7 @@ def test_evento_do_proprio_processo_nao_e_publicado_duas_vezes_edge_case() -> No
     vigia.varrer()
 
     publicados = _drenar(fila)
-    assert [evento.payload["id"] for evento in publicados] == ["nota-local", "produz-nota-local"]
+    assert [evento.payload["id"] for evento in publicados] == ["nota-local", "contem-nota-local"]
 
 
 def test_historico_anterior_ao_inicio_nao_e_republicado_edge_case() -> None:

@@ -49,19 +49,23 @@ def task_da_sessao(kernel: WriteKernel, sessao: str, id_task: str, rotulo: str =
 
 
 def ambiente_do_hook(kernel: WriteKernel, nome: str = "meu-repo", sessao: str = "sess-hook") -> str:
-    """O que o SessionStart de antes deixava: Projeto `proj-<nome>`, Setor `Memoria`, a Sessao e o Run. Devolve o id do Setor."""
-    projeto, setor, run = f"proj-{nome}", f"setor-{nome}-memoria", f"run-{sessao}"
-    gravar(
-        kernel,
+    """O que o SessionStart de antes deixava: Projeto `proj-<nome>` e Setor `Memoria`, e, se há `sessao`, ela e o Run.
+
+    Devolve o id do Setor.
+    """
+    projeto, setor = f"proj-{nome}", f"setor-{nome}-memoria"
+    ambiente = (
         no_rotulado(projeto, "Projeto", nome),
         no_rotulado(setor, "Setor", "Memoria"),
         aresta(projeto, setor, "contem"),
+    )
+    run = f"run-{sessao}"
+    da_sessao = () if not sessao else (
         no_rotulado(sessao, "Sessao", f"Sessao {sessao}", status="ativa"),
         aresta(setor, sessao, "contem"),
         no_rotulado(run, "Run", f"Execucao {run}"),
         aresta(sessao, run, "produz"),
         aresta(run, sessao, "ocorreu_em"),
-        papel=PapelAutor.SISTEMA,
-        autor=AUTOR_DO_HOOK,
     )
+    gravar(kernel, *ambiente, *da_sessao, papel=PapelAutor.SISTEMA, autor=AUTOR_DO_HOOK)
     return setor

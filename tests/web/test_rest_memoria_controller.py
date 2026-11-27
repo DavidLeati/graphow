@@ -11,7 +11,8 @@ from graphow.web.dto import (
     RequisicaoRegistroDeAprendizado,
 )
 from graphow.web.rest_canvas_controller import CanvasWebController
-from tests.kernel.lotes_sob_o_projeto import aresta, kernel_com, no
+from tests.apoio_do_livro import aresta, kernel_com, no
+from tests.web.legado_da_web import gravar, no_rotulado
 from tests.web.cenario_de_memoria_por_projeto import (
     PROJETO_A,
     PROJETO_B,
@@ -36,13 +37,18 @@ from graphow.web.rest_memoria_controller import (
 
 
 def _montar() -> tuple[WriteKernel, CanvasWebController, MemoriaWebController]:
-    """Projeto, Setor e Sessão com uma Decision e uma Evidence produzidas pela sessão."""
+    """Projeto, Setor e Sessão (o andaime antigo, gravado como legado) com uma Decision e uma Evidence produzidas pela sessão."""
     kernel = WriteKernel(InMemoryEventStore())
     canvas = CanvasWebController(kernel)
+    gravar(
+        kernel,
+        no_rotulado("proj-01", "Projeto", "Projeto 1"),
+        no_rotulado("setor-01", "Setor", "Memoria"),
+        aresta("proj-01", "setor-01", "contem"),
+        no_rotulado("sess-01", "Sessao", "Sessao 1"),
+        aresta("setor-01", "sess-01", "contem"),
+    )
     requisicoes = (
-        RequisicaoNovoNo(tipo="Projeto", rotulo="Projeto 1", id_no="proj-01"),
-        RequisicaoNovoNo(tipo="Setor", rotulo="Memoria", id_no="setor-01", contido_em="proj-01"),
-        RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao 1", id_no="sess-01", contido_em="setor-01"),
         RequisicaoNovoNo(tipo="Decision", rotulo="Transacao unica por lote", id_no="dec-1", sessao_id="sess-01"),
         RequisicaoNovoNo(tipo="Evidence", rotulo="Sonda de 17 casos", id_no="ev-1", sessao_id="sess-01"),
     )
@@ -171,7 +177,7 @@ def test_painel_traz_quem_promoveu_e_com_que_papel_nominal() -> None:
 
 def test_painel_descreve_a_sessao_com_fechamento_e_estado_da_condensacao_nominal() -> None:
     """Sessão ativa: nenhuma condensação. Encerrada com trabalho: pendente, sem gravar nada. Com a Note: feita."""
-    _, canvas, memoria = _montar()
+    kernel, canvas, memoria = _montar()
 
     ativa = memoria.obter_memoria().sessoes[0]
     assert ativa.id == "sess-01" and ativa.status == "ativa"
@@ -184,14 +190,11 @@ def test_painel_descreve_a_sessao_com_fechamento_e_estado_da_condensacao_nominal
     assert encerrada.status == "concluida"
     assert encerrada.condensacao == CONDENSACAO_PENDENTE
 
-    nota = RequisicaoNovoNo(
-        tipo="Note",
-        rotulo="Condensacao",
-        id_no="note-cond",
-        sessao_id="sess-01",
-        propriedades={"acao": ACAO_DE_CONDENSACAO, "id_alvo": "sess-01", "corpo": "vigora dec-1"},
+    gravar(  # a Note de condensação é legado: o banco antigo a guarda, o portão de hoje não a cria
+        kernel,
+        no_rotulado("note-cond", "Note", "Condensacao", acao=ACAO_DE_CONDENSACAO, id_alvo="sess-01", corpo="vigora dec-1"),
+        aresta("sess-01", "note-cond", "produz"),
     )
-    assert canvas.criar_no(nota).sucesso
     condensada = memoria.obter_memoria().sessoes[0]
     assert condensada.condensacao == CONDENSACAO_FEITA
     assert condensada.id_condensacao == "note-cond"
@@ -199,8 +202,8 @@ def test_painel_descreve_a_sessao_com_fechamento_e_estado_da_condensacao_nominal
 
 def test_sessoes_saem_da_mais_recente_para_a_mais_antiga_nominal() -> None:
     """A sessão de hoje interessa mais que a do mês passado."""
-    _, canvas, memoria = _montar()
-    assert canvas.criar_no(RequisicaoNovoNo(tipo="Sessao", rotulo="Sessao 2", id_no="sess-02", contido_em="setor-01")).sucesso
+    kernel, canvas, memoria = _montar()
+    gravar(kernel, no_rotulado("sess-02", "Sessao", "Sessao 2"), aresta("setor-01", "sess-02", "contem"))
     # Só a sessão com trabalho aparece por padrão (T4o4.3): a segunda precisa ter produzido algo.
     assert canvas.criar_no(RequisicaoNovoNo(tipo="Decision", rotulo="Outra", id_no="dec-2", sessao_id="sess-02")).sucesso
 
