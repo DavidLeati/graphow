@@ -103,8 +103,17 @@ def test_vista_traz_onde_aprendizados_sessao_anterior_e_protocolo_nominal() -> N
     assert "status concluida | 2 Aprendizado, 1 Decision, 1 Evidence" in texto
     assert "vigora: dec-1" in texto
     assert TITULO_DO_PROTOCOLO in texto
-    assert "`ler_vista` na sessao sess-nova" in texto
+    assert "`ler_vista`" in texto
     assert TITULO_DA_SESSAO_RETOMADA not in texto
+
+
+def test_a_vista_termina_no_mesmo_protocolo_do_aperto_de_mao_nominal() -> None:
+    """T4l1.4: as linhas finais da vista sao, uma a uma, as que o servidor MCP declara em `instructions`."""
+    from graphow.context.protocolo import montar_protocolo
+
+    vista = _vista(_ambiente())
+
+    assert vista[-len(montar_protocolo()):] == montar_protocolo()
 
 
 def test_primeira_sessao_sem_aprendizados_diz_isso_edge_case() -> None:

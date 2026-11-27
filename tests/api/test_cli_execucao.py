@@ -293,7 +293,8 @@ def test_harness_de_inicio_imprime_a_vista_de_retomada_nominal(tmp_path: Path) -
     assert codigo == CODIGO_SUCESSO
     assert any(linha.startswith("## Memoria do graphow") for linha in console.linhas)
     assert any("Protocolo de memoria do graphow" in linha for linha in console.linhas)
-    assert any("`ler_vista` na sessao sess-do-hook" in linha for linha in console.linhas)
+    assert any("Sessao sess-do-hook" in linha for linha in console.linhas)
+    assert any("`ler_vista`" in linha for linha in console.linhas)
 
 
 def test_harness_de_fim_nao_imprime_a_vista_edge_case(tmp_path: Path) -> None:

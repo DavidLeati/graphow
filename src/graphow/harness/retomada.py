@@ -95,7 +95,7 @@ def montar_vista_de_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]:
         *_linhas_de_memoria_por_fazer(projeto.id, pedido.view),
         *_linhas_de_promocao_pendente(projeto.id, pedido.view),
         "",
-        *montar_protocolo(id_sessao=pedido.id_sessao),
+        *montar_protocolo(),
     )
 
 
@@ -106,7 +106,7 @@ def _vista_sem_projeto(pedido: PedidoDeRetomada) -> tuple[str, ...]:
         f"Sessao {pedido.id_sessao}",
         SEM_PROJETO,
         "",
-        *montar_protocolo(id_sessao=pedido.id_sessao),
+        *montar_protocolo(),
     )
 
 

@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-25 módulos · 3134 linhas · 29 classes
+25 módulos · 3126 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -28,7 +28,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
 | [`context/politicas.py`](#contextpoliticas) | 270 | A política da vista: a do humano, a única que lê o grafo. |
-| [`context/protocolo.py`](#contextprotocolo) | 49 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
+| [`context/protocolo.py`](#contextprotocolo) | 41 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 160 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 75 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
 | [`context/secoes.py`](#contextsecoes) | 280 | Seções que compõem uma vista de contexto e sua ordem de descarte. |
@@ -378,12 +378,11 @@ O protocolo da memória dito ao agente: o mesmo texto no hook de início e no ap
 | :--- | :--- | :--- |
 | `TITULO_DO_PROTOCOLO` | `str` | `'Protocolo de memoria do graphow'` |
 | `NOME_DO_SERVIDOR_MCP` | `str` | `'graphow'` |
-| `PASSOS_DO_PROTOCOLO` | `tuple[str, ...]` | `('Durante o trabalho, registre no grafo o que descobriu e decidiu, assi…` |
-| `PASSO_DO_BANCO` | `str` | `'Nao edite o banco por fora: toda escrita passa pelas ferramentas.'` |
+| `PASSOS_DO_PROTOCOLO` | `tuple[str, ...]` | `("Comece por `ler_vista` na sua Sessao ou no Projeto e leia 'Aprendizad…` |
 
 ### Funções do módulo
 
-- `montar_protocolo() -> tuple[str, ...]` — As linhas do protocolo, numeradas, com a sessão quando o hook a conhece.
+- `montar_protocolo() -> tuple[str, ...]` — As linhas do protocolo, numeradas: as mesmas no hook de início e no aperto de mão do MCP.
 
 ## `context/renderizacao.py`
 

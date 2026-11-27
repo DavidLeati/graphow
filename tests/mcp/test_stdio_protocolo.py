@@ -143,13 +143,13 @@ def test_initialize_declara_o_protocolo_da_memoria_em_instructions_nominal() -> 
 
 
 def test_initialize_nao_descreve_politica_nem_arbitro_nominal() -> None:
-    """T4j3.2: o aperto de mao nao fala de governanca: o ultimo passo e so o do banco."""
+    """T4j3.2: o aperto de mao nao fala de governanca; T4l1: o ultimo passo diz quem promove e fecha no banco."""
     despachante, canal = _montar_despachante("humano")
     despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
 
     instrucoes = canal.mensagens[0]["result"]["instructions"]
 
-    assert instrucoes.endswith("Nao edite o banco por fora: toda escrita passa pelas ferramentas.")
+    assert instrucoes.endswith("Nao edite o banco por fora.")
     assert "arbitro" not in instrucoes and "Governanca" not in instrucoes
 
 
@@ -164,3 +164,13 @@ def test_toda_ferramenta_citada_nas_instrucoes_do_servidor_existe_edge_case() ->
     citadas = set(re.findall(r"`([^`]+)`", instrucoes)) - {"graphow"}
 
     assert citadas and citadas <= listadas == set(AS_DOZE), citadas - listadas
+
+
+def test_aperto_de_mao_e_hook_imprimem_o_mesmo_protocolo_nominal() -> None:
+    """T4l1.4: o texto das `instructions` e as linhas que a vista de retomada imprime sao um so."""
+    from graphow.context.protocolo import montar_protocolo
+
+    despachante, canal = _montar_despachante("humano")
+    despachante.despachar({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+
+    assert canal.mensagens[0]["result"]["instructions"] == "\n".join(montar_protocolo())
