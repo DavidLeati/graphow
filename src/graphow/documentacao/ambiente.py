@@ -7,7 +7,7 @@ caminho do executável que está rodando, prontos para colar no settings.json ou
 para o `graphow setup` mesclar nele.
 
 O que versões anteriores mesclavam para a orquestração por subagentes (as
-permissões dos servidores MCP de cada papel e o hook SubagentStop, que gravava
+permissões dos servidores MCP de cada papel, as das ferramentas que o servidor perdeu e o hook SubagentStop, que gravava
 um Run por subagente que o condutor despachava) fica listado como obsoleto: a
 mescla o tira do settings.json.
 """
@@ -37,12 +37,34 @@ FERRAMENTAS_DE_LEITURA_DA_SESSAO: tuple[str, ...] = (
     "buscar",
     "questoes",
 )
-# As permissões dos servidores MCP por papel dos subagentes que saíram: a mescla as remove.
+# As dezessete ferramentas do servidor da sessão que a T4g2 apagou. O log antigo as cita e o
+# servidor não as conhece mais; a mescla tira do settings.json a permissão de cada uma.
+FERRAMENTAS_REMOVIDAS_DO_SERVIDOR: tuple[str, ...] = (
+    "propor_patch",
+    "abrir_questao",
+    "proximas_tarefas",
+    "assumir_tarefa",
+    "liberar_tarefa",
+    "minhas_questoes",
+    "aguardar_resposta",
+    "criar_projeto",
+    "criar_setor",
+    "criar_sessao",
+    "criar_tarefa",
+    "concluir_tarefa",
+    "configurar_autonomia_projeto",
+    "configurar_governanca",
+    "excluir_em_lote",
+    "excluir_projeto",
+    "encerrar_sessao",
+)
+# As permissões dos servidores MCP por papel dos subagentes que saíram e as das ferramentas removidas: a mescla as remove.
 PERMISSOES_OBSOLETAS: tuple[str, ...] = (
     "mcp__graphow-condutor",
     "mcp__graphow-executor",
     "mcp__graphow-revisor",
     "mcp__graphow-arbitro",
+    *(f"mcp__{NOME_DO_SERVIDOR_DA_SESSAO}__{nome}" for nome in FERRAMENTAS_REMOVIDAS_DO_SERVIDOR),
 )
 
 

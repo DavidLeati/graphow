@@ -7,6 +7,7 @@ import pytest
 
 from graphow.documentacao.ambiente import ConfiguracaoDoAmbiente
 from graphow.documentacao.settings_claude import MescladorDeSettings, SettingsInvalido, e_hook_do_harness
+from tests.compat.ferramentas_removidas import AS_DEZESSETE_REMOVIDAS
 
 CONFIGURACAO: ConfiguracaoDoAmbiente = ConfiguracaoDoAmbiente("C:/venv/Scripts/graphow.exe", "david")
 
@@ -75,6 +76,34 @@ def test_mesclar_de_novo_nao_duplica_nada_edge_case(tmp_path: Path) -> None:
 
     assert caminho.read_text(encoding="utf-8") == primeira
     assert resultado.permissoes_acrescentadas == ()
+
+
+def test_mescla_tira_so_as_permissoes_das_ferramentas_removidas_nominal(tmp_path: Path) -> None:
+    """T4n3.2: de cinco regras, saem as três das ferramentas que a T4g2 apagou; as outras duas ficam."""
+    caminho = tmp_path / "settings.json"
+    removidas = [f"mcp__graphow__{nome}" for nome in AS_DEZESSETE_REMOVIDAS[:3]]
+    que_ficam = ["mcp__graphow__ler_vista", "Bash(git status:*)"]
+    caminho.write_text(json.dumps({"permissions": {"allow": [*removidas, *que_ficam]}}), encoding="utf-8")
+
+    resultado = MescladorDeSettings(caminho, CONFIGURACAO).mesclar()
+
+    assert resultado.permissoes_removidas == tuple(removidas)
+    permitidas = _ler(caminho)["permissions"]["allow"]
+    assert permitidas[:2] == que_ficam
+    assert not set(removidas) & set(permitidas)
+
+
+def test_mescla_tira_as_dezessete_removidas_e_nenhuma_outra_edge_case(tmp_path: Path) -> None:
+    """T4n3.2: as dezessete saem juntas; uma regra de outro servidor com o mesmo nome fica."""
+    caminho = tmp_path / "settings.json"
+    todas = [f"mcp__graphow__{nome}" for nome in AS_DEZESSETE_REMOVIDAS]
+    alheia = f"mcp__outro__{AS_DEZESSETE_REMOVIDAS[0]}"
+    caminho.write_text(json.dumps({"permissions": {"allow": [*todas, alheia]}}), encoding="utf-8")
+
+    resultado = MescladorDeSettings(caminho, CONFIGURACAO).mesclar()
+
+    assert set(resultado.permissoes_removidas) == set(todas)
+    assert alheia in _ler(caminho)["permissions"]["allow"]
 
 
 def test_settings_que_nao_e_json_e_recusado_sem_sobrescrever_edge_case(tmp_path: Path) -> None:
