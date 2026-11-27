@@ -1,192 +1,156 @@
-// Testes do que a aba Configurações decide sem DOM: as linhas da tabela, a origem de cada
-// valor, os cartões por escopo, os corpos de escrita e o HTML dos trechos principais,
-// rodados por `node --test`. tests/web/test_javascript.py os chama pela suíte do pytest.
+// Testes da aba Configurações, que mostra o modo de cada Projeto e dos Goals abertos dele
+// (T4j2): os textos e o corpo da escrita (sem DOM), o HTML dos cartões e a tela com a API
+// trocada por uma de mentira. Rodados por `node --test`; tests/web/test_javascript.py os
+// chama pela suíte do pytest.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { api } from "../../../src/graphow/web/static/js/api.js";
 import {
-  cartoesDoEscopo, corpoDoGesto, corpoDoPreset, linhasDaTabela, mensagemDeRecusa, nomeDoValor, operacaoDoFormulario,
-  ehGestoInteiro, pedeNumero, rotuloDaOrigem, valorDoCampoNumerico, valorDoCatalogo,
+  corpoDoModo, mensagemDeRecusa, nomeDoModo, ordenarProjetos, textoDaOrigem, textoDoGoal,
 } from "../../../src/graphow/web/static/js/configuracoes_modelo.js";
-import {
-  htmlDaAuditoria, htmlDaNotaDaTabela, htmlDaOperacao, htmlDaTabela, htmlDosCartoes,
-} from "../../../src/graphow/web/static/js/configuracoes_html.js";
+import { htmlDosCartoes, htmlDosGoals, htmlDosProjetos } from "../../../src/graphow/web/static/js/configuracoes_html.js";
+import { ConfiguracoesView } from "../../../src/graphow/web/static/js/configuracoes_view.js";
 
-const CATALOGO = {
-  gestos: [
-    { gesto: "responder_questao", descricao: "Responder", valores: ["arbitro", "humano"] },
-    { gesto: "max_correcoes", descricao: "Correções", valores: [0, 1, 2, 3, 4, 5], minimo: 0, maximo: 5, padrao: 2 },
-    { gesto: "teto_expansao", descricao: "Teto", valores: [], minimo: 0, maximo: 500, padrao: 0 },
-  ],
-  presets: [
-    { preset: "governanca_maxima", descricao: "Tudo humano" },
-    { preset: "arbitragem_maxima", descricao: "Árbitro decide" },
-    { preset: "personalizada", descricao: "Você escolhe" },
-  ],
-  presets_do_projeto: [
-    { preset: "herdar", descricao: "Segue a global" },
-    { preset: "governanca_maxima", descricao: "Tudo humano" },
-    { preset: "arbitragem_maxima", descricao: "Árbitro decide" },
-    { preset: "personalizada", descricao: "Você escolhe" },
-  ],
-  operacao: {
-    gravacao_do_gerente: { descricao: "Quando o gerente grava", valores: ["apos_aprovacao", "durante_alinhamento"], padrao: "apos_aprovacao" },
-  },
+const ALFA = {
+  id_projeto: "proj-a", rotulo: "Alfa", modo: "autonomo", declarado: false,
+  origem: "convertido de governanca-global: arbitragem_maxima",
+  goals: [{ id: "goal-1", rotulo: "Meta <um>", modo: "autonomo", origem_do_modo: "--modo" }],
 };
+const BETA = { id_projeto: "proj-b", rotulo: "Beta", modo: "supervisionado", declarado: true, origem: "modo do Projeto proj-b", goals: [] };
+const GAMA = { id_projeto: "proj-c", rotulo: "Gama", modo: "supervisionado", declarado: false, origem: "padrao", goals: [] };
 
-const GLOBAL = {
-  catalogo: CATALOGO,
-  configuracao: { preset: "arbitragem_maxima", personalizada: { excluir: "arbitro" } },
-  politica_efetiva: { responder_questao: "arbitro", max_correcoes: 2 },
-  origens: { responder_questao: "preset:arbitragem_maxima", max_correcoes: "preset:arbitragem_maxima" },
-};
-
-const PROJETO_PERSONALIZADO = {
-  configuracao: { preset: "personalizada", personalizada: { responder_questao: "humano" } },
-  politica_global: { responder_questao: "arbitro", max_correcoes: 2 },
-  politica_efetiva: { responder_questao: "humano", max_correcoes: 2 },
-  origens: { responder_questao: "projeto", max_correcoes: "global" },
-  operacao: { gravacao_do_gerente: "durante_alinhamento" },
-};
-
-test("a origem do valor vira texto curto e o legado continua legível", () => {
-  assert.equal(rotuloDaOrigem("global"), "global");
-  assert.equal(rotuloDaOrigem("projeto"), "projeto");
-  assert.equal(rotuloDaOrigem("legado:nivel_autonomia"), "legado");
-  assert.equal(rotuloDaOrigem("preset:arbitragem_maxima"), "preset");
-  assert.equal(rotuloDaOrigem("projeto:proj-x"), "projeto proj-x");
+test("os dois modos tem nome legivel e um valor desconhecido aparece como veio", () => {
+  assert.equal(nomeDoModo("supervisionado"), "Supervisionado");
+  assert.equal(nomeDoModo("autonomo"), "Autônomo");
+  assert.equal(nomeDoModo("livre"), "livre");
+  assert.equal(nomeDoModo(null), "sem modo");
 });
 
-test("o projeto ganha o cartão Herdar do global, na frente; o global não o tem", () => {
-  assert.deepEqual(cartoesDoEscopo(CATALOGO, true).map((cartao) => cartao.preset), ["herdar", "governanca_maxima", "arbitragem_maxima", "personalizada"]);
-  assert.deepEqual(cartoesDoEscopo(CATALOGO, false).map((cartao) => cartao.preset), ["governanca_maxima", "arbitragem_maxima", "personalizada"]);
+test("a origem diz se o modo esta no Projeto, veio da conversao ou e o padrao", () => {
+  assert.equal(textoDaOrigem(BETA), "Definido no Projeto.");
+  assert.match(textoDaOrigem(ALFA), /Ainda não definido no Projeto: convertido de governanca-global: arbitragem_maxima\./);
+  assert.match(textoDaOrigem(GAMA), /^Padrão: nenhum modo definido/);
 });
 
-test("a tabela só é editável na Personalizada, e o projeto sabe o que herdaria", () => {
-  assert.ok(linhasDaTabela(CATALOGO, GLOBAL, false).every((linha) => !linha.editavel));
-  const linhas = linhasDaTabela(CATALOGO, PROJETO_PERSONALIZADO, true);
-  assert.ok(linhas.every((linha) => linha.editavel));
-  const [responder, correcoes] = linhas;
-  assert.equal(responder.sobrescrito, true);
-  assert.equal(responder.herdaria, "arbitro");
-  assert.equal(correcoes.sobrescrito, false);
-  assert.equal(correcoes.origem, "global");
+test("o Goal mostra o modo que o laco gravou e de onde veio, ou diz que nenhum laco o conduz", () => {
+  assert.equal(textoDoGoal({ modo: "autonomo", origem_do_modo: "--modo" }), "Autônomo (origem: pedido do --modo)");
+  assert.equal(textoDoGoal({ modo: "supervisionado", origem_do_modo: "modo do Projeto proj-a" }), "Supervisionado (origem: modo do Projeto proj-a)");
+  assert.equal(textoDoGoal({ modo: "supervisionado", origem_do_modo: "" }), "Supervisionado");
+  assert.equal(textoDoGoal({ modo: null, origem_do_modo: "" }), "O orquestrador ainda não conduz este Goal.");
 });
 
-test("o corpo de um gesto leva só ele; o de um preset não leva a personalizada", () => {
-  assert.deepEqual(corpoDoGesto("excluir", "arbitro"), { personalizada: { excluir: "arbitro" } });
-  assert.deepEqual(corpoDoPreset("governanca_maxima"), { preset: "governanca_maxima" });
+test("o corpo da escrita leva so o modo, e a recusa mostra o primeiro problema", () => {
+  assert.deepEqual(corpoDoModo("autonomo"), { modo: "autonomo" });
+  assert.equal(mensagemDeRecusa({ problemas: ["o valor 'x' não é um modo"], mensagem: "Modo invalido" }), "o valor 'x' não é um modo");
+  assert.equal(mensagemDeRecusa({ mensagem: "Projeto nao encontrado" }), "Projeto nao encontrado");
+  assert.equal(mensagemDeRecusa(null), "recusado pelo servidor");
 });
 
-test("o valor escolhido volta como o catálogo o declara: o inteiro de max_correcoes não vira texto", () => {
-  assert.equal(valorDoCatalogo([0, 1, 2], "2"), 2);
-  assert.equal(valorDoCatalogo(["arbitro", "humano"], "humano"), "humano");
-  assert.equal(valorDoCatalogo(["arbitro"], "inexistente"), undefined);
-  assert.equal(nomeDoValor("max_correcoes", 1), "1 reprovação");
-  assert.equal(nomeDoValor("max_correcoes", 3), "3 reprovações");
+test("os Projetos com Goal aberto vem primeiro, depois pelo rotulo, sem mexer na lista recebida", () => {
+  const lista = [GAMA, BETA, ALFA];
+  assert.deepEqual(ordenarProjetos(lista).map((projeto) => projeto.rotulo), ["Alfa", "Beta", "Gama"]);
+  assert.deepEqual(lista.map((projeto) => projeto.rotulo), ["Gama", "Beta", "Alfa"]);
 });
 
-test("a operação em branco apaga as propriedades, e a cheia vai como o backend aceita", () => {
-  const vazia = operacaoDoFormulario({ gravacao_do_gerente: "  " });
-  assert.deepEqual(vazia.corpo.operacao, { gravacao_do_gerente: null });
-  const cheia = operacaoDoFormulario({ gravacao_do_gerente: "durante_alinhamento" });
-  assert.deepEqual(cheia.corpo.operacao, { gravacao_do_gerente: "durante_alinhamento" });
+test("os cartoes marcam o modo que vale e a escrita em curso os desabilita", () => {
+  const html = htmlDosCartoes(ALFA, false);
+  assert.equal((html.match(/role="radio"/g) || []).length, 2);
+  assert.match(html, /aria-checked="true"\s+data-projeto="proj-a" data-modo="autonomo"/);
+  assert.match(html, /aria-checked="false"\s+data-projeto="proj-a" data-modo="supervisionado"/);
+  assert.doesNotMatch(html, /disabled/);
+  assert.equal((htmlDosCartoes(ALFA, true).match(/disabled/g) || []).length, 2);
 });
 
-test("a recusa do servidor leva os problemas, sem repeti-los quando a mensagem já os traz", () => {
-  assert.match(mensagemDeRecusa({ mensagem: "Invalida", problemas: ["gesto x"] }), /gesto x/);
-  assert.equal(mensagemDeRecusa({ mensagem: "Invalida: gesto x", problemas: ["gesto x"] }), "Invalida: gesto x");
+test("os Goals abertos sao so leitura: o nome vai ao canvas e o texto escapa", () => {
+  const html = htmlDosGoals(ALFA.goals);
+  assert.match(html, /data-ir="goal-1"/);
+  assert.match(html, /Meta &lt;um&gt;/);
+  assert.match(html, /Autônomo \(origem: pedido do --modo\)/);
+  assert.doesNotMatch(html, /data-modo=|<select|<input/);
+  assert.match(htmlDosGoals([]), /Nenhum Goal aberto\./);
 });
 
-test("os cartões marcam o preset ativo e o Herdar diz qual global vale", () => {
-  const html = htmlDosCartoes({ catalogo: CATALOGO, dados: { configuracao: { preset: "herdar" } }, global: GLOBAL, ehProjeto: true, gravando: false });
-  assert.match(html, /aria-checked="true" data-preset="herdar"/);
-  assert.match(html, /Arbitragem máxima<\/strong>/);
-  assert.equal((html.match(/aria-checked="true"/g) || []).length, 1);
+test("a lista traz uma secao por Projeto, e sem Projeto avisa", () => {
+  const html = htmlDosProjetos([BETA, ALFA], false);
+  assert.deepEqual(html.match(/data-projeto-secao="[^"]*"/g), ['data-projeto-secao="proj-a"', 'data-projeto-secao="proj-b"']);
+  assert.match(htmlDosProjetos([], false), /Nenhum Projeto no grafo ainda\./);
 });
 
-test("nos presets fixos a tabela é leitura e a nota diz que só a Personalizada muda", () => {
-  const dados = { ...GLOBAL };
-  const linhas = linhasDaTabela(CATALOGO, dados, false);
-  const tabela = htmlDaTabela(linhas, false);
-  assert.doesNotMatch(tabela, /<select/);
-  assert.match(tabela, /Promoção global/);
-  assert.match(tabela, /Alterar a governança/);
-  const nota = htmlDaNotaDaTabela({ dados, global: GLOBAL, ehProjeto: false });
-  assert.match(nota, /Só a Personalizada muda/);
-  assert.match(nota, /1 gesto/);
+test("api.modos le pelo ramo e api.gravarModoDoProjeto faz PUT com o token na rota do Projeto", async () => {
+  const pedidos = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes = {}) => {
+    pedidos.push({ url, opcoes });
+    return { ok: true, json: async () => (url === "/api/identity" ? { token: "tok" } : { sucesso: true }) };
+  };
+  try {
+    await api.modos("main");
+    await api.gravarModoDoProjeto("proj a", { modo: "autonomo", ramo_id: "main" });
+  } finally {
+    globalThis.fetch = original;
+  }
+  const reais = pedidos.filter((pedido) => pedido.url !== "/api/identity");
+  assert.equal(reais[0].url, "/api/modos?ramo=main");
+  assert.equal(reais[1].url, "/api/projetos/proj%20a/modo");
+  assert.equal(reais[1].opcoes.method, "PUT");
+  assert.equal(reais[1].opcoes.headers["X-Graphow-Token"], "tok");
+  assert.deepEqual(JSON.parse(reais[1].opcoes.body), { modo: "autonomo", ramo_id: "main" });
 });
 
-test("na Personalizada do projeto cada gesto é um seletor com a opção Herdar", () => {
-  const linhas = linhasDaTabela(CATALOGO, PROJETO_PERSONALIZADO, true);
-  const tabela = htmlDaTabela(linhas, false);
-  assert.equal((tabela.match(/<select/g) || []).length, 2);
-  assert.match(tabela, /Herdar \(global: Humano e árbitro\)/);
-  assert.match(tabela, /value="humano" selected/);
+function telaDeMentira() {
+  const corpo = { innerHTML: "" };
+  const ouvintes = {};
+  const raiz = {
+    innerHTML: "",
+    addEventListener: (tipo, funcao) => { ouvintes[tipo] = funcao; },
+    querySelector: () => corpo,
+  };
+  const abertos = [];
+  const acoes = { mostrarNoCanvas: (id) => abertos.push(id) };
+  const view = new ConfiguracoesView(raiz, { state: { currentBranch: "main" }, indice: { no: () => null }, acoes });
+  return { view, corpo, ouvintes, abertos };
+}
+
+function cliqueEm(seletor, dados) {
+  return { target: { closest: (procurado) => (procurado === seletor ? { dataset: dados, getAttribute: () => "false" } : null) } };
+}
+
+test("a tela lista os Projetos que o servidor devolve e mostra o erro quando nao ha o que listar", async () => {
+  const original = api.modos;
+  const { view, corpo } = telaDeMentira();
+  try {
+    api.modos = async () => ({ sucesso: false, mensagem: "falhou" });
+    await view.abrir();
+    assert.match(corpo.innerHTML, /mod-alerta[\s\S]*falhou/);
+    api.modos = async () => ({ sucesso: true, versao_log: 3, projetos: [ALFA, BETA] });
+    await view.atualizar();
+  } finally {
+    api.modos = original;
+  }
+  assert.match(corpo.innerHTML, /data-projeto-secao="proj-a"/);
+  assert.match(corpo.innerHTML, /data-projeto-secao="proj-b"/);
 });
 
-test("a operação mostra o que está gravado e só a gravação do gerente", () => {
-  const html = htmlDaOperacao(CATALOGO, { gravacao_do_gerente: "durante_alinhamento" }, false);
-  assert.match(html, /<option value="durante_alinhamento" selected>/);
-  assert.deepEqual(html.match(/data-campo-operacao="[^"]*"/g), ['data-campo-operacao="gravacao_do_gerente"']);
-  assert.doesNotMatch(html, /<input|<textarea/);
-});
-
-test("a gravação do gerente é um seletor que mostra o padrão quando o projeto não a definiu", () => {
-  const vazio = htmlDaOperacao(CATALOGO, { gravacao_do_gerente: "" }, false);
-  assert.match(vazio, /<option value="" selected>Padrão \(Após a aprovação\)<\/option>/);
-  const definido = htmlDaOperacao(CATALOGO, { gravacao_do_gerente: "durante_alinhamento" }, false);
-  assert.match(definido, /<option value="durante_alinhamento" selected>Durante o alinhamento<\/option>/);
-});
-
-test("a auditoria lista seq, autor e ids tocados, sem campo de justificativa", () => {
-  const html = htmlDaAuditoria({
-    sucesso: true,
-    total: 3,
-    eventos: [{ seq: 41, instante: "2026-10-02T10:00:00+00:00", autor: "arbitro-1", papel: "arbitro", tipo: "no_atualizado", justificativa: null, ids_tocados: ["q1"] }],
-  });
-  assert.match(html, /#41/);
-  assert.match(html, /arbitro-1/);
-  assert.match(html, /data-ir="q1"/);
-  assert.doesNotMatch(html, /justificativa/i);
-  assert.match(htmlDaAuditoria({ sucesso: true, total: 0, eventos: [] }), /ainda não fez nenhum gesto/);
-});
-
-test("o catálogo distingue o gesto inteiro de lista curta do que pede um campo numérico", () => {
-  const [, correcoes, teto] = CATALOGO.gestos;
-  assert.equal(ehGestoInteiro(teto), true);
-  assert.equal(ehGestoInteiro(CATALOGO.gestos[0]), false);
-  assert.equal(pedeNumero(correcoes), false);
-  assert.equal(pedeNumero(teto), true);
-  assert.equal(pedeNumero(undefined), false);
-});
-
-test("o campo numérico respeita o domínio, e vazio só herda no projeto", () => {
-  const [, , teto] = CATALOGO.gestos;
-  assert.equal(valorDoCampoNumerico(teto, "40", false), 40);
-  assert.equal(valorDoCampoNumerico(teto, "0", true), 0);
-  assert.equal(valorDoCampoNumerico(teto, "501", false), undefined);
-  assert.equal(valorDoCampoNumerico(teto, "-1", false), undefined);
-  assert.equal(valorDoCampoNumerico(teto, "2,5", false), undefined);
-  assert.equal(valorDoCampoNumerico(teto, "  ", true), "herdar");
-  assert.equal(valorDoCampoNumerico(teto, "", false), undefined);
-});
-
-test("os gestos do escopo têm nome legível e o teto zero diz que está desligado", () => {
-  assert.equal(nomeDoValor("teto_expansao", 0), "Desligado");
-  assert.equal(nomeDoValor("teto_expansao", 12), "12 Tasks");
-  assert.equal(nomeDoValor("limiar_desvio_por_raiz", 1), "1 Task");
-  assert.equal(nomeDoValor("limiar_desvio_por_goal", 5), "5 Tasks");
-  const [, , teto] = linhasDaTabela(CATALOGO, PROJETO_PERSONALIZADO, true);
-  assert.equal(teto.numerico, true);
-  assert.equal(teto.minimo, 0);
-  assert.equal(teto.maximo, 500);
-});
-
-test("na tabela editável o gesto numérico vira campo com limites e o de lista segue select", () => {
-  const html = htmlDaTabela(linhasDaTabela(CATALOGO, PROJETO_PERSONALIZADO, true), false);
-  assert.match(html, /<input[^>]*type="number"[^>]*min="0"[^>]*max="500"[^>]*data-gesto="teto_expansao"/);
-  assert.match(html, /<select[^>]*data-gesto="max_correcoes"/);
-  assert.match(html, /placeholder="herdar/);
+test("escolher o outro cartao grava o modo no Projeto e relê; o Goal abre no canvas", async () => {
+  const originais = { modos: api.modos, gravar: api.gravarModoDoProjeto, document: globalThis.document, setTimeout: globalThis.setTimeout };
+  const gravacoes = [];
+  const { view, corpo, ouvintes, abertos } = telaDeMentira();
+  globalThis.document = { getElementById: () => ({ appendChild() {} }), createElement: () => ({ addEventListener() {}, remove() {}, appendChild() {} }) };
+  globalThis.setTimeout = () => 0;
+  try {
+    api.modos = async () => ({ sucesso: true, projetos: [{ ...BETA, modo: gravacoes.length ? "autonomo" : "supervisionado" }] });
+    api.gravarModoDoProjeto = async (id, payload) => { gravacoes.push({ id, payload }); return { sucesso: true }; };
+    await view.abrir();
+    await ouvintes.click(cliqueEm("[data-modo]", { projeto: "proj-b", modo: "autonomo" }));
+    await new Promise((resolver) => originais.setTimeout(resolver, 0));
+    ouvintes.click(cliqueEm("[data-ir]", { ir: "goal-9" }));
+  } finally {
+    Object.assign(api, { modos: originais.modos, gravarModoDoProjeto: originais.gravar });
+    Object.assign(globalThis, { document: originais.document, setTimeout: originais.setTimeout });
+  }
+  assert.deepEqual(gravacoes, [{ id: "proj-b", payload: { modo: "autonomo", ramo_id: "main" } }]);
+  assert.match(corpo.innerHTML, /aria-checked="true"\s+data-projeto="proj-b" data-modo="autonomo"/);
+  assert.deepEqual(abertos, ["goal-9"]);
 });

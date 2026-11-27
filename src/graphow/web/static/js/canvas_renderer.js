@@ -338,7 +338,6 @@ export class CanvasRenderer {
     const situacao = statusDe(node);
     const statusBadge = situacao && (node.propriedades?.status || node.propriedades?.estado)
       ? `<span class="badge badge-status">${escapeHtml(situacao)}</span>` : "";
-    const lockBadge = node.lock_ativo ? `<span class="badge badge-locked">🔒 ${escapeHtml(node.lock_ativo)}</span>` : "";
     const blockBadge = node.esta_bloqueado ? `<span class="badge badge-blocked">⚠️ Bloqueado</span>` : "";
 
     // Tudo o que vem do grafo passa por escapeHtml: status, posse, tipo e id
@@ -354,7 +353,6 @@ export class CanvasRenderer {
           <div class="node-title" title="${escapeHtml(node.rotulo)}">${escapeHtml(node.rotulo)}</div>
           <div class="node-meta">
             ${statusBadge}
-            ${lockBadge}
             ${blockBadge}
           </div>
           ${this.montarProgressoDaSubarvore(node)}

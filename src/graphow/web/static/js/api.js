@@ -83,13 +83,8 @@ export const api = {
   promoverAprendizado: (corpo) => pedir("/api/memoria/promocoes", comCorpo("POST", corpo)),
   // O rastro do Criterio no Goal que ele escopa: testes, fatias, verificação e achados (o mesmo do `--rastro`).
   rastro: (criterio, ramo) => pedir(`/api/rastro?${montarQuery({ criterio, ramo })}`),
-  // Gesto humano: devolve a posse de qualquer dono, para a tarefa que um agente deixou travada.
-  liberarPosse: (id, ramo) => pedir(`/api/tarefas/${encodeURIComponent(id)}/liberar-posse`, comCorpo("POST", { ramo_id: ramo })),
   salvarLayout: (corpo) => pedir("/api/layout", comCorpo("PUT", corpo)),
-  // Governança: o catálogo e a política global, a do projeto, o que o árbitro fez e a escrita (sempre humana).
-  governanca: (ramo) => pedir(`/api/governanca?${montarQuery({ ramo })}`),
-  governancaDoProjeto: (id, ramo) => pedir(`/api/projetos/${encodeURIComponent(id)}/governanca?${montarQuery({ ramo })}`),
-  auditoriaDoArbitro: (ramo, limite) => pedir(`/api/governanca/auditoria?${montarQuery({ ramo, limite })}`),
-  gravarGovernancaGlobal: (corpo) => pedir("/api/governanca/global", comCorpo("PUT", corpo)),
-  gravarGovernancaDoProjeto: (id, corpo) => pedir(`/api/projetos/${encodeURIComponent(id)}/governanca`, comCorpo("PUT", corpo)),
+  // O modo de cada Projeto e dos Goals abertos dele, e a escrita (sempre humana) do modo do Projeto.
+  modos: (ramo) => pedir(`/api/modos?${montarQuery({ ramo })}`),
+  gravarModoDoProjeto: (id, corpo) => pedir(`/api/projetos/${encodeURIComponent(id)}/modo`, comCorpo("PUT", corpo)),
 };

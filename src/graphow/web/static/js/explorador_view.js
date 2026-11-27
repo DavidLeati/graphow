@@ -394,7 +394,6 @@ export class ExploradorView {
 
   sinaisDoItem(no) {
     if (no.esta_bloqueado) return `<span class="sinal mod-alerta" title="Bloqueado por dúvida aberta">${icone("alert-triangle", { tamanho: 13 })}</span>`;
-    if (no.lock_ativo) return `<span class="sinal mod-andamento" title="Posse de ${escapeHtml(no.lock_ativo)}">${icone("lock", { tamanho: 12 })}</span>`;
     const status = no.propriedades?.status ?? no.status;
     if (!status) return "";
     const iconePorTom = { ok: "check", andamento: "circle-half", alerta: "alert-triangle", espera: "circle", neutro: "circle-dot" };

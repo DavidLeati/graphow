@@ -196,12 +196,6 @@
   font-weight: 600;
 }
 
-.badge-locked {
-  background-color: var(--accent-amber-subtle);
-  border-color: rgba(245, 158, 11, 0.3);
-  color: #fde68a;
-}
-
 .badge-status {
   background-color: var(--accent-blue-subtle);
   border-color: rgba(59, 130, 246, 0.3);
