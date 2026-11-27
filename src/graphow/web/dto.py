@@ -15,6 +15,9 @@ class DadosNoVisual:
     antes ou depois de outro — o que relógios de processos diferentes não
     conseguem decidir sozinhos.
 
+    `goal_id` é o Goal cujo livro-razão guarda o nó, para a árvore achar o caminho
+    até ele; `sessao_id`, a Sessão que o produziu.
+
     `legado` marca o nó que a escrita já não cria (os tipos Setor, Note, Constraint
     e Run) ou que pende de um Setor: é por ele que a árvore junta a raiz "Legado".
 
@@ -33,6 +36,7 @@ class DadosNoVisual:
     propriedades: Mapping[str, Any] = field(default_factory=dict)
     esta_bloqueado: bool = False
     sessao_id: str | None = None
+    goal_id: str | None = None
     criado_em: str = ""
     atualizado_em: str | None = None
     seq_criacao: int = 0

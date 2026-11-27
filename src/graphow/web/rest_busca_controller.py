@@ -47,13 +47,14 @@ class BuscaWebController:
         candidatos = self._candidatos(view, tipos, req)
         resultado = ranquear(candidatos, CriterioBusca(termo=req.termo, tipos=tipos, limite=req.limite))
         sessoes = self._mapeador.mapear_sessoes(view)
+        goals = self._mapeador.mapear_goals(view)
         return {
             "sucesso": True,
             "termo": req.termo,
             "total": resultado.total_encontrado,
             "exibidos": len(resultado.itens),
             "truncado": resultado.truncado,
-            "resultados": [self._linha(item, sessoes, req.termo) for item in resultado.itens],
+            "resultados": [self._linha(item, req.termo, sessoes=sessoes, goals=goals) for item in resultado.itens],
         }
 
     def _candidatos(self, view: GrafoView, tipos: tuple[TipoNo, ...], req: RequisicaoBusca) -> tuple[NoGrafo, ...]:
@@ -68,12 +69,15 @@ class BuscaWebController:
             if no.tipo in tipos and (req.legado or not legado.contem(no.id))
         )
 
-    def _linha(self, item: ResultadoRanqueado, sessoes: Mapping[str, str], termo: str) -> dict[str, Any]:
+    def _linha(
+        self, item: ResultadoRanqueado, termo: str, *, sessoes: Mapping[str, str], goals: Mapping[str, str],
+    ) -> dict[str, Any]:
         """Linha esquelética do ranking, acrescida do caminho até o nó e do trecho."""
         casou_nas_propriedades = item.onde_casou == CASOU_NAS_PROPRIEDADES
         return {
             **item.em_dicionario(),
             "sessao_id": sessoes.get(item.no.id),
+            "goal_id": goals.get(item.no.id) if item.no.tipo != TipoNo.GOAL else None,
             "status": item.no.obter_propriedade("status"),
             "trecho": extrair_trecho(item.no, termo) if casou_nas_propriedades else None,
         }

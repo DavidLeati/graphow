@@ -10,7 +10,7 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 
 ## Inventário
 
-31 módulos · 3519 linhas · 58 classes
+31 módulos · 3537 linhas · 58 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,18 +19,18 @@ Servidor HTTP, controladores REST por área e o canal de tempo real que leva cad
 | [`web/contexto_do_canvas.py`](#webcontextodocanvas) | 62 | O escopo que a tela abriu e o contexto de filtragem que o canvas consulta nó a nó. |
 | [`web/conversao_requisicoes.py`](#webconversaorequisicoes) | 224 | Conversão pura de payloads JSON da interface nos DTOs de requisição. |
 | [`web/desconexao_cliente.py`](#webdesconexaocliente) | 12 | Distinção entre o cliente HTTP ter ido embora e o servidor ter falhado. |
-| [`web/dto.py`](#webdto) | 335 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
+| [`web/dto.py`](#webdto) | 339 | Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Graphow. |
 | [`web/estado_do_no.py`](#webestadodono) | 42 | O estado que cada tipo do livro-razão mostra no cartão do nó. |
 | [`web/guarda_http.py`](#webguardahttp) | 91 | Guarda das requisições do canvas: de onde vêm, e se podem escrever como o humano. |
 | [`web/identidade_web.py`](#webidentidadeweb) | 71 | Identidade da sessão web, fixada no servidor e nunca lida do corpo da requisição. |
-| [`web/legado_do_canvas.py`](#weblegadodocanvas) | 47 | O legado que o canvas deixa de fora quando a tela não o pede. |
+| [`web/legado_do_canvas.py`](#weblegadodocanvas) | 56 | O legado que o canvas deixa de fora quando a tela não o pede. |
 | [`web/manipulador_base.py`](#webmanipuladorbase) | 55 | Base dos manipuladores HTTP do canvas: a guarda na entrada e o JSON de ida e volta. |
 | [`web/mapeamento_escopo.py`](#webmapeamentoescopo) | 93 | Mapeamento de cada nó do grafo à Sessão, ao Setor e ao Projeto que o contêm. |
 | [`web/memoria_do_projeto.py`](#webmemoriadoprojeto) | 91 | O recorte da tela de Memória por Projeto: o que é dele, o que é trabalho e o que está pendente. |
 | [`web/observador_sse.py`](#webobservadorsse) | 24 | Adaptador que publica no canal SSE os eventos aceitos pelo kernel. |
 | [`web/ontologia_publica.py`](#webontologiapublica) | 50 | Vocabulário da ontologia publicado para a interface, lido das tabelas do kernel. |
-| [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 134 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
-| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 357 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
+| [`web/rest_busca_controller.py`](#webrestbuscacontroller) | 138 | Controlador REST da busca textual da interface, na mesma ordem que o agente vê. |
+| [`web/rest_canvas_controller.py`](#webrestcanvascontroller) | 358 | Controlador REST especializado para operações de leitura e mutação visual do Canvas. |
 | [`web/rest_fork_controller.py`](#webrestforkcontroller) | 80 | Controlador REST especializado na gestão de ramos, criação de Forks e Diff estrutural. |
 | [`web/rest_lineage_controller.py`](#webrestlineagecontroller) | 37 | Controlador REST especializado no rastreamento de linhagem causal e proveniência. |
 | [`web/rest_memoria_controller.py`](#webrestmemoriacontroller) | 267 | Controlador REST da memória: o que o canvas mostra dela e o que o humano faz com ela. |
@@ -181,7 +181,7 @@ Objetos de Transferência de Dados (DTOs) imutáveis para a interface Web do Gra
 
 *DTO imutável* — DTO imutável para representação de um nó no Canvas.
 
-**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `legado: bool`, `conferencia: Mapping[str, Any] | None`, `estado: Mapping[str, str]`
+**Campos:** `id: str`, `tipo: str`, `rotulo: str`, `propriedades: Mapping[str, Any]`, `esta_bloqueado: bool`, `sessao_id: str | None`, `goal_id: str | None`, `criado_em: str`, `atualizado_em: str | None`, `seq_criacao: int`, `seq_atualizacao: int`, `resumo: Mapping[str, Any] | None`, `legado: bool`, `conferencia: Mapping[str, Any] | None`, `estado: Mapping[str, str]`
 
 ### `NoCitadoWeb`
 
@@ -372,10 +372,10 @@ O legado que o canvas deixa de fora quando a tela não o pede.
 
 *DTO imutável* — Os ids do legado: os de tipo legado e os que pendem de um Setor sem ser de tipo legado.
 
-**Campos:** `por_tipo: frozenset[str]`, `sob_setor: frozenset[str]`
+**Campos:** `por_tipo: frozenset[str]`, `sob_setor: frozenset[str]`, `do_livro: int`
 
 - `contem(id_no: str) -> bool` — Indica que o nó é legado, por tipo ou por pender de um Setor.
-- `em_dicionario(incluido: bool) -> dict[str, Any]` — O bloco `legado` do `recorte`: quantos nós ficaram de fora e por quê.
+- `em_dicionario(incluido: bool) -> dict[str, Any]` — O bloco `legado` do `recorte`: quantos nós ficaram de fora e por quê, e o total de cada lado.
 
 ### Funções do módulo
 

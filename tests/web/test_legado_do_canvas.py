@@ -37,7 +37,9 @@ def test_sem_parametro_o_canvas_deixa_de_fora_o_legado_e_conta_o_que_ficou_nomin
     canvas = CanvasWebController(_kernel_misto()).obter_canvas()
 
     assert {no.id for no in canvas.nos} == NOVOS
-    assert canvas.recorte["legado"] == {"incluido": False, "por_tipo": 4, "sob_setor": 2, "total_oculto": 6}
+    assert canvas.recorte["legado"] == {
+        "incluido": False, "por_tipo": 4, "sob_setor": 2, "total_oculto": 6, "total_do_livro": 6, "total_legado": 6,
+    }
 
 
 def test_a_sessao_sob_o_projeto_vem_com_o_que_produziu_nominal() -> None:
@@ -52,7 +54,9 @@ def test_com_legado_o_canvas_devolve_tudo_como_antes_nominal() -> None:
     canvas = CanvasWebController(_kernel_misto()).obter_canvas(legado=True)
 
     assert {no.id for no in canvas.nos} == NOVOS | ANTIGOS
-    assert canvas.recorte["legado"] == {"incluido": True, "por_tipo": 0, "sob_setor": 0, "total_oculto": 0}
+    assert canvas.recorte["legado"] == {
+        "incluido": True, "por_tipo": 0, "sob_setor": 0, "total_oculto": 0, "total_do_livro": 6, "total_legado": 6,
+    }
 
 
 def test_abrir_um_setor_pede_o_legado_sem_precisar_dizer_edge_case() -> None:

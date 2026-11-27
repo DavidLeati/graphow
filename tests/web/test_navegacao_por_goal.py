@@ -55,3 +55,13 @@ def test_servidor_http_le_o_goal_da_query_nominal() -> None:
         servidor.parar()
 
     assert {no["id"] for no in canvas["nos"]} == {"goal-b", "task-b"}
+
+
+def test_cada_no_do_livro_razao_diz_o_goal_que_o_guarda_nominal() -> None:
+    """A arvore acha o caminho ate o no pelo `goal_id`: o Criterio e a Task de cada Goal, e o Goal e a Sessao sem ele."""
+    canvas = CanvasWebController(_kernel_com_dois_goals_e_uma_sessao()).obter_canvas()
+
+    assert {no.id: no.goal_id for no in canvas.nos} == {
+        "proj": None, "goal-a": None, "crit-a": "goal-a", "task-a": "goal-a",
+        "goal-b": None, "task-b": "goal-b", "sess": None, "ev": None,
+    }
