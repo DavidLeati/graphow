@@ -7,13 +7,14 @@ from graphow.api.cli_execucao import CODIGO_SUCESSO, ExecutorLinhaDeComando
 from graphow.api.cli_parser import construir_parser
 from graphow.api.console import EscritorConsoleEmMemoria
 from graphow.core.models import ArestaGrafo, GrafoEstado, NoGrafo
-from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
+from graphow.core.types import TipoAresta, TipoNo
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.observability.escala import MedidorDeEscala, medir_escala
 from graphow.projection.graph_view import GrafoView
 from graphow.storage.in_memory_store import InMemoryEventStore
 from graphow.storage.sqlite_store import SQLiteEventStore
+from tests.apoio_do_livro import gravar_legado
 
 # Saída gravada de `graphow medir-escala` antes de mover `avaliacao/escala.py`,
 # para o mesmo grafo pequeno abaixo (normalizando apenas os milissegundos do rollup).
@@ -44,7 +45,7 @@ SAIDA_GRAVADA_ANTES: tuple[str, ...] = (
 
 
 def _popular_banco_pequeno(caminho_db: Path) -> None:
-    """Cria um grafo pequeno e determinístico num banco descartável."""
+    """Cria um grafo pequeno e determinístico, na forma antiga que o banco do dono tem, direto no log de um banco descartável."""
     nos = (
         ("proj-vazio", TipoNo.PROJETO, "Projeto sem demanda", {}),
         ("proj-ativo", TipoNo.PROJETO, "Projeto modelo de dados", {}),
@@ -75,10 +76,7 @@ def _popular_banco_pequeno(caminho_db: Path) -> None:
         for id_aresta, origem, destino, tipo in arestas
     ]
     with SQLiteEventStore(str(caminho_db)) as store:
-        recibo = WriteKernel(store).submeter_patch(
-            PropostaPatch.criar(DadosPropostaPatch("david", PapelAutor.HUMANO, operacoes))
-        )
-    assert recibo.sucesso, recibo.mensagem
+        gravar_legado(WriteKernel(store), operacoes)
 
 
 def _normalizar_tempo_rollup(linhas: list[str]) -> tuple[str, ...]:

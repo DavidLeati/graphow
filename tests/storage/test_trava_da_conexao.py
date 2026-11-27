@@ -56,8 +56,8 @@ def _item(caminho: str, valor: dict[str, str]) -> ItemPatch:
 def _proposta_de_tres_eventos() -> PropostaPatch:
     operacoes = (
         _item("/nos/proj-1", {"id": "proj-1", "tipo": TipoNo.PROJETO.value, "rotulo": "proj-1"}),
-        _item("/nos/setor-1", {"id": "setor-1", "tipo": TipoNo.SETOR.value, "rotulo": "setor-1"}),
-        _item("/arestas/c-1", {"id": "c-1", "origem_id": "proj-1", "destino_id": "setor-1", "tipo": TipoAresta.CONTEM.value}),
+        _item("/nos/goal-1", {"id": "goal-1", "tipo": TipoNo.GOAL.value, "rotulo": "goal-1"}),
+        _item("/arestas/c-1", {"id": "c-1", "origem_id": "proj-1", "destino_id": "goal-1", "tipo": TipoAresta.CONTEM.value}),
     )
     return PropostaPatch.criar(DadosPropostaPatch(autor="david", papel=PapelAutor.HUMANO, operacoes=operacoes, justificativa="lote"))
 

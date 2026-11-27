@@ -7,10 +7,10 @@ ponteiro, uma interpretação errada ganharia autoridade de fato registrado.
 import pytest
 
 from graphow.core.types import PapelAutor, TipoAresta, TipoNo
-from graphow.kernel.composicao import montar_kernel_em_memoria
 from graphow.kernel.localizacao import FaixaDeLinhas, diagnosticar_localizacao, interpretar_faixa
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
 from graphow.kernel.write_kernel import ResultadoSubmissao, WriteKernel
+from tests.apoio_do_livro import kernel_com, lote_da_sessao, lote_do_projeto
 
 TRECHO_DE_TRES_LINHAS: str = 'def taxa_para_fator(taxa: float, dias: int) -> float:\n    """Desconto."""\n    return (1 + taxa) ** (-dias / 252)'
 # O commit em que o trecho foi lido: a Evidence localizada num arquivo é sobre código (kernel/ancora_da_evidencia.py).
@@ -44,19 +44,8 @@ def _submeter(kernel: WriteKernel, papel: PapelAutor, *operacoes: ItemPatch) -> 
 
 @pytest.fixture
 def kernel() -> WriteKernel:
-    """Projeto, Setor e Sessao escritos pelo humano: o lugar onde a Evidence nasce."""
-    kernel = montar_kernel_em_memoria()
-    recibo = _submeter(
-        kernel,
-        PapelAutor.HUMANO,
-        _no("proj", TipoNo.PROJETO),
-        _no("setor", TipoNo.SETOR),
-        _aresta("proj", "setor", TipoAresta.CONTEM),
-        _no("sess", TipoNo.SESSAO),
-        _aresta("setor", "sess", TipoAresta.CONTEM),
-    )
-    assert recibo.sucesso, recibo.mensagem
-    return kernel
+    """Projeto e Sessao escritos pelo humano: o lugar onde a Evidence nasce."""
+    return kernel_com((*lote_do_projeto(), *lote_da_sessao()))
 
 
 def _registrar_evidencia(kernel: WriteKernel, papel: PapelAutor, propriedades: dict[str, object]) -> ResultadoSubmissao:
@@ -123,7 +112,7 @@ def test_planejador_justifica_decisao_com_fonte_que_nao_e_arquivo_nominal(kernel
     """O fato de uma reunião sustenta a decisão sem virar arquivo antes."""
     recibo = _submeter(
         kernel,
-        PapelAutor.PLANEJADOR,
+        PapelAutor.HUMANO,
         _no("evi", TipoNo.EVIDENCE, dict(PONTEIRO_DE_FONTE)),
         _aresta("sess", "evi", TipoAresta.PRODUZ),
         _no("dec", TipoNo.DECISION),
@@ -136,7 +125,7 @@ def test_planejador_justifica_decisao_com_fonte_que_nao_e_arquivo_nominal(kernel
 
 def test_executor_com_local_sem_trecho_e_recusado_edge_case(kernel: WriteKernel) -> None:
     """Caso de borda: `local` declara ponteiro, e o ponteiro vem inteiro de qualquer papel."""
-    recibo = _registrar_evidencia(kernel, PapelAutor.EXECUTOR, {"fonte": "https://exemplo.org/relatorio", "local": "p. 4"})
+    recibo = _registrar_evidencia(kernel, PapelAutor.HUMANO, {"fonte": "https://exemplo.org/relatorio", "local": "p. 4"})
 
     assert recibo.modo_de_falha == "evidencia_sem_localizacao"
 
@@ -153,7 +142,7 @@ def test_planejador_registra_leitura_localizada_e_a_liga_a_decisao_nominal(kerne
     """O orquestrador lê o trecho, registra a Evidence e justifica a decisão com ela."""
     recibo = _submeter(
         kernel,
-        PapelAutor.PLANEJADOR,
+        PapelAutor.HUMANO,
         _no("evi", TipoNo.EVIDENCE, dict(PONTEIRO)),
         _aresta("sess", "evi", TipoAresta.PRODUZ),
         _no("dec", TipoNo.DECISION),
@@ -166,7 +155,7 @@ def test_planejador_registra_leitura_localizada_e_a_liga_a_decisao_nominal(kerne
 
 def test_planejador_sem_trecho_e_recusado_edge_case(kernel: WriteKernel) -> None:
     """Caso de borda: a conclusão sem o trecho que a sustenta não entra como fato."""
-    recibo = _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, {"arquivo": "src/precos/fator.py", "linhas": "40-42"})
+    recibo = _registrar_evidencia(kernel, PapelAutor.HUMANO, {"arquivo": "src/precos/fator.py", "linhas": "40-42"})
 
     assert recibo.sucesso is False
     assert recibo.modo_de_falha == "evidencia_sem_localizacao"
@@ -174,7 +163,7 @@ def test_planejador_sem_trecho_e_recusado_edge_case(kernel: WriteKernel) -> None
 
 
 def test_planejador_sem_ponteiro_algum_e_recusado_edge_case(kernel: WriteKernel) -> None:
-    """Caso de borda: a Evidence do planejador é sempre leitura de código, mesmo sem citar linhas."""
+    """Caso de borda: a Evidence do planejador é sempre leitura de código, mesmo sem citar linhas (regra do papel: sai na T4i1)."""
     recibo = _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, {"resumo": "o fator usa base 252"})
 
     assert recibo.modo_de_falha == "evidencia_sem_localizacao"
@@ -182,14 +171,14 @@ def test_planejador_sem_ponteiro_algum_e_recusado_edge_case(kernel: WriteKernel)
 
 def test_executor_anexa_log_de_teste_sem_ponteiro_nominal(kernel: WriteKernel) -> None:
     """A saída de teste do executor cita o arquivo de log e não precisa de faixa de linhas."""
-    recibo = _registrar_evidencia(kernel, PapelAutor.EXECUTOR, {"arquivo": "saida/pytest.log", "resultado": "14 passed"})
+    recibo = _registrar_evidencia(kernel, PapelAutor.HUMANO, {"arquivo": "saida/pytest.log", "resultado": "14 passed"})
 
     assert recibo.sucesso, recibo.mensagem
 
 
 def test_executor_com_ponteiro_pela_metade_e_recusado_edge_case(kernel: WriteKernel) -> None:
     """Caso de borda: quem cita linhas cita o ponteiro inteiro, de qualquer papel."""
-    recibo = _registrar_evidencia(kernel, PapelAutor.EXECUTOR, {"arquivo": "src/precos/fator.py", "linhas": "40-42"})
+    recibo = _registrar_evidencia(kernel, PapelAutor.HUMANO, {"arquivo": "src/precos/fator.py", "linhas": "40-42"})
 
     assert recibo.modo_de_falha == "evidencia_sem_localizacao"
 
@@ -208,9 +197,9 @@ def test_humano_tambem_nao_registra_ponteiro_pela_metade_edge_case(kernel: Write
 )
 def test_evidencia_localizada_nao_perde_o_ponteiro_depois_edge_case(kernel: WriteKernel, edicao: ItemPatch) -> None:
     """Caso de borda: nascer inteira e perder o trecho no lote seguinte também é recusado."""
-    assert _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, dict(PONTEIRO)).sucesso
+    assert _registrar_evidencia(kernel, PapelAutor.HUMANO, dict(PONTEIRO)).sucesso
 
-    recibo = _submeter(kernel, PapelAutor.PLANEJADOR, edicao)
+    recibo = _submeter(kernel, PapelAutor.HUMANO, edicao)
 
     assert recibo.modo_de_falha == "evidencia_sem_localizacao"
     assert kernel.obter_view().obter_no("evi").obter_propriedade("trecho") == TRECHO_DE_TRES_LINHAS
@@ -218,18 +207,18 @@ def test_evidencia_localizada_nao_perde_o_ponteiro_depois_edge_case(kernel: Writ
 
 def test_edicao_que_mantem_o_ponteiro_passa_nominal(kernel: WriteKernel) -> None:
     """Acrescentar a relevância a uma Evidence localizada não esbarra no portão."""
-    assert _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, dict(PONTEIRO)).sucesso
+    assert _registrar_evidencia(kernel, PapelAutor.HUMANO, dict(PONTEIRO)).sucesso
 
-    recibo = _submeter(kernel, PapelAutor.PLANEJADOR, _propriedade("evi", "relevancia", "converte taxa em fator", OperacaoPatch.ADD))
+    recibo = _submeter(kernel, PapelAutor.HUMANO, _propriedade("evi", "relevancia", "converte taxa em fator", OperacaoPatch.ADD))
 
     assert recibo.sucesso, recibo.mensagem
 
 
 def test_edicao_de_evidencia_antiga_sem_ponteiro_segue_livre_edge_case(kernel: WriteKernel) -> None:
     """Caso de borda: a Evidence do executor anterior à regra continua editável se não cita linhas."""
-    assert _registrar_evidencia(kernel, PapelAutor.EXECUTOR, {"resultado": "14 passed"}).sucesso
+    assert _registrar_evidencia(kernel, PapelAutor.HUMANO, {"resultado": "14 passed"}).sucesso
 
-    recibo = _submeter(kernel, PapelAutor.EXECUTOR, _propriedade("evi", "observacao", "rodado no CI", OperacaoPatch.ADD))
+    recibo = _submeter(kernel, PapelAutor.HUMANO, _propriedade("evi", "observacao", "rodado no CI", OperacaoPatch.ADD))
 
     assert recibo.sucesso, recibo.mensagem
 
@@ -252,9 +241,9 @@ def test_nenhum_caminho_de_edicao_escapa_do_portao_edge_case(kernel: WriteKernel
     projeção própria do portão deixava todos passarem. Cobra-se o resultado,
     o lote recusado e a Evidence intacta, e não qual portão o recusa.
     """
-    assert _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, dict(PONTEIRO)).sucesso
+    assert _registrar_evidencia(kernel, PapelAutor.HUMANO, dict(PONTEIRO)).sucesso
 
-    recibo = _submeter(kernel, PapelAutor.PLANEJADOR, edicao)
+    recibo = _submeter(kernel, PapelAutor.HUMANO, edicao)
 
     assert recibo.sucesso is False
     assert kernel.obter_view().obter_no("evi").propriedades == PONTEIRO
@@ -262,12 +251,12 @@ def test_nenhum_caminho_de_edicao_escapa_do_portao_edge_case(kernel: WriteKernel
 
 def test_recriar_a_evidence_de_outro_papel_sem_ponteiro_e_recusado_edge_case(kernel: WriteKernel) -> None:
     """Caso de borda: um `add` sobre o id da Evidence de outro papel não a troca por uma sem ponteiro."""
-    assert _registrar_evidencia(kernel, PapelAutor.EXECUTOR, {"resultado": "14 passed"}).sucesso
+    assert _registrar_evidencia(kernel, PapelAutor.HUMANO, {"resultado": "14 passed"}).sucesso
 
-    recibo = _registrar_evidencia(kernel, PapelAutor.PLANEJADOR, {"resumo": "o fator usa base 252"})
+    recibo = _registrar_evidencia(kernel, PapelAutor.HUMANO, {"resumo": "o fator usa base 252"})
 
     assert recibo.sucesso is False
-    assert kernel.obter_view().obter_no("evi").proveniencia.papel == PapelAutor.EXECUTOR.value
+    assert kernel.obter_view().obter_no("evi").proveniencia.papel == PapelAutor.HUMANO.value
 
 
 def test_id_do_valor_diferente_do_caminho_nao_escapa_edge_case(kernel: WriteKernel) -> None:
@@ -275,7 +264,7 @@ def test_id_do_valor_diferente_do_caminho_nao_escapa_edge_case(kernel: WriteKern
     valor = {"id": "evi-escondida", "tipo": TipoNo.EVIDENCE.value, "rotulo": "x", "propriedades": {"resumo": "sem trecho"}}
     recibo = _submeter(
         kernel,
-        PapelAutor.PLANEJADOR,
+        PapelAutor.HUMANO,
         ItemPatch(op=OperacaoPatch.ADD, path="/nos/outro-id", value=valor),
         _aresta("sess", "evi-escondida", TipoAresta.PRODUZ),
     )

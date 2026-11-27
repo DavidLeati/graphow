@@ -42,8 +42,9 @@ def _aresta(id_aresta: str, origem: str, destino: str, tipo: TipoAresta) -> Item
 def _proposta(papel: PapelAutor, tipo: TipoNo) -> PropostaPatch:
     """Proposta mínima de criação de um nó do tipo informado.
 
-    O nó vem primeiro, porque é ele que o span nomeia; a cadeia Projeto → Setor
-    → Sessao segue no mesmo lote só para pendurá-lo na hierarquia.
+    O nó vem primeiro, porque é ele que o span nomeia; o Projeto e o Goal
+    seguem no mesmo lote só para pendurá-lo na hierarquia. O lote do papel
+    `orquestrador` não diz o Goal que conduz, e o RoleGate o recusa.
     """
     return PropostaPatch.criar(
         DadosPropostaPatch(
@@ -52,11 +53,9 @@ def _proposta(papel: PapelAutor, tipo: TipoNo) -> PropostaPatch:
             operacoes=[
                 _no("n1", tipo),
                 _no("proj-1", TipoNo.PROJETO),
-                _no("setor-1", TipoNo.SETOR),
-                _aresta("c-setor-1", "proj-1", "setor-1", TipoAresta.CONTEM),
-                _no("sess-1", TipoNo.SESSAO),
-                _aresta("c-sess-1", "setor-1", "sess-1", TipoAresta.CONTEM),
-                _aresta("p-n1", "sess-1", "n1", TipoAresta.PRODUZ),
+                _no("goal-1", TipoNo.GOAL),
+                _aresta("c-goal-1", "proj-1", "goal-1", TipoAresta.CONTEM),
+                _aresta("c-n1", "goal-1", "n1", TipoAresta.CONTEM),
             ],
         )
     )
@@ -73,7 +72,7 @@ def test_submissao_aceita_emite_span_nominal() -> None:
     """Toda escrita que passa pelos portões deixa um span com o papel e o alvo."""
     kernel, tracer = _kernel_com_tracer()
 
-    kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.NOTE))
+    kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.TASK))
 
     spans = tracer.listar_todos_spans()
     assert [span.nome_operacao for span in spans] == [OPERACAO_SUBMETER_PATCH]
@@ -87,7 +86,7 @@ def test_submissao_recusada_carrega_portao_e_modo_nominal() -> None:
     """A recusa é o span mais útil: ele diz onde parou e por qual modo MAST."""
     kernel, tracer = _kernel_com_tracer()
 
-    kernel.submeter_patch(_proposta(PapelAutor.EXECUTOR, TipoNo.CONSTRAINT))
+    kernel.submeter_patch(_proposta(PapelAutor.ORQUESTRADOR, TipoNo.TASK))
 
     span = tracer.listar_todos_spans()[0]
     assert not span.sucesso
@@ -99,7 +98,7 @@ def test_kernel_sem_tracer_nao_guarda_nada_edge_case() -> None:
     """Caso de borda: sem destino declarado a telemetria não custa memória."""
     kernel = montar_kernel_em_memoria()
 
-    recibo = kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.NOTE))
+    recibo = kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.TASK))
 
     assert recibo.sucesso
 
@@ -109,8 +108,8 @@ def test_exportador_grava_uma_linha_por_span_nominal(tmp_path: Path) -> None:
     destino = tmp_path / "spans" / "graphow.ndjson"
     kernel = WriteKernel(InMemoryEventStore(), DependenciasKernel(tracer=TracerArquivoNDJSON(destino)))
 
-    kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.NOTE))
-    kernel.submeter_patch(_proposta(PapelAutor.EXECUTOR, TipoNo.CONSTRAINT))
+    kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.TASK))
+    kernel.submeter_patch(_proposta(PapelAutor.ORQUESTRADOR, TipoNo.TASK))
 
     linhas = [json.loads(linha) for linha in destino.read_text(encoding="utf-8").splitlines()]
     assert [linha["status"] for linha in linhas] == ["OK", "ERROR"]
@@ -124,6 +123,6 @@ def test_coletor_em_memoria_respeita_o_teto_edge_case() -> None:
     kernel = WriteKernel(InMemoryEventStore(), DependenciasKernel(tracer=tracer))
 
     for _ in range(5):
-        kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.NOTE))
+        kernel.submeter_patch(_proposta(PapelAutor.HUMANO, TipoNo.TASK))
 
     assert len(tracer.listar_todos_spans()) == 2
