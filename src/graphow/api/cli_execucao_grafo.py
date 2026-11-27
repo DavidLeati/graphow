@@ -76,8 +76,8 @@ class ManipuladorComandosGrafo:
         return CODIGO_SUCESSO
 
     def _executar_print(self, argumentos: argparse.Namespace) -> int:
-        """Imprime o sumário textual completo do grafo."""
-        self._console.escrever_linha(self._cli.montar_sumario_grafo())
+        """Imprime o sumário do grafo: os tipos da escrita por extenso e, do legado, a contagem."""
+        self._console.escrever_linha(self._cli.montar_sumario_grafo(com_legado=bool(argumentos.legado)))
         return CODIGO_SUCESSO
 
     def _executar_medir_escala(self, argumentos: argparse.Namespace) -> int:

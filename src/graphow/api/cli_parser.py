@@ -41,7 +41,12 @@ def _registrar_comandos_de_leitura(
     parser_base: argparse.ArgumentParser,
 ) -> None:
     """Registra os subcomandos que apenas consultam o estado do grafo."""
-    subparsers.add_parser("print", parents=[parser_base], help="Imprime o resumo do grafo")
+    parser_print = subparsers.add_parser("print", parents=[parser_base], help="Imprime o resumo do grafo")
+    parser_print.add_argument(
+        "--legado",
+        action="store_true",
+        help="Lista tambem os nos e as arestas dos tipos legados (Setor, Note, Constraint, Run, Governanca)",
+    )
     subparsers.add_parser("banco-info", parents=[parser_base], help="Mostra o caminho resolvido do banco")
     subparsers.add_parser(
         "medir-escala",

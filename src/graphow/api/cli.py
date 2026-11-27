@@ -5,6 +5,8 @@ from collections.abc import Sequence
 import sys
 
 from graphow.api.console import EscritorConsole, EscritorConsolePadrao, saida_em_utf8
+from graphow.context.legado import contar_legado, descrever_legado, e_legado
+from graphow.core.models import ArestaGrafo, NoGrafo
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.lineage.lineage_tracer import LineageTracer
 from graphow.projection.graph_view import GrafoView
@@ -18,26 +20,50 @@ class GraphowCLI:
         self._kernel: WriteKernel = kernel
         self._console: EscritorConsole = console or EscritorConsolePadrao()
 
-    def montar_sumario_grafo(self, ramo_id: str = "main") -> str:
-        """Retorna sumário textual legível do estado do grafo."""
+    def montar_sumario_grafo(self, ramo_id: str = "main", *, com_legado: bool = False) -> str:
+        """Retorna sumário textual legível do estado do grafo.
+
+        Sem `com_legado`, lista por extenso os nós dos tipos da escrita e as
+        arestas entre eles, e dos tipos legados (Setor, Note, Constraint, Run e
+        Governanca) só conta quantos há. Com `com_legado`, lista tudo.
+        """
         view = self._kernel.obter_view(ramo_id)
         cabecalho = f"=== GRAFO GRAPHOW (Ramo: {ramo_id} | Versao Log: {view.versao_log}) ==="
-        linhas = [cabecalho, f"Nos ({view.total_nos}):"]
-        linhas.extend(self._formatar_linhas_de_nos(view))
+        nos = view.listar_todos_os_nos()
+        arestas = view.listar_todas_as_arestas()
+        if not com_legado:
+            return "\n".join((cabecalho, *self._sumario_sem_legado(view, nos, arestas)))
+        linhas = [cabecalho, f"Nos ({view.total_nos}):", *self._formatar_linhas_de_nos(nos)]
         linhas.append(f"\nArestas ({view.total_arestas}):")
-        linhas.extend(self._formatar_linhas_de_arestas(view))
+        linhas.extend(self._formatar_linhas_de_arestas(arestas))
         return "\n".join(linhas)
 
-    def _formatar_linhas_de_nos(self, view: GrafoView) -> tuple[str, ...]:
-        """Formata cada nó da projeção em uma linha legível."""
-        return tuple(f"  - [{no.tipo.value}] {no.rotulo} (id: {no.id})" for no in view.listar_todos_os_nos())
-
-    def _formatar_linhas_de_arestas(self, view: GrafoView) -> tuple[str, ...]:
-        """Formata cada aresta da projeção em uma linha legível."""
-        return tuple(
-            f"  - ({aresta.origem_id}) --[{aresta.tipo.value}]--> ({aresta.destino_id})"
-            for aresta in view.listar_todas_as_arestas()
+    def _sumario_sem_legado(
+        self,
+        view: GrafoView,
+        nos: tuple[NoGrafo, ...],
+        arestas: tuple[ArestaGrafo, ...],
+    ) -> tuple[str, ...]:
+        """Os nós da escrita e as arestas entre eles, e uma contagem por tipo legado."""
+        legados = {no.id for no in nos if e_legado(no)}
+        contagem = descrever_legado(contar_legado(nos))
+        visiveis = tuple(aresta for aresta in arestas if aresta.origem_id not in legados and aresta.destino_id not in legados)
+        return (
+            f"Nos ({view.total_nos}):",
+            *self._formatar_linhas_de_nos(tuple(no for no in nos if no.id not in legados)),
+            f"  Legado, nao listado (use --legado): {contagem or 'nenhum'}",
+            f"\nArestas ({view.total_arestas}):",
+            *self._formatar_linhas_de_arestas(visiveis),
+            f"  Legado, nao listadas (use --legado): {len(arestas) - len(visiveis)} arestas tocam um no legado",
         )
+
+    def _formatar_linhas_de_nos(self, nos: tuple[NoGrafo, ...]) -> tuple[str, ...]:
+        """Formata cada nó em uma linha legível."""
+        return tuple(f"  - [{no.tipo.value}] {no.rotulo} (id: {no.id})" for no in nos)
+
+    def _formatar_linhas_de_arestas(self, arestas: tuple[ArestaGrafo, ...]) -> tuple[str, ...]:
+        """Formata cada aresta em uma linha legível."""
+        return tuple(f"  - ({aresta.origem_id}) --[{aresta.tipo.value}]--> ({aresta.destino_id})" for aresta in arestas)
 
     def rastrear_linhagem(self, id_no: str, ramo_id: str = "main") -> tuple[str, ...]:
         """Rastreia os passos causais do nó até o Goal raiz."""
