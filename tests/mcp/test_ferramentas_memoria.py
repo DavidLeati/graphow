@@ -1,8 +1,11 @@
 """Testes das ferramentas MCP de memória: encerrar, registrar o aprendizado (a Sessao nasce na primeira escrita) e promover."""
 
 from pathlib import Path
+from typing import Any
 
 import pytest
+
+from graphow.context.pendencias_de_memoria import sessoes_por_condensar
 
 from graphow.core.types import PapelAutor, StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.composicao import montar_kernel_em_memoria
@@ -377,3 +380,84 @@ def test_aprendizado_com_evidencia_de_ponteiro_incompleto_e_recusado_nomeando_o_
 
     assert resposta["sucesso"] is False and "linhas" in resposta["erro"] and "evidencias[0]" in resposta["erro"]
     assert total_de_nos(kernel) == 0
+
+
+def _condensar(servidor: GraphowMCPServer, **mudancas: object) -> dict[str, Any]:
+    """Chama `condensar_sessao` na sessao `sess` do cenario, com o corpo e a origem de sempre."""
+    pedido = {"id_sessao": "sess", "corpo": "Decidimos o recorte.\nO artefato sustenta.", "origens": ["dec-1", "art-1"], **mudancas}
+    return servidor.executar_ferramenta("condensar_sessao", pedido)
+
+
+def _vista_de(servidor: GraphowMCPServer, id_alvo: str) -> str:
+    """O texto que `ler_vista` devolve para o alvo."""
+    return str(servidor.executar_ferramenta("ler_vista", {"id_alvo": id_alvo})["conteudo"])
+
+
+def test_condensar_sessao_encerrada_tira_a_pendencia_e_a_vista_abre_com_o_corpo_nominal() -> None:
+    """T4o3.1: a sessão encerrada com trabalho era pendência da T4f6; condensada, sai dela e a vista abre com o corpo."""
+    servidor, kernel = _servidor("humano")
+    servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess"})
+    assert [no.id for no in sessoes_por_condensar("proj", kernel.obter_view())] == ["sess"]
+
+    resposta = _condensar(servidor)
+
+    assert resposta["sucesso"] is True, resposta
+    assert sessoes_por_condensar("proj", kernel.obter_view()) == ()
+    vista = _vista_de(servidor, "sess")
+    assert "condensacao [sess]" in vista and "> Decidimos o recorte." in vista and "> O artefato sustenta." in vista
+    assert not nos_do_tipo(kernel, TipoNo.NOTE)
+
+
+def test_condensar_guarda_as_origens_e_quem_condensou_nominal() -> None:
+    """A Sessao guarda o corpo, as origens e a assinatura de quem condensou."""
+    servidor, kernel = _servidor("humano")
+
+    _condensar(servidor)
+
+    sessao = kernel.obter_view().obter_no("sess")
+    assert sessao.obter_propriedade("condensacao_origens") == ["dec-1", "art-1"]
+    assert (sessao.obter_propriedade("condensada_por"), sessao.obter_propriedade("condensada_por_papel")) == ("autor", "humano")
+
+
+def test_condensar_de_novo_mostra_so_a_nova_e_deixa_a_anterior_no_log_edge_case() -> None:
+    """T4o3 item 2: a condensação nova é a que a vista mostra, e a anterior segue nos eventos."""
+    servidor, kernel = _servidor("humano")
+    servidor.executar_ferramenta("encerrar_sessao", {"id_sessao": "sess"})
+    _condensar(servidor, corpo="Primeira leitura")
+
+    segunda = _condensar(servidor, corpo="Segunda leitura", origens=["dec-1"])
+
+    assert segunda["sucesso"] is True, segunda
+    vista = _vista_de(servidor, "sess")
+    assert "Segunda leitura" in vista and "Primeira leitura" not in vista
+    textos = " ".join(str(evento.payload) for evento in kernel.repositorio.ler_eventos())
+    assert "Primeira leitura" in textos and "Segunda leitura" in textos
+
+
+def test_origem_que_a_sessao_nao_produziu_e_recusada_com_o_id_edge_case() -> None:
+    """T4o3.2: um nó que existe mas é de outra sessão, e um que nem existe, voltam recusados com o id; nada é gravado."""
+    servidor, kernel = _servidor("humano")
+    servidor.executar_ferramenta(
+        "registrar_aprendizado", {"afirmacao": "De outra", "como_aplicar": "x", "id_sessao": "sess-b", "repositorio": ".", "origens": ["dec-1"]}
+    )
+    (alheio,) = [no.id for no in nos_do_tipo(kernel, TipoNo.APRENDIZADO)]
+
+    do_outro = _condensar(servidor, origens=["dec-1", alheio])
+    fantasma = _condensar(servidor, origens=["dec-fantasma"])
+
+    assert do_outro["sucesso"] is False and alheio in do_outro["erro"] and "origens" in do_outro["erro"]
+    assert fantasma["sucesso"] is False and "dec-fantasma" in fantasma["erro"]
+    assert kernel.obter_view().obter_no("sess").obter_propriedade("condensacao") is None
+
+
+def test_condensar_sem_origem_ou_de_um_id_que_nao_e_sessao_e_recusado_edge_case() -> None:
+    """Caso de borda: sem origem não há o que condensar, e o id que não é Sessao nomeia o campo."""
+    servidor, _ = _servidor("humano")
+
+    sem_origem = _condensar(servidor, origens=[])
+    nao_e_sessao = _condensar(servidor, id_sessao="dec-1")
+    inexistente = _condensar(servidor, id_sessao="sess-fantasma")
+
+    assert sem_origem["sucesso"] is False and "origens" in sem_origem["erro"]
+    assert nao_e_sessao["sucesso"] is False and "id_sessao" in nao_e_sessao["erro"] and "dec-1" in nao_e_sessao["erro"]
+    assert inexistente["sucesso"] is False and "sess-fantasma" in inexistente["erro"]

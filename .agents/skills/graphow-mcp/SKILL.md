@@ -44,7 +44,7 @@ Cada item abaixo é recusa em tempo de execução, não recomendação de estilo
 
 Duas coisas alcançam o agente antes de ele ler esta skill, e dizem o mesmo que ela. O hook de início de sessão (`graphow harness --fase inicio --entrada-hook`) imprime a **vista de retomada**, que o ambiente injeta no contexto: onde a sessão mora (Projeto, Setor e o `id_sessao` que as ferramentas pedem), a seção `Governanca` (o preset efetivo, os gestos com o árbitro e o que segue humano), os `Aprendizados aplicaveis` (e a `Task` de consolidar aprendizados pendente do alcance, quando o grafo a abriu), o que a sessão anterior deixou (balanço, fechamento, condensação ou a `Task` de condensar pendente, com o id para `assumir_tarefa`) e o protocolo de memória. E a resposta de `initialize` do servidor MCP traz `instructions` com esse protocolo e o que o papel da conexão pode criar. Esta skill é o detalhe: o cookbook de patches, a matriz de papéis e o roteiro completo.
 
-## As 28 ferramentas do servidor
+## As 29 ferramentas do servidor
 
 As quatro novas, do gerente, têm schema fechado e o servidor recusa o campo desconhecido com o nome dele: `definir_goal` (o Goal e o que pende dele num lote, sob o Projeto do repositório), `registrar_decisao`, `questoes` (as dúvidas do Goal, com espera opcional) e `aprovar_plano` (o portão do plano, como `graphow orquestrar --aprovar-plano`). A reescrita desta skill é da T4l1.
 

@@ -10,14 +10,15 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-28 módulos · 3370 linhas · 28 classes
+29 módulos · 3473 linhas · 28 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
+| [`mcp/condensacao_da_sessao.py`](#mcpcondensacaodasessao) | 77 | O lote de `condensar_sessao`: o corpo e as origens gravados na própria Sessao. |
 | [`mcp/construcao_operacoes.py`](#mcpconstrucaooperacoes) | 71 | Construtores de operações JSON Patch reutilizados pelas ferramentas MCP. |
 | [`mcp/construtores_de_schema.py`](#mcpconstrutoresdeschema) | 46 | Construtores do schema das ferramentas MCP de schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/decisao_da_sessao.py`](#mcpdecisaodasessao) | 38 | A Decision que a sessão grava sem Goal: produzida pela Sessao, como a Evidence. |
-| [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 54 | As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`. |
+| [`mcp/definicoes_da_memoria.py`](#mcpdefinicoesdamemoria) | 67 | As ferramentas de memória com o schema completo: registrar a evidência e o aprendizado, e condensar a sessão. |
 | [`mcp/definicoes_do_gerente_e_do_humano.py`](#mcpdefinicoesdogerenteedohumano) | 118 | As oito ferramentas do gerente e do humano, com o schema completo: tipo e descrição em cada propriedade. |
 | [`mcp/descricao_da_questao.py`](#mcpdescricaodaquestao) | 51 | A dúvida (Question) como a ferramenta MCP a devolve. |
 | [`mcp/espera.py`](#mcpespera) | 85 | Relógio e política de espera do long-poll MCP, isolados para permitir teste. |
@@ -26,7 +27,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/ferramentas_escalacao.py`](#mcpferramentasescalacao) | 107 | Ferramentas MCP do caminho de volta: da resposta humana até o agente. |
 | [`mcp/ferramentas_exclusao.py`](#mcpferramentasexclusao) | 97 | Ferramentas MCP de exclusão, restritas a sessões humanas pela política de identidade. |
 | [`mcp/ferramentas_leitura.py`](#mcpferramentasleitura) | 128 | Ferramentas MCP de leitura e inspeção do grafo, sem efeitos colaterais. |
-| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 292 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
+| [`mcp/ferramentas_memoria.py`](#mcpferramentasmemoria) | 305 | Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover aprendizados. |
 | [`mcp/ferramentas_navegacao.py`](#mcpferramentasnavegacao) | 162 | Ferramentas MCP da camada de navegação: Projeto, Setor e Sessão. |
 | [`mcp/ferramentas_posse.py`](#mcpferramentasposse) | 183 | Ferramentas MCP de posse de tarefa: adquirir e devolver a escrita exclusiva. |
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 238 | Ferramentas MCP da camada de trabalho: tarefas, questões e patches livres. |
@@ -41,6 +42,21 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/submissao.py`](#mcpsubmissao) | 64 | Submissão de patches originados em ferramentas MCP sob a identidade da sessão. |
 | [`mcp/tool_definitions.py`](#mcptooldefinitions) | 258 | Definições formais de schemas para ferramentas MCP expostas a agentes LLM. |
 | [`mcp/validacao_dos_argumentos.py`](#mcpvalidacaodosargumentos) | 23 | Os argumentos de uma chamada, conferidos contra o `inputSchema` da ferramenta antes do manipulador. |
+
+## `mcp/condensacao_da_sessao.py`
+
+O lote de `condensar_sessao`: o corpo e as origens gravados na própria Sessao.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPO_ID_DA_SESSAO` | `str` | `'id_sessao'` |
+| `CAMPO_CORPO` | `str` | `'corpo'` |
+| `CAMPO_ORIGENS` | `str` | `'origens'` |
+
+### Funções do módulo
+
+- `ids_declarados(argumentos: Mapping[str, Any], campo: str) -> tuple[str, ...]` — Os ids do campo, sem vazios e sem repetição, na ordem declarada.
+- `operacoes_da_condensacao(view: GrafoView, argumentos: Mapping[str, Any], quem: IdentidadeSessaoMCP) -> tuple[ItemPatch, ...]` — As propriedades que fazem da Sessao a condensada; recusa com o campo a sessão e a origem que não servem.
 
 ## `mcp/construcao_operacoes.py`
 
@@ -91,7 +107,7 @@ A Decision que a sessão grava sem Goal: produzida pela Sessao, como a Evidence.
 
 ## `mcp/definicoes_da_memoria.py`
 
-As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`.
+As ferramentas de memória com o schema completo: registrar a evidência e o aprendizado, e condensar a sessão.
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
@@ -266,6 +282,7 @@ Ferramentas MCP da memória em camadas: encerrar a sessão, registrar e promover
 
 - `obter_manipuladores() -> Mapping[str, Callable[[Mapping[str, Any]], dict[str, Any]]]` — Mapeia os nomes das ferramentas de memória aos seus executores.
 - `encerrar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Fecha a Sessao e devolve o fechamento que a vista dela passa a abrir.
+- `condensar_sessao(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava na Sessao o corpo e as origens da condensação; a vista dela passa a abrir por ele.
 - `registrar_evidencia(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Grava a Evidence da sessão; a Sessao e o Projeto dela nascem no mesmo lote se ainda faltam.
 - `registrar_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Cria o Aprendizado produzido pela sessão, derivado de cada origem e de cada Evidence do pedido.
 - `promover_aprendizado(argumentos: Mapping[str, Any]) -> dict[str, Any]` — Dá alcance ao Aprendizado: `vale_para` um Projeto, ou a marca global; sem alvo, o Projeto de origem.

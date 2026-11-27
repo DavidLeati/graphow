@@ -1,4 +1,4 @@
-"""T4o2.6: nas tres ferramentas de registro, o campo desconhecido, o obrigatorio ausente e o tipo errado voltam recusados com o nome do campo."""
+"""T4o2.6 e T4o3.7: nas ferramentas de registro e de condensacao, o campo desconhecido, o obrigatorio ausente e o tipo errado voltam recusados com o nome do campo."""
 
 from typing import Any
 
@@ -12,6 +12,7 @@ from tests.mcp.test_schema_das_oito import _objetos_do_schema
 BASE_DA_EVIDENCIA: dict[str, Any] = {"id_sessao": "s", "repositorio": ".", **EVIDENCIA_DE_ARQUIVO}
 BASE_DO_APRENDIZADO: dict[str, Any] = {"id_sessao": "s", "repositorio": ".", "afirmacao": "a", "como_aplicar": "c", "origens": ["x"]}
 BASE_DA_DECISAO: dict[str, Any] = {"id_sessao": "s", "repositorio": ".", "texto": "t", "motivo": "m"}
+BASE_DA_CONDENSACAO: dict[str, Any] = {"id_sessao": "s", "corpo": "c", "origens": ["x"]}
 EVIDENCIA_EMBUTIDA: dict[str, Any] = {"afirmacao": "a", "fonte": "f", "trecho": "t"}
 
 
@@ -25,6 +26,7 @@ DESCONHECIDOS: list[tuple[str, dict[str, Any], str]] = [
     ("registrar_aprendizado", {**BASE_DO_APRENDIZADO, "origem": "x"}, "origem"),
     ("registrar_aprendizado", {**BASE_DO_APRENDIZADO, "evidencias": [{**EVIDENCIA_EMBUTIDA, "linha": 1}]}, "linha"),
     ("registrar_decisao", {**BASE_DA_DECISAO, "origem": "x"}, "origem"),
+    ("condensar_sessao", {**BASE_DA_CONDENSACAO, "origem": "x"}, "origem"),
 ]
 AUSENTES: list[tuple[str, dict[str, Any], str]] = [
     ("registrar_evidencia", _sem(BASE_DA_EVIDENCIA, "afirmacao"), "afirmacao"),
@@ -37,6 +39,9 @@ AUSENTES: list[tuple[str, dict[str, Any], str]] = [
     ("registrar_aprendizado", {**BASE_DO_APRENDIZADO, "evidencias": [{"fonte": "f", "trecho": "t"}]}, "afirmacao"),
     ("registrar_decisao", _sem(BASE_DA_DECISAO, "motivo"), "motivo"),
     ("registrar_decisao", _sem(BASE_DA_DECISAO, "texto"), "texto"),
+    ("condensar_sessao", _sem(BASE_DA_CONDENSACAO, "id_sessao"), "id_sessao"),
+    ("condensar_sessao", _sem(BASE_DA_CONDENSACAO, "corpo"), "corpo"),
+    ("condensar_sessao", _sem(BASE_DA_CONDENSACAO, "origens"), "origens"),
 ]
 TIPOS_ERRADOS: list[tuple[str, dict[str, Any], str]] = [
     ("registrar_evidencia", {**BASE_DA_EVIDENCIA, "afirmacao": 5}, "afirmacao"),
@@ -47,12 +52,15 @@ TIPOS_ERRADOS: list[tuple[str, dict[str, Any], str]] = [
     ("registrar_aprendizado", {**BASE_DO_APRENDIZADO, "evidencias": [{**EVIDENCIA_EMBUTIDA, "trecho": 7}]}, "trecho"),
     ("registrar_decisao", {**BASE_DA_DECISAO, "tipo": "opiniao"}, "tipo"),
     ("registrar_decisao", {**BASE_DA_DECISAO, "id_sessao": 5}, "id_sessao"),
+    ("condensar_sessao", {**BASE_DA_CONDENSACAO, "corpo": 5}, "corpo"),
+    ("condensar_sessao", {**BASE_DA_CONDENSACAO, "origens": "ev-1"}, "origens"),
+    ("condensar_sessao", {**BASE_DA_CONDENSACAO, "origens": [3]}, "origens"),
 ]
 
 
 def test_as_novas_tem_schema_fechado_e_descrito_nominal() -> None:
     """`additionalProperties: false`, tipo e descricao em cada propriedade, tambem nos itens das listas."""
-    assert {definicao["name"] for definicao in DEFINICOES_DA_MEMORIA} == {"registrar_evidencia", "registrar_aprendizado"}
+    assert {definicao["name"] for definicao in DEFINICOES_DA_MEMORIA} == {"registrar_evidencia", "registrar_aprendizado", "condensar_sessao"}
     for definicao in DEFINICOES_DA_MEMORIA:
         assert definicao["description"].strip()
         for caminho, objeto in _objetos_do_schema(definicao["inputSchema"], definicao["name"]):

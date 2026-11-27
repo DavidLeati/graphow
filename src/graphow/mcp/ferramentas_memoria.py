@@ -22,6 +22,7 @@ from graphow.context.alcance_do_aprendizado import motivo_de_recusa_do_alvo, pro
 from graphow.context.memoria import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_COMO_APLICAR, ja_vale_para
 from graphow.core.types import StatusSessao, TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
+from graphow.mcp.condensacao_da_sessao import operacoes_da_condensacao
 from graphow.mcp.evidencia_da_sessao import (
     id_da_evidencia,
     operacoes_da_evidencia,
@@ -67,6 +68,7 @@ class FerramentasMemoria:
             "encerrar_sessao": self.encerrar_sessao,
             "registrar_evidencia": self.registrar_evidencia,
             "registrar_aprendizado": self.registrar_aprendizado,
+            "condensar_sessao": self.condensar_sessao,
             "promover_aprendizado": self.promover_aprendizado,
         }
 
@@ -105,6 +107,17 @@ class FerramentasMemoria:
         if resumo is None:
             return {}
         return resumo.fechamento.em_dicionario()
+
+    def condensar_sessao(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
+        """Grava na Sessao o corpo e as origens da condensação; a vista dela passa a abrir por ele."""
+        id_sessao = str(argumentos["id_sessao"])
+        operacoes = operacoes_da_condensacao(self._contexto.kernel.obter_view(), argumentos, self._contexto.identidade)
+        pedido = PedidoSubmissaoMCP(
+            operacoes=operacoes,
+            justificativa=f"Condensacao da sessao {id_sessao}",
+            identificadores_criados={"id_sessao": id_sessao},
+        )
+        return self._submissor.submeter_e_relatar(pedido)
 
     def registrar_evidencia(self, argumentos: Mapping[str, Any]) -> dict[str, Any]:
         """Grava a Evidence da sessão; a Sessao e o Projeto dela nascem no mesmo lote se ainda faltam."""

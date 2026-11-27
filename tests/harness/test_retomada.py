@@ -153,7 +153,7 @@ def test_sessao_por_condensar_e_apontada_com_a_ferramenta_que_atende_nominal() -
     texto = "\n".join(_vista(_ambiente()))
 
     assert TITULO_DA_MEMORIA_POR_FAZER in texto
-    assert "- condensar a sessao sess-antes (Sessao anterior): `condensar_sessao` escreve a Note." in texto
+    assert "- condensar a sessao sess-antes (Sessao anterior): `condensar_sessao` grava a condensacao." in texto
 
 
 def test_task_antiga_de_condensar_nao_muda_a_pendencia_edge_case() -> None:

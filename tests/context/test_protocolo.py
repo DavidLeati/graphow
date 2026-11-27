@@ -14,7 +14,7 @@ def test_protocolo_nomeia_as_ferramentas_da_memoria_nominal() -> None:
     assert texto.startswith(TITULO_DO_PROTOCOLO)
     for ferramenta in ("`ler_vista`", "`propor_patch`", "`abrir_questao`", "`registrar_aprendizado`"):
         assert ferramenta in texto
-    assert "condensacao_de_sessao" in texto
+    assert "`condensar_sessao`" in texto
 
 
 def test_protocolo_cita_a_sessao_quando_o_hook_a_conhece_nominal() -> None:

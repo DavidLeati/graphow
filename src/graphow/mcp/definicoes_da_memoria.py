@@ -1,4 +1,4 @@
-"""As ferramentas de registro da memória, com o schema completo: `registrar_evidencia` e `registrar_aprendizado`.
+"""As ferramentas de memória com o schema completo: registrar a evidência e o aprendizado, e condensar a sessão.
 
 Todo objeto é fechado, também o de dentro das listas, e o servidor confere os
 argumentos contra o `inputSchema` antes do manipulador. A sessão que ainda não
@@ -50,5 +50,18 @@ DEFINICOES_DA_MEMORIA: list[Definicao] = [
             "substitui": lista(texto_cheio("ID de um Aprendizado."), "IDs dos Aprendizados que este consolida; o absorvido sai da vista quando este for promovido."),
         },
         obrigatorias=("id_sessao", "repositorio", "afirmacao", "como_aplicar"),
+    ),
+    ferramenta(
+        "condensar_sessao",
+        "Condensa uma sessao em prosa: o que ela decidiu, o que ficou aberto e onde parou, para quem a retomar. "
+        "E o que a vista de retomada pede para a sessao encerrada com trabalho e sem condensacao. "
+        "As origens sao os ids de nos que a propria sessao produziu: um que ela nao produziu e recusado com o id. "
+        "O corpo fica na Sessao, e uma condensacao nova da mesma sessao passa a ser a que a vista mostra; a anterior fica no log.",
+        {
+            "id_sessao": texto_cheio("ID da Sessao a condensar, uma encerrada ou a que chama. Tem de existir: a condensacao e de quem ja gravou."),
+            "corpo": texto_cheio("A condensacao em prosa; pode ter varias linhas."),
+            "origens": lista(texto_cheio("ID de um no que a sessao produziu."), "Os ids dos nos que o corpo resume: Evidence, Decision, Artifact, Aprendizado e outros que a sessao produziu."),
+        },
+        obrigatorias=("id_sessao", "corpo", "origens"),
     ),
 ]

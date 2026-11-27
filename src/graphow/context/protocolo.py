@@ -62,9 +62,9 @@ PASSOS_DO_PROTOCOLO: tuple[str, ...] = (
     "Duvida que trava o trabalho vira `abrir_questao`; espere a pessoa em `aguardar_resposta`.",
     "Antes de terminar, destile o que vale alem desta sessao com `registrar_aprendizado` "
     "(afirmacao, como_aplicar, origens = ids dos nos de onde saiu).",
-    "Se houver Task de condensar sessao ou de consolidar aprendizados pendente, assuma-a: a condensacao "
-    "e uma Note (acao condensacao_de_sessao) com deriva_de para cada no condensado; a consolidacao e um "
-    "`registrar_aprendizado` por tema, com substitui = os ids absorvidos e origens = as origens deles.",
+    "Se a vista pedir condensar uma sessao, chame `condensar_sessao` (id_sessao, corpo, origens = ids dos nos "
+    "que a sessao produziu); se pedir consolidar aprendizados, `registrar_aprendizado` por tema, com "
+    "substitui = os ids absorvidos e origens = as origens deles.",
 )
 
 # O último passo do protocolo depende da governança do projeto: em governança

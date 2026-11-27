@@ -15,7 +15,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from graphow.context.aprendizados_aplicaveis import PedidoDeMemoria, montar_secao_de_aprendizados
-from graphow.context.fechamento import CAMPO_CORPO, localizar_condensacao
+from graphow.context.fechamento import localizar_condensacao
 from graphow.context.governanca_vigente import resolver_politica_na_vista
 from graphow.context.memoria import formatar_aprendizado, substituto_promovido
 from graphow.context.pendencias_de_memoria import (
@@ -104,10 +104,15 @@ def _com_excedente(titulo: str, linhas: list[str], vazio: str) -> tuple[str, ...
     """O título e até o limite de linhas; o que passa vira uma linha que diz quantas ficaram de fora."""
     if not linhas:
         return (titulo, vazio)
+    return (titulo, *_ate_o_limite(linhas))
+
+
+def _ate_o_limite(linhas: list[str]) -> list[str]:
+    """As primeiras linhas até o limite e, se sobrou, a que conta quantas ficaram de fora."""
     mantidas = linhas[:LIMITE_DE_PENDENCIAS]
     if len(linhas) > LIMITE_DE_PENDENCIAS:
         mantidas.append(f"- ... e mais {len(linhas) - LIMITE_DE_PENDENCIAS} (use `ler_vista` no Projeto ou `buscar`)")
-    return (titulo, *mantidas)
+    return mantidas
 
 
 def _linhas_de_goals(descendencia: DescendenciaDoProjeto) -> tuple[str, ...]:
@@ -151,7 +156,7 @@ def _linhas_de_memoria_por_fazer(id_projeto: str, view: GrafoView) -> tuple[str,
     """O que a memória pede, calculado do estado: as sessões por condensar e os alcances por consolidar."""
     condensar = [
         f"- condensar a sessao {sessao.id} ({_recortar(sessao.rotulo, LIMITE_DE_CARACTERES_DA_PERGUNTA)}): "
-        "`condensar_sessao` escreve a Note."
+        "`condensar_sessao` grava a condensacao."
         for sessao in sessoes_por_condensar(id_projeto, view)
     ]
     consolidar = [
@@ -201,10 +206,9 @@ def _linhas_da_sessao_retomada(pedido: PedidoDeRetomada) -> tuple[str, ...]:
 def _descrever_sessao(sessao: NoGrafo, view: GrafoView) -> tuple[str, ...]:
     """Balanço, fechamento e condensação de uma sessão com trabalho, em poucas linhas."""
     linhas = [f"  {_balanco(sessao, view)}", *(f"  {linha}" for linha in _fechamento(sessao, view).descrever())]
-    nota = localizar_condensacao(sessao.id, view)
-    if nota is not None:
-        corpo = str(nota.obter_propriedade(CAMPO_CORPO, "")).strip() or nota.rotulo
-        linhas.append(f"  condensacao [{nota.id}]: {_recortar(corpo)}")
+    condensacao = localizar_condensacao(sessao.id, view)
+    if condensacao is not None:
+        linhas.append(f"  condensacao [{condensacao.id}]: {_recortar(condensacao.corpo)}")
     return tuple(linhas)
 
 

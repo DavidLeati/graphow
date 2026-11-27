@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-22 módulos · 2913 linhas · 31 classes
+22 módulos · 2973 linhas · 32 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -19,7 +19,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/corte.py`](#contextcorte) | 106 | Escada de degradação da vista sob pressão de orçamento, em uma tabela só. |
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 45 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
-| [`context/fechamento.py`](#contextfechamento) | 134 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
+| [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
 | [`context/governanca_vigente.py`](#contextgovernancavigente) | 148 | A governança vigente dita ao agente: o protocolo e as vistas leem a mesma política. |
 | [`context/materializer.py`](#contextmaterializer) | 207 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
@@ -175,11 +175,21 @@ Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma.
 | `CAMPO_ALVO` | `str` | `'id_alvo'` |
 | `CAMPO_CORPO` | `str` | `'corpo'` |
 | `CAMPO_RESUMO` | `str` | `'resumo'` |
+| `CAMPO_CONDENSACAO` | `str` | `'condensacao'` |
+| `CAMPO_ORIGENS_DA_CONDENSACAO` | `str` | `'condensacao_origens'` |
+| `CAMPO_CONDENSADA_POR` | `str` | `'condensada_por'` |
+| `CAMPO_CONDENSADA_POR_PAPEL` | `str` | `'condensada_por_papel'` |
+
+### `Condensacao`
+
+*DTO imutável* — A prosa que condensa uma sessão, venha da Sessao ou de uma Note legada.
+
+**Campos:** `id: str`, `corpo: str`, `anotacao: str`, `de_agente: bool`
 
 ### Funções do módulo
 
 - `esta_encerrada(no: NoGrafo) -> bool` — Uma Sessão encerrada foi fechada pelo humano, pelo harness ou pela interface.
-- `localizar_condensacao(id_sessao: str, view: GrafoView) -> NoGrafo | None` — A Note de condensação mais recente produzida pela sessão, se um agente a escreveu.
+- `localizar_condensacao(id_sessao: str, view: GrafoView) -> Condensacao | None` — A condensação da sessão: a da Sessao, se ela a tem, senão a Note legada mais recente.
 - `montar_secao_de_fechamento(sessao: NoGrafo, view: GrafoView) -> SecaoContexto` — Abre a vista da sessão encerrada com o que ela deixou em vigor.
 
 ## `context/governanca_vigente.py`
