@@ -230,6 +230,12 @@ def test_readme_diz_todas_as_leituras_que_o_hook_do_git_deixa_passar_nominal() -
     assert not faltam, f"o README nao cita as leituras de config {faltam}"
 
 
+def test_mensagem_do_hook_do_git_cita_toda_acao_de_config_que_ele_libera_nominal() -> None:
+    """T4n3.3: a recusa diz `config --get-regexp` e `--get-urlmatch`, que `ACOES_QUE_LEEM_CONFIG` libera."""
+    faltam = sorted(acao for acao in ACOES_QUE_LEEM_CONFIG if acao != "-l" and acao not in LEITURAS_EM_TEXTO)
+    assert not faltam, f"LEITURAS_EM_TEXTO nao cita as acoes de config {faltam}"
+
+
 def test_readme_diz_as_tres_formas_da_ancora_do_artifact_nominal() -> None:
     """O Artifact fora do git (`sha256` e `caminho`) e o de ação externa também passam pelo kernel."""
     linha = _linha_do_readme_com("`artifact_sem_ancora`")

@@ -8,7 +8,7 @@ argumentos de um git já achado no comando. Passam:
 - as que leem só em parte: `branch` e `tag` que listam (`--show-current`,
   `-a`, `-v`, `--list` com padrões, `tag -l`, `tag --contains`...), `stash
   list` e `stash show`, `remote` e `remote -v`, `config` com uma ação que lê
-  (`--get`, `--get-all`, `--get-regexp`, `--list`);
+  (`--get`, `--get-all`, `--get-regexp`, `--get-urlmatch`, `--list`);
 - as opções globais que não trocam configuração nem programa (`-C`,
   `--no-pager`...) e `-c` só com chave inofensiva (`core.quotepath`,
   `color.*`); nunca `core.pager`, `core.fsmonitor`, `core.hooksPath`,
@@ -32,7 +32,7 @@ from graphow.orquestrador.leitura_do_shell import Palavra
 LEITURAS_DO_GIT: tuple[str, ...] = ("status", "diff", "log", "show", "blame", "ls-files", "rev-parse", "grep", "ls-tree",
                                     "rev-list", "merge-base", "cat-file", "describe", "show-ref", "check-ignore", "version")
 LEITURAS_EM_TEXTO: str = (", ".join(LEITURAS_DO_GIT)
-                          + ", branch e tag que listam, stash list/show, remote -v e config --get/--get-all/--list")
+                          + ", branch e tag que listam, stash list/show, remote -v e config --get/--get-all/--get-regexp/--get-urlmatch/--list")
 OPCOES_GLOBAIS_COM_VALOR: frozenset[str] = frozenset({"-C", "--git-dir", "--work-tree", "--namespace", "--super-prefix"})
 OPCOES_GLOBAIS_SEM_VALOR: frozenset[str] = frozenset({
     "--no-pager", "-p", "--paginate", "-P", "--bare", "--no-replace-objects", "--no-lazy-fetch", "--literal-pathspecs",
@@ -161,7 +161,7 @@ def _tag_que_lista(argumentos: tuple[Palavra, ...]) -> bool:
 
 
 def _config_que_le(argumentos: tuple[Palavra, ...]) -> bool:
-    """`git config` com uma ação que lê (`--get`, `--get-all`, `--get-regexp`, `--list`) e só opções que leem."""
+    """`git config` com uma ação que lê (`--get`, `--get-all`, `--get-regexp`, `--get-urlmatch`, `--list`) e só opções que leem."""
     if any(palavra.dinamica for palavra in argumentos):
         return False
     opcoes = {_nome_da_opcao(palavra.texto) for palavra in argumentos if palavra.texto.startswith("-")}
