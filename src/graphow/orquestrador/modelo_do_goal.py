@@ -237,6 +237,10 @@ CAMPO_RETIRADO_NA_VERIFICACAO: str = "retirado_na_verificacao"
 # Na Evidence da verificação: os Aprendizados que ela propôs e, fora do marco final, quantas propostas e retiradas descartou.
 CAMPO_APRENDIZADOS_PROPOSTOS: str = "aprendizados_propostos"
 CAMPO_PROPOSTAS_DESCARTADAS: str = "propostas_descartadas"
+# No Aprendizado que o lote do fechamento promove: a proveniência, no molde da promoção do MCP (kernel/portas_da_memoria.py).
+CAMPO_PROMOVIDO_POR: str = "promovido_por"
+CAMPO_PROMOVIDO_POR_PAPEL: str = "promovido_por_papel"
+CAMPO_PROMOVIDO_NO_GOAL: str = "promovido_no_goal"
 
 
 def id_do_aprendizado(id_goal: str, numero: int, indice: int) -> str:

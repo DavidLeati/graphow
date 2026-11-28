@@ -14,13 +14,14 @@ from tests.orquestrador.apoio_das_propostas import (
     estado_do_goal,
     ids_dos_aprendizados,
     origens_de,
+    projeto_do_goal,
     proposta,
 )
 from tests.orquestrador.apoio_laco import montar_bancada, roteiro_completo, roteiro_em_dois_marcos_com_um_ciclo_cada
 
 
 def test_a_cacada_final_propoe_dois_aprendizados_e_o_lote_os_cria_no_goal_nominal(tmp_path: Path) -> None:
-    """T5c.1: uma proposta com origem num commit e outra na propria verificacao; ambas contidas no Goal, sem promocao."""
+    """T5c.1: uma proposta com origem num commit e outra na propria verificacao; ambas contidas no Goal; so o fechamento (T5d) as promove ao Projeto, e nunca ao global."""
     roteiro = roteiro_completo()
     propostas = [proposta("A suite do brinquedo roda com verificar.py", COMMIT), proposta("README precisa de exemplo com resultado", PRIMEIRA)]
     roteiro["verificador"][0] = com(roteiro["verificador"][0], aprendizados=propostas)
@@ -35,7 +36,8 @@ def test_a_cacada_final_propoe_dois_aprendizados_e_o_lote_os_cria_no_goal_nomina
     primeiro = view.obter_no(APR_1)
     assert primeiro is not None and primeiro.obter_propriedade("afirmacao") == propostas[0]["afirmacao"]
     assert primeiro.obter_propriedade("como_aplicar") == "confira antes de gravar" and primeiro.obter_propriedade("proposto_na_verificacao") == 1
-    assert not view.obter_arestas_saida(APR_1, TipoAresta.VALE_PARA) and primeiro.obter_propriedade("alcance") is None
+    assert {a.destino_id for a in view.obter_arestas_saida(APR_1, TipoAresta.VALE_PARA)} == {projeto_do_goal(bancada)}
+    assert primeiro.obter_propriedade("alcance") is None
     assert estado_do_goal(bancada).verificacoes[0].propriedades["aprendizados_propostos"] == [APR_1, APR_2]
 
 

@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-89 módulos · 15476 linhas · 117 classes
+90 módulos · 15603 linhas · 118 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -57,18 +57,19 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/janela_do_humano.py`](#orquestradorjaneladohumano) | 228 | A janela da foto do repositório do humano: da foto de antes da sessão ao fim do código do agente que o orquestrador roda. |
 | [`orquestrador/janela_gravada.py`](#orquestradorjanelagravada) | 59 | A janela da foto do humano gravada em disco enquanto está aberta, para a retomada depois de uma queda. |
 | [`orquestrador/laco.py`](#orquestradorlaco) | 353 | O laço do `graphow orquestrar`: de uma spec ou de um Goal até o Goal fechado, ou até um portão. |
-| [`orquestrador/leitura_das_propostas.py`](#orquestradorleituradaspropostas) | 89 | O que a verificação final lê do grafo para conferir e pedir as propostas de aprendizado. |
+| [`orquestrador/leitura_das_propostas.py`](#orquestradorleituradaspropostas) | 93 | O que a verificação final lê do grafo para conferir e pedir as propostas de aprendizado. |
 | [`orquestrador/leitura_das_verificacoes.py`](#orquestradorleituradasverificacoes) | 190 | As verificações do Goal e os nós Achado delas e das revisões de risco, como o laço os lê do livro-razão. |
 | [`orquestrador/leitura_do_goal.py`](#orquestradorleituradogoal) | 397 | O estado do laço lido do livro-razão: o Goal, as fatias, as dúvidas e as verificações. |
 | [`orquestrador/leitura_do_shell.py`](#orquestradorleituradoshell) | 399 | A leitura de um comando Bash em comandos simples, para a trava do git decidir sobre cada um. |
 | [`orquestrador/leituras_do_git.py`](#orquestradorleiturasdogit) | 184 | Quais invocações do git a trava deixa o agente rodar: só as leituras, com as opções que não gravam nem rodam nada. |
-| [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 350 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
+| [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 355 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
 | [`orquestrador/modelo_da_fatia.py`](#orquestradormodelodafatia) | 19 | O modelo da sessão do executor numa fatia: o da execução, o da correção e o que o plano sugeriu. |
-| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 244 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
+| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 248 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
 | [`orquestrador/modo_do_laco.py`](#orquestradormododolaco) | 31 | O modo que o laço usa num Goal novo, lido do grafo sem gravar nada, e a linha que o diz. |
 | [`orquestrador/nos_do_goal.py`](#orquestradornosdogoal) | 36 | Os nós que o laço grava sob o Goal, nas duas formas do livro-razão. |
 | [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
 | [`orquestrador/planejamento.py`](#orquestradorplanejamento) | 156 | O passo do plano: uma sessão do planejador, o documento do Goal commitado e o plano no livro-razão. |
+| [`orquestrador/promocao_do_goal.py`](#orquestradorpromocaodogoal) | 112 | O que o fechamento do Goal promove, e como os aprendizados do Goal aparecem ao humano (T5d). |
 | [`orquestrador/propostas_de_aprendizado.py`](#orquestradorpropostasdeaprendizado) | 57 | A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio. |
 | [`orquestrador/rastro.py`](#orquestradorrastro) | 235 | O rastro de cada critério do Goal: o que o prova, o que o cobre, quem o atestou e o que o fere. |
 | [`orquestrador/rebase_no_clone.py`](#orquestradorrebasenoclone) | 234 | O rebase da branch do Goal sobre a base que andou, feito pelo orquestrador no clone do Goal. |
@@ -98,7 +99,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/trava_do_goal.py`](#orquestradortravadogoal) | 309 | Um orquestrador por Goal: a trava que impede duas execuções de `graphow orquestrar` no mesmo Goal. |
 | [`orquestrador/trechos_do_rebase.py`](#orquestradortrechosdorebase) | 137 | Os trechos de um arquivo em conflito em que a fatia aberta pelo rebase tira o que a base nova trouxe (revisão da T3g5). |
 | [`orquestrador/validacao_json.py`](#orquestradorvalidacaojson) | 84 | Validação de um valor JSON contra o subconjunto de JSON Schema que os papéis usam. |
-| [`orquestrador/verificacao_do_goal.py`](#orquestradorverificacaodogoal) | 282 | O fim de cada marco: a verificação dele, as fatias de correção e, no último, o fechamento do Goal. |
+| [`orquestrador/verificacao_do_goal.py`](#orquestradorverificacaodogoal) | 284 | O fim de cada marco: a verificação dele, as fatias de correção e, no último, o fechamento do Goal. |
 | [`orquestrador/verificacao_do_marco.py`](#orquestradorverificacaodomarco) | 307 | A verificação de um marco: uma sessão nova do verificador, a suíte que o orquestrador roda e o registro no livro-razão. |
 | [`orquestrador/vermelho_do_rebase.py`](#orquestradorvermelhodorebase) | 71 | O que fica vermelho depois do rebase: a suíte do plano e os testes de aceite, na configuração entregue. |
 | [`orquestrador/vermelho_do_refeito.py`](#orquestradorvermelhodorefeito) | 94 | O teste de aceite refeito só vale se falhar contra o código de antes da implementação. |
@@ -1187,6 +1188,7 @@ O que a verificação final lê do grafo para conferir e pedir as propostas de a
 
 - `contexto_das_propostas(view: GrafoView, estado: EstadoDoGoal, numero: int) -> ContextoDasPropostas` — O contexto da verificação de número dado: lê o grafo agora, sem gravar.
 - `propostas_pendentes(view: GrafoView, id_goal: str) -> tuple[NoGrafo, ...]` — Os Aprendizados que o Goal contém, sem promoção e não retirados, do mais antigo para o mais novo.
+- `aprendizados_contidos(view: GrafoView, id_goal: str) -> tuple[NoGrafo, ...]` — Todos os Aprendizados que o Goal contém, do mais antigo para o mais novo, promovidos ou não.
 
 ## `orquestrador/leitura_das_verificacoes.py`
 
@@ -1421,7 +1423,7 @@ O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`.
 - `criar_correcoes(id_evidencia: str, achados: Sequence[AchadoRegistrado]) -> None` — Os Achados bloqueantes do ciclo viram uma fatia de correção do marco, que deriva de todos eles.
 - `dividir_correcao(fatia: FatiaRegistrada, achados: Sequence[AchadoRegistrado]) -> None` — A correção agrupada que esgotou as tentativas sai do plano e vira uma fatia por achado, no mesmo ciclo.
 - `resolver(achados: Sequence[str], justificativa: str) -> None` — Os Achados corrigidos passam a resolvidos: a conferência os confirmou, e a verificação limpa do marco fecha o ciclo.
-- `fechar(commit_integrado: str) -> None` — O Goal fecha com o commit integrado.
+- `fechar(commit_integrado: str) -> None` — O Goal fecha com o commit integrado; a promoção dos aprendizados (`orquestrador/promocao_do_goal.py`) vai no mesmo lote.
 
 ### `LoteRecusado` (GraphowError)
 
@@ -1520,6 +1522,9 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 | `CAMPO_RETIRADO_NA_VERIFICACAO` | `str` | `'retirado_na_verificacao'` |
 | `CAMPO_APRENDIZADOS_PROPOSTOS` | `str` | `'aprendizados_propostos'` |
 | `CAMPO_PROPOSTAS_DESCARTADAS` | `str` | `'propostas_descartadas'` |
+| `CAMPO_PROMOVIDO_POR` | `str` | `'promovido_por'` |
+| `CAMPO_PROMOVIDO_POR_PAPEL` | `str` | `'promovido_por_papel'` |
+| `CAMPO_PROMOVIDO_NO_GOAL` | `str` | `'promovido_no_goal'` |
 
 ### `ConfiguracaoDoGoal`
 
@@ -1625,6 +1630,34 @@ O passo do plano: uma sessão do planejador, o documento do Goal commitado e o p
 ### Funções do módulo
 
 - `planejar(contexto: ContextoDoGoal, estado: EstadoDoGoal) -> Parada | None` — O plano já pago, ou uma sessão do planejador; grava o plano, ou diz por que não deu.
+
+## `orquestrador/promocao_do_goal.py`
+
+O que o fechamento do Goal promove, e como os aprendizados do Goal aparecem ao humano (T5d).
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `ESTADO_PROMOVIDO` | `str` | `'promovido'` |
+| `ESTADO_RETIRADO` | `str` | `'retirado'` |
+| `ESTADO_POR_PROMOVER` | `str` | `'por_promover'` |
+| `NA_TELA` | `str` | `'a promocao e do dono, na tela de Memoria; o fechamento do Goal nao pro…` |
+
+### `AprendizadoDoGoal`
+
+*DTO imutável* — Um Aprendizado que o Goal contém, com o estado dele: promovido ao Projeto, retirado na conferência ou por promover.
+
+**Campos:** `id: str`, `afirmacao: str`, `estado: str`, `detalhe: str`
+
+- `em_json() -> dict[str, Any]` — O aprendizado como a rota do rastro o devolve.
+- `linha() -> str` `[property]` — `id: afirmacao [estado]`, uma linha do status ou do rastro.
+
+### Funções do módulo
+
+- `aprendizados_a_promover(view: GrafoView, id_goal: str, modo: str) -> tuple[NoGrafo, ...]` — O que o fechamento do Goal promove: no autônomo, as propostas sem promoção e não retiradas; no supervisionado, nada.
+- `operacoes_da_promocao(view: GrafoView, id_goal: str, modo: str) -> list[ItemPatch]` — As operações do lote que fecha o Goal: o `vale_para` ao Projeto de cada aprendizado a promover e a proveniência dele.
+- `aprendizados_do_goal(view: GrafoView, id_goal: str) -> tuple[AprendizadoDoGoal, ...]` — Os Aprendizados que o Goal contém, do mais antigo para o mais novo, cada um com o estado dele.
+- `linhas_dos_aprendizados(view: GrafoView, id_goal: str) -> list[str]` — As linhas do `--status`: o cabeçalho e um aprendizado por linha; vazio quando o Goal não tem nenhum.
+- `texto_das_propostas(view: GrafoView, id_goal: str) -> str` — O trecho da parada do supervisionado: as propostas por promover, com id e afirmação, e de quem é a promoção; vazio sem proposta.
 
 ## `orquestrador/propostas_de_aprendizado.py`
 

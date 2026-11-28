@@ -3,6 +3,7 @@
 from typing import Any
 
 from graphow.core.types import TipoAresta, TipoNo
+from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.orquestrador.contexto_do_laco import OpcoesDoLaco
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
 
@@ -40,3 +41,16 @@ def origens_de(bancada: Bancada, id_aprendizado: str) -> set[str]:
 def ids_dos_aprendizados(bancada: Bancada) -> list[str]:
     """Os ids dos Aprendizados do grafo, em ordem de criacao."""
     return [no.id for no in sorted(bancada.kernel.obter_view().listar_nos_por_tipo(TipoNo.APRENDIZADO), key=lambda no: no.ordem.seq_criacao)]
+
+
+def projeto_do_goal(bancada: Bancada) -> str:
+    """O Projeto que contem o Goal da bancada."""
+    projeto = RastreadorProjetoAncestral().rastrear("goal-soma", bancada.kernel.obter_view().estado)
+    assert projeto is not None
+    return projeto
+
+
+def promovidos_ao_projeto(bancada: Bancada) -> list[str]:
+    """Os ids dos Aprendizados com `vale_para` ao Projeto do Goal, em ordem de criacao."""
+    view, projeto = bancada.kernel.obter_view(), projeto_do_goal(bancada)
+    return [id_ for id_ in ids_dos_aprendizados(bancada) if any(a.destino_id == projeto for a in view.obter_arestas_saida(id_, TipoAresta.VALE_PARA))]

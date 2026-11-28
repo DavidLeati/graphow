@@ -68,9 +68,13 @@ def contexto_das_propostas(view: GrafoView, estado: EstadoDoGoal, numero: int) -
 
 def propostas_pendentes(view: GrafoView, id_goal: str) -> tuple[NoGrafo, ...]:
     """Os Aprendizados que o Goal contém, sem promoção e não retirados, do mais antigo para o mais novo."""
-    do_goal = _contidos(view, id_goal, TipoNo.APRENDIZADO)
-    pendentes = [no for no in do_goal if not view.obter_arestas_saida(no.id, TipoAresta.VALE_PARA) and not _retirado(no)]
+    pendentes = [no for no in aprendizados_contidos(view, id_goal) if not view.obter_arestas_saida(no.id, TipoAresta.VALE_PARA) and not _retirado(no)]
     return tuple(sorted(pendentes, key=lambda no: (no.ordem.seq_criacao, no.id)))
+
+
+def aprendizados_contidos(view: GrafoView, id_goal: str) -> tuple[NoGrafo, ...]:
+    """Todos os Aprendizados que o Goal contém, do mais antigo para o mais novo, promovidos ou não."""
+    return _contidos(view, id_goal, TipoNo.APRENDIZADO)
 
 
 def _contidos(view: GrafoView, id_goal: str, tipo: TipoNo) -> tuple[NoGrafo, ...]:

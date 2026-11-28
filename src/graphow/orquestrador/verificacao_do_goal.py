@@ -41,6 +41,7 @@ from graphow.orquestrador.git_do_goal import FalhaDoGitDoGoal, GitDoGoal, remove
 from graphow.orquestrador.leitura_das_verificacoes import AchadoRegistrado
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, MarcoRegistrado, VerificacaoRegistrada
 from graphow.orquestrador.nos_do_goal import nos_do_goal
+from graphow.orquestrador.promocao_do_goal import operacoes_da_promocao, texto_das_propostas
 from graphow.orquestrador.refs_do_humano import integrar_por_fast_forward
 from graphow.orquestrador.registro_do_rebase import equivalentes_da_ponta
 from graphow.orquestrador.salvaguarda_do_humano import PASTA_DA_SALVAGUARDA
@@ -173,7 +174,7 @@ def _pronto_para_integrar(contexto: ContextoDoGoal, head: str) -> Parada:
         MotivoDaParada.PRONTO_PARA_INTEGRAR,
         f"Pronto para integrar: a verificacao limpa vale para {head[:12]}. Integre com "
         f"`git -C \"{configuracao.repositorio}\" merge --ff-only {head}` (na base {configuracao.base}) e rode de "
-        f"novo para fechar.",
+        f"novo para fechar.{texto_das_propostas(contexto.livro.view(), contexto.id_goal)}",
     )
 
 
@@ -243,7 +244,8 @@ def _cancelado_depois_da_leitura(contexto: ContextoDoGoal) -> Parada | None:
 def _fechar_integrado(contexto: ContextoDoGoal, integrado: str) -> Parada:
     """Fecha o Goal e tira a área de trabalho, que já cumpriu o papel, e a salvaguarda do repositório do humano, salvo a que
     uma Evidence do Goal ainda cita (`_sobra_da_salvaguarda`)."""
-    contexto.livro.fechar(integrado)
+    promocao = operacoes_da_promocao(contexto.livro.view(), contexto.id_goal, contexto.configuracao.modo)
+    contexto.livro.fechar(integrado, promocao=promocao)
     sobra = ("" if remover_area(contexto.area) else f" A area {contexto.area} ficou no disco (o git nao a removeu).")
     return Parada(contexto.id_goal, MotivoDaParada.FECHADO,
                   f"Goal fechado: {contexto.configuracao.base} em {integrado[:12]}.{sobra}{_sobra_da_salvaguarda(contexto)}")
