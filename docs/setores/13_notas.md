@@ -6,15 +6,16 @@
 
 **Pacote:** `graphow.notas`
 
-Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva.
+Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva. Também gera, por Projeto, o arquivo único de conhecimento com os aprendizados vigentes, limitado a 8 KB.
 
 ## Inventário
 
-6 módulos · 538 linhas · 9 classes
+7 módulos · 585 linhas · 9 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`notas/__init__.py`](#notasinit) | 57 | Acervo de notas como projeção do grafo: uma nota em Markdown por aprendizado promovido. |
+| [`notas/arquivo_de_conhecimento.py`](#notasarquivodeconhecimento) | 47 | O arquivo de conhecimento em disco: onde mora, como se lê, se grava e se confere. |
 | [`notas/conhecimento.py`](#notasconhecimento) | 123 | O arquivo de conhecimento de um Projeto: os vigentes promovidos a ele, num arquivo só e com limite. |
 | [`notas/extracao.py`](#notasextracao) | 56 | Extração das notas a partir da projeção: só o que o grafo diz, na ordem do log. |
 | [`notas/modelo.py`](#notasmodelo) | 52 | Modelos imutáveis do acervo de notas: uma nota por aprendizado promovido. |
@@ -32,6 +33,21 @@ Acervo de notas como projeção do grafo: uma nota em Markdown por aprendizado p
 - `montar_documentos() -> tuple[DocumentoDeNota, ...]` — Consulta pura: o que o grafo produziria agora, sem gravar.
 - `publicar() -> ResultadoDoAcervo` — Comando: grava o acervo inteiro e remove o que sobrou.
 - `conferir() -> tuple[str, ...]` — Consulta pura: os arquivos que divergem do que o grafo produziria.
+
+## `notas/arquivo_de_conhecimento.py`
+
+O arquivo de conhecimento em disco: onde mora, como se lê, se grava e se confere.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `LINHAS_DE_DIFERENCA` | `int` | `40` |
+
+### Funções do módulo
+
+- `caminho_do_arquivo(raiz: Path) -> Path` — Onde o arquivo mora sob a raiz do repositório.
+- `ler_arquivo(raiz: Path) -> str | None` — O que está gravado, com a quebra de linha do Git desfeita; `None` se o arquivo não existe.
+- `gravar_arquivo(raiz: Path, texto: str) -> Path` — Grava o texto em UTF-8 com quebra de linha `\n`, criando a pasta, e devolve o caminho.
+- `diferenca_do_arquivo(gravado: str | None, gerado: str) -> tuple[str, ...]` — As linhas que diferem, no molde do diff; vazio quando o arquivo está em dia.
 
 ## `notas/conhecimento.py`
 

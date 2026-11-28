@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 296 módulos · 41016 linhas · 472 classes**
+**16 alas · 297 módulos · 41131 linhas · 472 classes**
 
 ---
 
@@ -34,6 +34,7 @@ e o inventário das alas. O catálogo detalhado de cada ala vive em
 | Trabalhar no canvas ou no tempo real | Setor 12 — `graphow.web` |
 | Regenerar esta documentação | Setor 14 — `graphow docs-gerar` |
 | Gerar o acervo de notas dos aprendizados | Setor 15 — `graphow notas-gerar` |
+| Gerar o arquivo de conhecimento de um repositório | Setor 15 — `graphow conhecimento-gerar` |
 | Rodar uma sessão `claude -p` e ler o que ela custou | Setor 16 — `graphow.sessoes` |
 | Medir uma arquitetura nas demandas do laboratório | Setor 17 — `graphow bancada` |
 | Rodar um Goal do plano ao fechamento | Setor 18 — `graphow orquestrar` |
@@ -69,10 +70,10 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 14 | 1472 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 517 | 12 |
 | 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2179 | 22 |
-| 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1644 | 11 |
+| 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1711 | 11 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 31 | 3535 | 58 |
-| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1807 | 39 |
-| 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 6 | 538 | 9 |
+| 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1808 | 39 |
+| 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 7 | 585 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
 | 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 81 | 14962 | 114 |
@@ -103,7 +104,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 **12. Geração deste Catálogo** — Extrai o catálogo do próprio código e renderiza o índice e os dossiês. Existe para que a documentação não seja mantida à mão.
 
-**13. Acervo de Notas como Projeção** — Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva.
+**13. Acervo de Notas como Projeção** — Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva. Também gera, por Projeto, o arquivo único de conhecimento com os aprendizados vigentes, limitado a 8 KB.
 
 **14. Sessões claude -p** — Roda uma sessão `claude -p` pelo caminho único: acha o executável (GRAPHOW_CLAUDE, depois o PATH), monta o comando com saída stream-json, tira do ambiente as variáveis da sessão mãe, aplica o GRAPHOW_DB pedido, espera até o tempo limite, grava o stream num arquivo e devolve o resultado tipado (sessão, texto final, erro, custo, tokens, duração e turnos). Não depende do grafo: é a peça sobre a qual a bancada e o orquestrador rodam agentes.
 

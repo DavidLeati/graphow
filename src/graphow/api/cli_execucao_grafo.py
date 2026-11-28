@@ -19,6 +19,7 @@ from graphow.harness.entrada_hook import (
 from graphow.harness.retomada import PedidoDeRetomada, montar_vista_de_retomada
 from graphow.harness.servico_harness import FaseDoHarness, PedidoDeCicloDeVida, ServicoHarness
 from graphow.kernel.write_kernel import WriteKernel
+from graphow.projection.graph_view import GrafoView
 from graphow.projection.projeto_do_repositorio import ProjetoInexistente, projeto_do_caminho
 from graphow.storage.localizador_banco import LocalizacaoBanco
 from graphow.storage.sqlite_store import SQLiteEventStore
@@ -54,6 +55,7 @@ class ManipuladorComandosGrafo:
             "print": self._executar_print,
             "medir-escala": self._executar_medir_escala,
             "notas-gerar": self._executar_notas_gerar,
+            "conhecimento-gerar": self._executar_conhecimento_gerar,
             "web": self._executar_web,
             "mcp": self._executar_mcp,
             "harness": self._executar_harness,
@@ -126,6 +128,48 @@ class ManipuladorComandosGrafo:
         self._console.escrever_linha("Acervo desatualizado. Rode 'graphow notas-gerar':")
         for caminho in deriva:
             self._console.escrever_linha(f"  {caminho}")
+        return CODIGO_FALHA_DOMINIO
+
+    def _executar_conhecimento_gerar(self, argumentos: argparse.Namespace) -> int:
+        """Gera `docs/conhecimento.md` do Projeto do repositorio, ou confere se ele esta em dia."""
+        from graphow.core.repositorio import localizar_raiz_do_repositorio
+        from graphow.notas.arquivo_de_conhecimento import gravar_arquivo
+        from graphow.notas.conhecimento import texto_do_conhecimento
+
+        raiz = localizar_raiz_do_repositorio(Path(argumentos.repo) if argumentos.repo else Path.cwd())
+        view = self._kernel.obter_view()
+        id_projeto = self._projeto_do_conhecimento(raiz, view)
+        if id_projeto is None:
+            return CODIGO_FALHA_DOMINIO
+        gerado = texto_do_conhecimento(view, id_projeto)
+        if argumentos.conferir:
+            return self._conferir_conhecimento(raiz, gerado)
+        self._console.escrever_linha(f"Arquivo de conhecimento gravado em {gravar_arquivo(raiz, gerado)}")
+        return CODIGO_SUCESSO
+
+    def _projeto_do_conhecimento(self, raiz: Path, view: GrafoView) -> str | None:
+        """O Projeto do repositorio, pela busca do orquestrador; sem ele nao ha o que gerar e nada e criado."""
+        try:
+            projeto = projeto_do_caminho(raiz, view)
+        except ProjetoInexistente as erro:
+            self._console.escrever_linha(f"ERRO: {erro.formatar_para_llm()}")
+            return None
+        if not projeto.existe:
+            self._console.escrever_linha(f"ERRO: nenhum Projeto para o repositorio {raiz.as_posix()}")
+            return None
+        return projeto.id
+
+    def _conferir_conhecimento(self, raiz: Path, gerado: str) -> int:
+        """Relata a diferenca entre o arquivo gravado e o gerado, sem gravar nada."""
+        from graphow.notas.arquivo_de_conhecimento import diferenca_do_arquivo, ler_arquivo
+
+        deriva = diferenca_do_arquivo(ler_arquivo(raiz), gerado)
+        if not deriva:
+            self._console.escrever_linha("Arquivo de conhecimento em dia com o grafo.")
+            return CODIGO_SUCESSO
+        self._console.escrever_linha("Arquivo de conhecimento desatualizado. Rode 'graphow conhecimento-gerar':")
+        for linha in deriva:
+            self._console.escrever_linha(linha)
         return CODIGO_FALHA_DOMINIO
 
     def _executar_web(self, argumentos: argparse.Namespace) -> int:

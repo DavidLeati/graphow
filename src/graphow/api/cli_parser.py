@@ -116,6 +116,28 @@ def _registrar_comando_de_notas(
     )
 
 
+def _registrar_comando_de_conhecimento(
+    subparsers: argparse._SubParsersAction,
+    parser_base: argparse.ArgumentParser,
+) -> None:
+    """Registra a projeção dos vigentes de um Projeto no arquivo de conhecimento do repositório.
+
+    É o irmão do `notas-gerar` para um repositório só: um arquivo versionado,
+    com limite de tamanho, em vez do diretório com tudo que foi promovido.
+    """
+    parser_conhecimento = subparsers.add_parser(
+        "conhecimento-gerar",
+        parents=[parser_base],
+        help="Gera docs/conhecimento.md do repositorio com os aprendizados vigentes promovidos ao Projeto dele",
+    )
+    parser_conhecimento.add_argument("--repo", default="", help="Repositorio git (padrao: o diretorio atual)")
+    parser_conhecimento.add_argument(
+        "--conferir",
+        action="store_true",
+        help="Nao grava: apenas informa se o arquivo esta em dia com o grafo",
+    )
+
+
 def _registrar_comando_de_skill(
     subparsers: argparse._SubParsersAction,
     parser_base: argparse.ArgumentParser,
@@ -242,5 +264,6 @@ def construir_parser() -> argparse.ArgumentParser:
     _registrar_comando_de_skill(subparsers, parser_base)
     registrar_comando_de_setup(subparsers, parser_base)
     _registrar_comando_de_notas(subparsers, parser_base)
+    _registrar_comando_de_conhecimento(subparsers, parser_base)
     _registrar_comandos_de_servidor(subparsers, parser_base)
     return parser

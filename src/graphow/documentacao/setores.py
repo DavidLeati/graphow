@@ -99,7 +99,7 @@ DEFINICOES_DE_SETOR: tuple[DefinicaoSetor, ...] = (
         13,
         "notas",
         "Acervo de Notas como Projeção",
-        "Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva.",
+        "Renderiza um diretório de notas em Markdown a partir dos aprendizados promovidos, uma nota por aprendizado, com a origem derivada das arestas. O grafo é a fonte; o acervo é leitura, regenerável do zero, e a conferência acusa qualquer deriva. Também gera, por Projeto, o arquivo único de conhecimento com os aprendizados vigentes, limitado a 8 KB.",
     ),
     DefinicaoSetor(
         14,
