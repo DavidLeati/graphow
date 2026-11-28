@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-89 módulos · 15465 linhas · 117 classes
+89 módulos · 15476 linhas · 117 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -33,7 +33,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/conferencia_do_humano.py`](#orquestradorconferenciadohumano) | 342 | A conferência do repositório do humano no fim de cada janela da foto: a perda para o laço, o avanço segue. |
 | [`orquestrador/conferencia_na_leitura.py`](#orquestradorconferencianaleitura) | 226 | A conferência da Evidence na hora da leitura: o briefing, a vista, o canvas e o `--status` perguntam aqui. |
 | [`orquestrador/configuracao_do_aceite.py`](#orquestradorconfiguracaodoaceite) | 225 | A segunda rodada do aceite: com a configuração de teste do commit do aceite, quando o executor a mudou. |
-| [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 212 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
+| [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 223 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
 | [`orquestrador/correcoes.py`](#orquestradorcorrecoes) | 106 | As fatias de correção de um ciclo: os bloqueantes dele todos numa fatia só. |
 | [`orquestrador/decisoes_do_agente.py`](#orquestradordecisoesdoagente) | 75 | O modo autônomo não tem humano no meio: o executor decide, e o teste de aceite errado se refaz sozinho, uma vez. |
 | [`orquestrador/diff_das_correcoes.py`](#orquestradordiffdascorrecoes) | 85 | O diff das correções que vai à conferência: o resumo de todos os arquivos, o corpo do código primeiro e o aviso do corte. |
@@ -528,7 +528,9 @@ O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orça
 
 *DTO imutável* — O que a chamada pede; None quer dizer "o que já está gravado no Goal, ou o padrão".
 
-**Campos:** `modo: str | None`, `ramo: str`, `base: str`, `orcamento_usd: float | None`, `area: Path | None`, `tempo_limite_da_suite_s: float`, `adotar_ramo: bool`, `ciclos_de_correcao: int | None`
+**Campos:** `modo: str | None`, `ramo: str`, `base: str`, `orcamento_usd: float | None`, `area: Path | None`, `tempo_limite_da_suite_s: float`, `adotar_ramo: bool`, `ciclos_de_correcao: int | None`, `projeto: str`
+
+- `ambiente_do_projeto() -> Mapping[str, str] | None` `[property]` — O ambiente que declara o Projeto do Goal, ou None para o que o processo tem.
 
 ### `Parada`
 

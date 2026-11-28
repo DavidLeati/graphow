@@ -23,6 +23,7 @@ from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal
 from graphow.orquestrador.sessoes_de_papel import MODO_DE_PERMISSAO_PADRAO, SessoesDePapel
 from graphow.orquestrador.suite import TEMPO_LIMITE_DA_SUITE_S
+from graphow.projection.projeto_do_repositorio import VARIAVEL_DO_PROJETO
 from graphow.sessoes.pedido import TEMPO_LIMITE_PADRAO_S
 from graphow.sessoes.sessao_claude import ExecutorDeSessao
 from graphow.storage.telemetria_de_sessoes import RepositorioTelemetria
@@ -81,6 +82,16 @@ class OpcoesDoLaco:
     tempo_limite_da_suite_s: float = TEMPO_LIMITE_DA_SUITE_S
     adotar_ramo: bool = False
     ciclos_de_correcao: int | None = None
+    projeto: str = ""
+
+    @property
+    def ambiente_do_projeto(self) -> Mapping[str, str] | None:
+        """O ambiente que declara o Projeto do Goal, ou None para o que o processo tem.
+
+        A bancada roda várias execuções em threads do mesmo processo: o id vai
+        por argumento, porque `os.environ` seria uma corrida entre elas.
+        """
+        return {VARIAVEL_DO_PROJETO: self.projeto} if self.projeto else None
 
     def __post_init__(self) -> None:
         """Ciclos de correção negativos tirariam ciclos que o humano deu; zero é o mínimo."""

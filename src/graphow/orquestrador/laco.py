@@ -164,7 +164,7 @@ class Orquestrador:
         alvo = goal_da_spec(self._view(), spec, texto, raiz=raiz)
         if alvo.existe:
             return alvo.id_goal
-        projeto = projeto_do_caminho(raiz, self._view())
+        projeto = projeto_do_caminho(raiz, self._view(), opcoes.ambiente_do_projeto)
         modo = modo_do_goal(self._view(), projeto.id, opcoes.modo)
         configuracao = configuracao_nova(
             PedidoDeConfiguracao(alvo.id_goal, alvo.slug, raiz, opcoes, self._dependencias.pasta_de_estado, modo)

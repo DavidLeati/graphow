@@ -124,20 +124,20 @@ def _conferir_ramo_existente(raiz: Path, ramo: str, base: str, *, id_goal: str) 
 def adotar_goal(livro: LivroRazaoDoGoal, estado: EstadoDoGoal, pedido: PedidoDeConfiguracao) -> m.ConfiguracaoDoGoal:
     """O Goal do gerente passa a ser conduzido: a spec montada dos nós e a configuração da chamada."""
     view = livro.view()
-    modo = modo_do_goal(view, projeto_do_caminho(pedido.raiz, view).id, pedido.opcoes.modo)
+    modo = modo_do_goal(view, projeto_do_caminho(pedido.raiz, view, pedido.opcoes.ambiente_do_projeto).id, pedido.opcoes.modo)
     configuracao = configuracao_nova(dataclasses.replace(pedido, modo=modo))
-    projeto = _projeto_a_adotar(view, estado.id_goal, pedido.raiz)
+    projeto = _projeto_a_adotar(view, estado.id_goal, pedido)
     livro.adotar_goal(montar_spec_do_goal(livro.view(), estado.id_goal).texto, configuracao, projeto=projeto)
     return configuracao
 
 
-def _projeto_a_adotar(view: GrafoView, id_goal: str, raiz: Path) -> ProjetoDoRepositorio | None:
+def _projeto_a_adotar(view: GrafoView, id_goal: str, pedido: PedidoDeConfiguracao) -> ProjetoDoRepositorio | None:
     """O Projeto que contém o Goal, se é o ambiente do hook que o repositório resolve e ainda não diz qual é: a adoção grava a raiz nele.
 
     O Goal do gerente de antes da ontologia 2.0 (da Sessao do humano, por `produz`) não é contido pelo Projeto: o contrato do
     orquestrador não enxerga o Projeto acima dele, e a adoção deixa o Projeto como está.
     """
-    do_repositorio = projeto_do_caminho(raiz, view)
+    do_repositorio = projeto_do_caminho(pedido.raiz, view, pedido.opcoes.ambiente_do_projeto)
     contem_o_goal = any(aresta.origem_id == do_repositorio.id for aresta in view.obter_arestas_entrada(id_goal, TipoAresta.CONTEM))
     return do_repositorio if do_repositorio.gravar_repositorio and contem_o_goal else None
 
