@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-91 módulos · 15781 linhas · 120 classes
+92 módulos · 15807 linhas · 120 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -37,13 +37,14 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 223 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
 | [`orquestrador/correcoes.py`](#orquestradorcorrecoes) | 106 | As fatias de correção de um ciclo: os bloqueantes dele todos numa fatia só. |
 | [`orquestrador/decisoes_do_agente.py`](#orquestradordecisoesdoagente) | 75 | O modo autônomo não tem humano no meio: o executor decide, e o teste de aceite errado se refaz sozinho, uma vez. |
-| [`orquestrador/diff_das_correcoes.py`](#orquestradordiffdascorrecoes) | 85 | O diff das correções que vai à conferência: o resumo de todos os arquivos, o corpo do código primeiro e o aviso do corte. |
+| [`orquestrador/diff_das_correcoes.py`](#orquestradordiffdascorrecoes) | 86 | O diff das correções que vai à conferência: o resumo de todos os arquivos, o corpo do código primeiro e o aviso do corte. |
 | [`orquestrador/documento_do_goal.py`](#orquestradordocumentodogoal) | 136 | O documento do Goal no repositório: `docs/goals/<slug>.md`, a spec com o plano e as pendências. |
 | [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 166 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
 | [`orquestrador/esquemas.py`](#orquestradoresquemas) | 232 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
 | [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 390 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
 | [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 81 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
 | [`orquestrador/fatia_de_conflito.py`](#orquestradorfatiadeconflito) | 323 | A fatia de conflito: no modo autônomo, o rebase que deu conflito, ou deixou vermelho a suíte ou o aceite, vira trabalho do executor. |
+| [`orquestrador/fora_do_codigo.py`](#orquestradorforadocodigo) | 22 | O que o orquestrador commita e não conta como código: o documento do Goal e o arquivo de conhecimento. |
 | [`orquestrador/foto_do_humano.py`](#orquestradorfotodohumano) | 237 | A foto do repositório do humano em volta de cada sessão de papel: a camada da trava que não lê o comando. |
 | [`orquestrador/git_da_foto.py`](#orquestradorgitdafoto) | 41 | O git que a foto e a salvaguarda rodam no repositório do humano: sem fsmonitor, sem hooks e sem trava opcional. |
 | [`orquestrador/git_do_goal.py`](#orquestradorgitdogoal) | 395 | O git do Goal: a área de trabalho numa branch própria e o commit de cada fatia. |
@@ -95,13 +96,13 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/status.py`](#orquestradorstatus) | 154 | O `--status` do orquestrador: onde o Goal está, o que prova que ele está pronto, o que cada fatia fez e quanto custou. |
 | [`orquestrador/suite.py`](#orquestradorsuite) | 183 | A suíte do projeto, rodada pelo orquestrador na área do Goal antes de cada commit. |
 | [`orquestrador/suite_sem_rastro.py`](#orquestradorsuitesemrastro) | 65 | A suíte que o orquestrador roda não deixa rastro na área: o que ela escreve nunca entra num commit do laço. |
-| [`orquestrador/tipo_da_verificacao.py`](#orquestradortipodaverificacao) | 275 | O tipo de cada verificação: a caçada uma vez, na primeira final; a do marco intermediário; a conferência depois de cada correção. |
+| [`orquestrador/tipo_da_verificacao.py`](#orquestradortipodaverificacao) | 276 | O tipo de cada verificação: a caçada uma vez, na primeira final; a do marco intermediário; a conferência depois de cada correção. |
 | [`orquestrador/trava_do_git.py`](#orquestradortravadogit) | 307 | A trava do git nas sessões de agente: as regras, o ambiente e a restauração do clone depois de cada sessão. |
 | [`orquestrador/trava_do_goal.py`](#orquestradortravadogoal) | 309 | Um orquestrador por Goal: a trava que impede duas execuções de `graphow orquestrar` no mesmo Goal. |
 | [`orquestrador/trechos_do_rebase.py`](#orquestradortrechosdorebase) | 137 | Os trechos de um arquivo em conflito em que a fatia aberta pelo rebase tira o que a base nova trouxe (revisão da T3g5). |
 | [`orquestrador/validacao_json.py`](#orquestradorvalidacaojson) | 84 | Validação de um valor JSON contra o subconjunto de JSON Schema que os papéis usam. |
 | [`orquestrador/verificacao_do_goal.py`](#orquestradorverificacaodogoal) | 284 | O fim de cada marco: a verificação dele, as fatias de correção e, no último, o fechamento do Goal. |
-| [`orquestrador/verificacao_do_marco.py`](#orquestradorverificacaodomarco) | 307 | A verificação de um marco: uma sessão nova do verificador, a suíte que o orquestrador roda e o registro no livro-razão. |
+| [`orquestrador/verificacao_do_marco.py`](#orquestradorverificacaodomarco) | 309 | A verificação de um marco: uma sessão nova do verificador, a suíte que o orquestrador roda e o registro no livro-razão. |
 | [`orquestrador/vermelho_do_rebase.py`](#orquestradorvermelhodorebase) | 71 | O que fica vermelho depois do rebase: a suíte do plano e os testes de aceite, na configuração entregue. |
 | [`orquestrador/vermelho_do_refeito.py`](#orquestradorvermelhodorefeito) | 94 | O teste de aceite refeito só vale se falhar contra o código de antes da implementação. |
 
@@ -528,7 +529,7 @@ O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orça
 - `area_do_goal() -> AreaDoGoal` `[property]` — O clone, o repositório do humano, a branch e a base, juntos.
 - `janela() -> JanelaDoHumano` `[property]` — A janela da foto do repositório do humano (orquestrador/janela_do_humano.py).
 - `commitar(mensagem: str) -> str` — O commit do orquestrador no clone (com `caminhos`, só deles), já levado à branch do Goal no repositório do humano.
-- `commit_do_codigo() -> str` — O commit do código da área: o último que mudou algo além do documento do Goal.
+- `commit_do_codigo() -> str` — O commit do código da área: o último que mudou algo além do documento do Goal e do arquivo de conhecimento.
 - `registrar_ponta() -> None` — A ponta da branch do Goal no livro-razão, quando o git andou desde a última gravada.
 - `git() -> GitDoGoal` `[property]` — O git da área.
 - `banco_descartavel() -> Path` `[property]` — O banco que a suíte e os hooks das sessões recebem, para não escreverem no do usuário.
@@ -624,7 +625,7 @@ O diff das correções que vai à conferência: o resumo de todos os arquivos, o
 
 ### Funções do módulo
 
-- `diff_das_correcoes(git: GitDoGoal, antes: str, slug: str) -> str` — O resumo e o corpo do diff do commit da verificação anterior até o atual, sem o documento do Goal; vazio sem o commit de antes.
+- `diff_das_correcoes(git: GitDoGoal, antes: str, slug: str) -> str` — O resumo e o corpo do diff do commit da verificação anterior até o atual, sem o documento do Goal e o arquivo de
 - `prioridade_no_diff(caminho: str) -> int` — A ordem do arquivo no corpo: `src/`, os testes (os de `aceite/` inclusive), o resto e, por último, `docs/` e o README.
 
 ## `orquestrador/documento_do_goal.py`
@@ -816,6 +817,15 @@ A fatia de conflito: no modo autônomo, o rebase que deu conflito, ou deixou ver
 - `aceite_da_fatia(contexto: ContextoDoGoal, estado: EstadoDoGoal, fatia: FatiaRegistrada) -> str` — Na fatia de conflito, os testes de aceite na área resolvida: o erro do vermelho, ou vazio; nas outras fatias, vazio.
 - `commitar_a_fatia(contexto: ContextoDoGoal, fatia: FatiaRegistrada, mensagem: str) -> str` — O commit da fatia; o da de conflito, da árvore que a conferência julgou sobre a referência, vai sobre a base nova e é
 
+## `orquestrador/fora_do_codigo.py`
+
+O que o orquestrador commita e não conta como código: o documento do Goal e o arquivo de conhecimento.
+
+### Funções do módulo
+
+- `fora_do_codigo(slug: str) -> tuple[str, ...]` — Os caminhos que o orquestrador escreve e que não são código: o documento do Goal e o arquivo de conhecimento.
+- `exclusoes_do_git(fora: tuple[str, ...]) -> tuple[str, ...]` — Cada caminho como pathspec de exclusão (`:(exclude)<caminho>`), para o `git log` e o `git diff`.
+
 ## `orquestrador/foto_do_humano.py`
 
 A foto do repositório do humano em volta de cada sessão de papel: a camada da trava que não lê o comando.
@@ -919,7 +929,7 @@ O git do Goal: a área de trabalho numa branch própria e o commit de cada fatia
 - `caminhos_mudados() -> tuple[str, ...]` — Cada arquivo criado, mudado, apagado ou renomeado fora de commit (as duas pontas do renomeado), um por um.
 - `e_ancestral(antes: str, depois: str) -> bool` — `antes` está na história de `depois` (ou é ele).
 - `resumo_do_diff(antes: str, depois: str) -> str` — O `diff --stat` entre os dois commits, cortado para caber no briefing.
-- `commit_do_codigo(documento: str) -> str` — O último commit, a partir do HEAD, que mudou algo além do documento dado; o HEAD quando não há.
+- `commit_do_codigo() -> str` — O último commit, a partir do HEAD, que mudou algo além dos arquivos dados; o HEAD quando não há.
 - `commits_desde(base: str) -> tuple[str, ...]` — Hash curto e assunto de cada commit da branch desde a base, do mais antigo ao mais novo.
 
 ### `SaidaDoGit`

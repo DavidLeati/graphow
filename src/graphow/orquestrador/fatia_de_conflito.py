@@ -52,7 +52,7 @@ from graphow.core.types import TipoAresta, TipoNo
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal
 from graphow.orquestrador.correcoes import normalizar_caminho
-from graphow.orquestrador.documento_do_goal import caminho_do_documento
+from graphow.orquestrador.fora_do_codigo import fora_do_codigo
 from graphow.orquestrador.git_do_goal import SEM_ASPAS, FalhaDoGitDoGoal, GitDoGoal, commits_entre
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, FatiaRegistrada
 from graphow.orquestrador.livro_razao import aresta
@@ -138,12 +138,12 @@ def _alvo_sem_conflito(
     """Sem arquivo em conflito, o alvo: os arquivos do Goal que os testes vermelhos cobrem; sem eles, os do Goal inteiro.
 
     O que só a base mudou não é alvo: `desfaz_a_base` recusa a tentativa que
-    o muda. O documento do Goal e os testes de aceite também não, porque
+    o muda. O documento do Goal, o arquivo de conhecimento e os testes de aceite também não, porque
     nenhuma fatia os escreve.
     """
-    documento = caminho_do_documento(contexto.configuracao.slug)
+    fora = fora_do_codigo(contexto.configuracao.slug)
     do_goal = [caminho for caminho in arquivos_entre(contexto.git, conflito.base_antes, conflito.antes)
-               if caminho != documento and not dentro_do_aceite(caminho)]
+               if caminho not in fora and not dentro_do_aceite(caminho)]
     por_criterio = arquivos_por_criterio(estado, contexto.git)
     criterios = vermelho.criterios if vermelho is not None else ()
     cobertos = {normalizar_caminho(caminho) for criterio in criterios for caminho in por_criterio.get(criterio, ())}

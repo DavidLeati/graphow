@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 import re
 
-from graphow.orquestrador.documento_do_goal import caminho_do_documento
+from graphow.orquestrador.fora_do_codigo import exclusoes_do_git, fora_do_codigo
 from graphow.orquestrador.git_do_goal import SEM_ASPAS, GitDoGoal
 from graphow.orquestrador.saida_do_aceite import dentro_do_aceite
 
@@ -37,10 +37,11 @@ class CorpoDoDiff:
 
 
 def diff_das_correcoes(git: GitDoGoal, antes: str, slug: str) -> str:
-    """O resumo e o corpo do diff do commit da verificação anterior até o atual, sem o documento do Goal; vazio sem o commit de antes."""
+    """O resumo e o corpo do diff do commit da verificação anterior até o atual, sem o documento do Goal e o arquivo de
+    conhecimento; vazio sem o commit de antes."""
     if not antes:
         return ""
-    alcance = (f"{antes}..HEAD", "--", ".", f":(exclude){caminho_do_documento(slug)}")
+    alcance = (f"{antes}..HEAD", "--", ".", *exclusoes_do_git(fora_do_codigo(slug)))
     resumo = git.tentar(*SEM_ASPAS, "diff", *RESUMO_SEM_ABREVIAR, *alcance).saida.rstrip()
     if not resumo:
         return ""

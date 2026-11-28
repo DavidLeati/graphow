@@ -50,7 +50,7 @@ from dataclasses import dataclass, field, replace
 
 from graphow.core import aceite as a
 from graphow.orquestrador import modelo_do_goal as m
-from graphow.orquestrador.documento_do_goal import caminho_do_documento
+from graphow.orquestrador.fora_do_codigo import fora_do_codigo
 from graphow.orquestrador.esquemas import PAPEL_CONFERENCIA, PAPEL_VERIFICADOR, PAPEL_VERIFICADOR_DO_MARCO
 from graphow.orquestrador.git_do_goal import SEM_ASPAS, GitDoGoal
 from graphow.orquestrador.leitura_das_verificacoes import AchadoRegistrado
@@ -191,8 +191,9 @@ def criterios_em_desacordo(estado: EstadoDoGoal) -> frozenset[str]:
 
 
 def _fora_do_diff(estado: EstadoDoGoal) -> frozenset[str]:
-    """O que não conta no diff das correções: o documento do Goal e os testes de aceite, que nenhuma fatia escreve."""
-    documento = (caminho_do_documento(estado.configuracao.slug),) if estado.configuracao is not None else ()
+    """O que não conta no diff das correções: o documento do Goal, o arquivo de conhecimento e os testes de aceite, que nenhuma
+    fatia escreve."""
+    documento = fora_do_codigo(estado.configuracao.slug) if estado.configuracao is not None else ()
     return frozenset((*documento, *estado.arquivos_protegidos()))
 
 

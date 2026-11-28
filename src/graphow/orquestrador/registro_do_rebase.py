@@ -52,7 +52,7 @@ from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.conferencia_do_humano import LeitorDosOutrosGoals, RamoDeOutroGoal
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal
 from graphow.orquestrador.correcoes import normalizar_caminho
-from graphow.orquestrador.documento_do_goal import caminho_do_documento
+from graphow.orquestrador.fora_do_codigo import exclusoes_do_git, fora_do_codigo
 from graphow.orquestrador.git_do_goal import TRAILER_DA_TASK, GitDoGoal, commits_entre
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal, aresta, propriedade
@@ -71,8 +71,8 @@ CAMPOS_DO_COMMIT_DO_ACEITE: tuple[str, ...] = ("commit", "commit_da_configuracao
 
 def registrar_o_rebase(contexto: ContextoDoGoal, estado: EstadoDoGoal, feito: RebaseNoClone, *, conflito: str = "") -> str:
     """A Evidence do rebase, a ponta nova e os commits novos das fatias e dos Artifact, num lote; devolve o id da Evidence."""
-    git, documento = contexto.git, caminho_do_documento(contexto.configuracao.slug)
-    codigo_antes, codigo_depois = _codigo_em(git, feito.antes, documento), _codigo_em(git, feito.depois, documento)
+    git, fora = contexto.git, fora_do_codigo(contexto.configuracao.slug)
+    codigo_antes, codigo_depois = _codigo_em(git, feito.antes, fora), _codigo_em(git, feito.depois, fora)
     cobertos = cobertos_pelo_rebase(estado, git, feito.arquivos)
     vale = not cobertos and not conflito
     equivalentes = [codigo_antes, *equivalentes_da_ponta(estado.propriedades, codigo_antes)] if vale else []
@@ -139,9 +139,9 @@ def _artefatos(view: GrafoView, id_goal: str) -> list[NoGrafo]:
     return [no for no in nos_do_goal(view, id_goal) if no.tipo == TipoNo.ARTIFACT]
 
 
-def _codigo_em(git: GitDoGoal, commit: str, documento: str) -> str:
-    """O commit do código a partir do commit dado: o último que mudou algo além do documento do Goal."""
-    return git.rodar("log", "-1", "--format=%H", commit, "--", ".", f":(exclude){documento}").strip() or commit
+def _codigo_em(git: GitDoGoal, commit: str, fora: tuple[str, ...]) -> str:
+    """O commit do código a partir do commit dado: o último que mudou algo além do documento do Goal e do arquivo de conhecimento."""
+    return git.rodar("log", "-1", "--format=%H", commit, "--", ".", *exclusoes_do_git(fora)).strip() or commit
 
 
 def cobertos_pelo_rebase(estado: EstadoDoGoal, git: GitDoGoal, arquivos: Sequence[str]) -> tuple[str, ...]:

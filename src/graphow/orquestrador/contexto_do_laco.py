@@ -16,7 +16,7 @@ from graphow.core.exceptions import GraphowError
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.commit_do_pedido import commitar_so
-from graphow.orquestrador.documento_do_goal import caminho_do_documento
+from graphow.orquestrador.fora_do_codigo import fora_do_codigo
 from graphow.orquestrador.git_do_goal import AreaDoGoal, GitDoGoal, commitar, sincronizar_ramo
 from graphow.orquestrador.janela_do_humano import JanelaDoHumano
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
@@ -162,8 +162,8 @@ class ContextoDoGoal:
         return commit
 
     def commit_do_codigo(self) -> str:
-        """O commit do código da área: o último que mudou algo além do documento do Goal."""
-        return self.git.commit_do_codigo(caminho_do_documento(self.configuracao.slug))
+        """O commit do código da área: o último que mudou algo além do documento do Goal e do arquivo de conhecimento."""
+        return self.git.commit_do_codigo(*fora_do_codigo(self.configuracao.slug))
 
     def registrar_ponta(self) -> None:
         """A ponta da branch do Goal no livro-razão, quando o git andou desde a última gravada.

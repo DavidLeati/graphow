@@ -51,6 +51,7 @@ from graphow.orquestrador.conferencia_da_evidencia import arquivos_mudados
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal, MotivoDaParada, Parada
 from graphow.orquestrador.diff_das_correcoes import diff_das_correcoes
 from graphow.orquestrador.documento_do_goal import caminho_do_documento, com_pendencias, gravar_se_mudou
+from graphow.orquestrador.fora_do_codigo import fora_do_codigo
 from graphow.orquestrador.git_do_goal import descartar_mudancas, mensagem_do_orquestrador
 from graphow.orquestrador.gravacao_da_verificacao import RegistroDaVerificacao, gravar_verificacao
 from graphow.orquestrador.leitura_das_propostas import ContextoDasPropostas, contexto_das_propostas
@@ -135,11 +136,12 @@ def arquivos_da_entrega(contexto: ContextoDoGoal, commit: str) -> tuple[str, ...
     """Os arquivos que a entrega do Goal mudou da base ao commit verificado: o que a Evidence da verificação afirma.
 
     O documento do Goal fica de fora: o commit das pendências o muda logo
-    depois de cada verificação, e ela nasceria desatualizada.
+    depois de cada verificação, e ela nasceria desatualizada. O arquivo de
+    conhecimento também: o commit dele vem depois da verificação final.
     """
-    git, documento = contexto.git, caminho_do_documento(contexto.configuracao.slug)
+    git, fora = contexto.git, fora_do_codigo(contexto.configuracao.slug)
     inicio = git.rodar("merge-base", contexto.configuracao.base, commit).strip()
-    return tuple(caminho for caminho in arquivos_mudados(git, inicio, commit) if caminho != documento)
+    return tuple(caminho for caminho in arquivos_mudados(git, inicio, commit) if caminho not in fora)
 
 
 def _com_o_aceite(verificacao: Verificacao, execucoes: Sequence[ExecucaoDeAceite]) -> Verificacao:

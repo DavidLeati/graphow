@@ -147,9 +147,9 @@ class GitDoGoal:
         """O `diff --stat` entre os dois commits, cortado para caber no briefing."""
         return self.rodar(*SEM_ASPAS, "diff", "--stat", antes, depois).strip()[:LIMITE_DO_RESUMO_DO_DIFF]
 
-    def commit_do_codigo(self, documento: str) -> str:
-        """O último commit, a partir do HEAD, que mudou algo além do documento dado; o HEAD quando não há."""
-        saida = self.rodar("log", "-1", "--format=%H", "HEAD", "--", ".", f":(exclude){documento}")
+    def commit_do_codigo(self, *fora: str) -> str:
+        """O último commit, a partir do HEAD, que mudou algo além dos arquivos dados; o HEAD quando não há."""
+        saida = self.rodar("log", "-1", "--format=%H", "HEAD", "--", ".", *(f":(exclude){caminho}" for caminho in fora))
         return saida.strip() or self.head()
 
     def commits_desde(self, base: str) -> tuple[str, ...]:
