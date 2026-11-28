@@ -48,8 +48,9 @@ class ArquiteturaOrquestrar:
             )
             parada = Orquestrador(dependencias).iniciar_da_spec(pedido.spec, pedido.repositorio, opcoes)
             registros = telemetria.listar(parada.id_goal)
-            estado = ler_estado(kernel.obter_view(), parada.id_goal)
-            _gravar_parada(pedido, parada, formatar_status(estado, registros) if estado else [])
+            view = kernel.obter_view()
+            estado = ler_estado(view, parada.id_goal)
+            _gravar_parada(pedido, parada, formatar_status(estado, registros, view) if estado else [])
         return resultados_da_telemetria(registros)
 
 

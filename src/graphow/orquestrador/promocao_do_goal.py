@@ -13,6 +13,7 @@ A leitura dos aprendizados do Goal (`--status`, `--rastro` e a parada do
 supervisionado) é só texto e não grava nada.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -78,9 +79,8 @@ def aprendizados_do_goal(view: GrafoView, id_goal: str) -> tuple[AprendizadoDoGo
     return tuple(_descrever(no, view) for no in aprendizados_contidos(view, id_goal))
 
 
-def linhas_dos_aprendizados(view: GrafoView, id_goal: str) -> list[str]:
-    """As linhas do `--status`: o cabeçalho e um aprendizado por linha; vazio quando o Goal não tem nenhum."""
-    aprendizados = aprendizados_do_goal(view, id_goal)
+def linhas_dos_aprendizados(aprendizados: Sequence[AprendizadoDoGoal]) -> list[str]:
+    """As linhas do `--status` e do `--rastro`: o cabeçalho e um aprendizado por linha; vazio quando o Goal não tem nenhum."""
     return [f"Aprendizados do Goal: {len(aprendizados)}", *(f"  - {a.linha}" for a in aprendizados)] if aprendizados else []
 
 

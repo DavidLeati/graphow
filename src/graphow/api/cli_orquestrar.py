@@ -253,7 +253,7 @@ def _status(argumentos: argparse.Namespace, ambiente: AmbienteDoOrquestrar, tele
         ambiente.console.escrever_linha(f"ERRO: Goal '{argumentos.goal}' nao encontrado")
         return CODIGO_FALHA
     linhas = (formatar_rastro(ler_rastro(view, estado, LeituraPorGoal(view))) if argumentos.rastro
-              else formatar_status(estado, telemetria.listar(argumentos.goal)))
+              else formatar_status(estado, telemetria.listar(argumentos.goal), view))
     for linha in linhas:
         ambiente.console.escrever_linha(linha)
     return CODIGO_FECHADO
@@ -263,9 +263,10 @@ def _relatar(parada: Parada, ambiente: AmbienteDoOrquestrar, telemetria: Reposit
     """A parada e o status do Goal; o código diz se fechou, parou num portão ou falhou."""
     ambiente.console.escrever_linha(f"Parada: {parada.motivo.value}")
     ambiente.console.escrever_linha(parada.mensagem)
-    estado = ler_estado(ambiente.kernel.obter_view(), parada.id_goal)
+    view = ambiente.kernel.obter_view()
+    estado = ler_estado(view, parada.id_goal)
     if estado is not None:
-        for linha in formatar_status(estado, telemetria.listar(parada.id_goal)):
+        for linha in formatar_status(estado, telemetria.listar(parada.id_goal), view):
             ambiente.console.escrever_linha(linha)
     if parada.fechou:
         return CODIGO_FECHADO

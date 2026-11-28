@@ -21,15 +21,17 @@ from graphow.orquestrador.conferencia_na_leitura import (
 from graphow.orquestrador.esquemas import PAPEIS
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, FatiaRegistrada
 from graphow.orquestrador.modo_do_laco import linha_do_modo
+from graphow.orquestrador.promocao_do_goal import aprendizados_do_goal, linhas_dos_aprendizados
 from graphow.orquestrador.retirada_de_criterio import retirados as retiradas_do_goal
+from graphow.projection.graph_view import GrafoView
 from graphow.storage.telemetria_de_sessoes import SessaoRegistrada, TotaisDeTelemetria, totalizar
 
 SEGUNDOS_POR_MINUTO: float = 60.0
 LIMITE_DO_ERRO: int = 160
 
 
-def formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada]) -> list[str]:
-    """As linhas do status do Goal."""
+def formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada], view: GrafoView | None = None) -> list[str]:
+    """As linhas do status do Goal; com a view, também os aprendizados dele e o estado de cada um."""
     configuracao = estado.configuracao
     linhas = [f"Goal {estado.id_goal}: {estado.rotulo} [{'fechado' if estado.fechado else 'aberto'}]"]
     if configuracao is not None:
@@ -42,6 +44,7 @@ def formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada])
     abertos = [a for v in estado.verificacoes for a in v.bloqueantes() if a.estado not in ("resolvido", "descartado")]
     linhas.extend(["Achados bloqueantes sem resolver:", *(f"  - {a.id}: {a.texto('titulo')} ({a.estado})" for a in abertos)]
                   if abertos else [])
+    linhas.extend(linhas_dos_aprendizados(aprendizados_do_goal(view, estado.id_goal)) if view is not None else [])
     pendencias = estado.pendencias
     linhas.append(f"Pendencias: {len(pendencias)}")
     linhas.extend(f"  - [{p.get('gravidade', '')}] {p.get('titulo', '')} {p.get('local', '')}".rstrip() for p in pendencias)

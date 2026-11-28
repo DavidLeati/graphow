@@ -10,11 +10,11 @@ O portão de cada fase da reestruturação: as três demandas do laboratório ro
 
 ## Inventário
 
-15 módulos · 2083 linhas · 29 classes
+15 módulos · 2084 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`bancada/arquitetura_orquestrar.py`](#bancadaarquiteturaorquestrar) | 60 | A arquitetura `orquestrar` da bancada: o `graphow orquestrar` em modo autônomo sobre a spec do projeto. |
+| [`bancada/arquitetura_orquestrar.py`](#bancadaarquiteturaorquestrar) | 61 | A arquitetura `orquestrar` da bancada: o `graphow orquestrar` em modo autônomo sobre a spec do projeto. |
 | [`bancada/arquiteturas.py`](#bancadaarquiteturas) | 120 | As arquiteturas que a bancada sabe rodar, registradas por nome. |
 | [`bancada/auditoria.py`](#bancadaauditoria) | 228 | `graphow bancada auditar`: o auditor do laboratório numa sessão `claude -p`, e o placar extraído do relatório. |
 | [`bancada/entrega.py`](#bancadaentrega) | 71 | O estado git da entrega: o ramo de trabalho, os commits depois da semente e a árvore suja. |

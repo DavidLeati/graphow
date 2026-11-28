@@ -31,6 +31,7 @@ from graphow.orquestrador.conferencia_da_evidencia import ConferenciaDaEvidencia
 from graphow.orquestrador.conferencia_na_leitura import LeituraPorGoal, conferencia_em_json, marca_da_conferencia
 from graphow.orquestrador.leitura_das_verificacoes import VerificacaoRegistrada, do_orquestrador, retirado_pelo_humano
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal
+from graphow.orquestrador.promocao_do_goal import AprendizadoDoGoal, aprendizados_do_goal, linhas_dos_aprendizados
 from graphow.projection.graph_view import GrafoView
 
 
@@ -106,18 +107,21 @@ class RastroDoGoal:
     rotulo: str
     fechado: bool
     criterios: tuple[RastroDoCriterio, ...] = ()
+    aprendizados: tuple[AprendizadoDoGoal, ...] = ()
 
     def em_json(self) -> dict[str, Any]:
         """O rastro como a rota da API o devolve."""
         return {"goal": self.id_goal, "rotulo": self.rotulo, "fechado": self.fechado,
-                "criterios": [criterio.em_json() for criterio in self.criterios]}
+                "criterios": [criterio.em_json() for criterio in self.criterios],
+                "aprendizados": [aprendizado.em_json() for aprendizado in self.aprendizados]}
 
 
 def ler_rastro(view: GrafoView, estado: EstadoDoGoal, leitura: LeituraPorGoal) -> RastroDoGoal:
     """O rastro do Goal lido (`ler_estado`), um critério do plano por vez; sem plano, sem critério."""
     leitor = _LeitorDoRastro(view, estado, leitura)
     itens = [c for c in (estado.plano or {}).get(a.CAMPO_CRITERIOS_DO_PLANO, []) if isinstance(c, Mapping)]
-    return RastroDoGoal(estado.id_goal, estado.rotulo, estado.fechado, tuple(leitor.criterio(item) for item in itens))
+    return RastroDoGoal(estado.id_goal, estado.rotulo, estado.fechado, tuple(leitor.criterio(item) for item in itens),
+                        aprendizados_do_goal(view, estado.id_goal))
 
 
 class _LeitorDoRastro:
@@ -195,15 +199,16 @@ def _origem_do_achado(view: GrafoView, achado: NoGrafo) -> str:
 def formatar_rastro(rastro: RastroDoGoal) -> list[str]:
     """As linhas do `--rastro`: por critério, os testes, as fatias, a verificação e os achados."""
     linhas = [f"Rastro do Goal {rastro.id_goal}: {rastro.rotulo} [{'fechado' if rastro.fechado else 'aberto'}]"]
+    aprendizados = linhas_dos_aprendizados(rastro.aprendizados)
     if not rastro.criterios:
-        return [*linhas, "Sem criterios: o Goal ainda nao foi planejado"]
+        return [*linhas, "Sem criterios: o Goal ainda nao foi planejado", *aprendizados]
     for criterio in rastro.criterios:
         linhas.append(f"{criterio.codigo}: {criterio.texto}" + (f" [{_texto_da_retirada(criterio.retirada)}]" if criterio.retirada else ""))
         linhas.extend(_linhas_dos_testes(criterio))
         linhas.append("  Fatias: " + (", ".join(_texto_da_fatia(f) for f in criterio.fatias) or "nenhuma"))
         linhas.append("  Verificacao: " + (_texto_do_atestado(criterio.atestado) if criterio.atestado else "nenhuma o julgou"))
         linhas.append("  Achados: " + ("; ".join(f"{x.id} {x.titulo} ({x.gravidade}, {x.estado})" for x in criterio.achados) or "nenhum"))
-    return linhas
+    return [*linhas, *aprendizados]
 
 
 def _linhas_dos_testes(criterio: RastroDoCriterio) -> list[str]:
