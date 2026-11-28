@@ -267,8 +267,8 @@ def test_segunda_opiniao_fora_do_formato_ganha_uma_retomada_edge_case(tmp_path: 
 SONDA_NEGATIVA: dict[str, Any] = {"comando": "python cli.py media", "codigo": 2, "saida": "lista vazia"}
 
 
-def test_correcao_leva_o_comando_que_falhou_roda_em_opus_e_ve_a_tentativa_anterior_nominal(tmp_path: Path) -> None:
-    """G: a correção recebe a chamada que a prova cita e roda em Opus; a do ciclo seguinte vê o diff da anterior."""
+def _roteiro_da_correcao() -> dict[str, Any]:
+    """O roteiro em que o verificador reprova uma vez com o bloqueante de `somar` e a correção do ciclo seguinte fecha."""
     em_soma = {**BLOQUEANTE_DO_README, "titulo": "somar com negativos", "local": "soma.py:2", "criterios": ["C1"],
                "prova": "rodei `python -c 'print(somar(-2, -3))'` e o assert viu -5 no lugar de -6"}
     reprovou = {**verificacao("atende", [em_soma]), "bash": [{"comando": "python -c 'print(somar(-2, -3))'", "codigo": 1,
@@ -279,6 +279,12 @@ def test_correcao_leva_o_comando_que_falhou_roda_em_opus_e_ve_a_tentativa_anteri
     roteiro["verificador"] = [reprovou, persiste, verificacao("atende")]
     roteiro["executor"] = [*roteiro["executor"][:2], executor_pronto({"soma.py": "def somar(a, b):\n    return a + b  # 1\n"}),
                            executor_pronto({"soma.py": "def somar(a, b):\n    return a + b  # 2\n"})]
+    return roteiro
+
+
+def test_correcao_leva_o_comando_que_falhou_roda_em_opus_e_ve_a_tentativa_anterior_nominal(tmp_path: Path) -> None:
+    """G: a correção recebe a chamada que a prova cita e roda em Opus; a do ciclo seguinte vê o diff da anterior."""
+    roteiro = _roteiro_da_correcao()
     bancada = montar_bancada(tmp_path, roteiro)
 
     parada = bancada.orquestrador(modelos={"executor": "sonnet"}).iniciar_da_spec(bancada.spec, bancada.repositorio, AUTONOMO)
@@ -291,6 +297,23 @@ def test_correcao_leva_o_comando_que_falhou_roda_em_opus_e_ve_a_tentativa_anteri
     assert bancada.chamadas("executor")[0]["argv"][bancada.chamadas("executor")[0]["argv"].index("--model") + 1] == "sonnet"
     assert "A correcao M1.K1.1" in segunda["stdin"] and "+    return a + b  # 1" in segunda["stdin"]
     assert "A verificacao ver-goal-soma-2, depois dela, disse" in segunda["stdin"]
+
+
+def _modelo_da_sessao(chamada: dict[str, Any]) -> str:
+    return str(chamada["argv"][chamada["argv"].index("--model") + 1])
+
+
+def test_modelo_correcao_sonnet_leva_a_fatia_de_correcao_em_sonnet(tmp_path: Path) -> None:
+    """G: com `correcao` configurada em sonnet, a fatia de correção vai com --model sonnet e as outras seguem o executor."""
+    bancada = montar_bancada(tmp_path, _roteiro_da_correcao())
+
+    parada = bancada.orquestrador(modelos={"executor": "opus", "correcao": "sonnet"}).iniciar_da_spec(
+        bancada.spec, bancada.repositorio, AUTONOMO)
+
+    assert parada.fechou, parada.mensagem
+    chamadas = bancada.chamadas("executor")
+    assert [_modelo_da_sessao(c) for c in chamadas[:2]] == ["opus", "opus"]
+    assert [_modelo_da_sessao(c) for c in chamadas[2:4]] == ["sonnet", "sonnet"]
 
 
 def test_correcao_recebe_so_as_chamadas_marcadas_como_reproducao_edge_case(tmp_path: Path) -> None:

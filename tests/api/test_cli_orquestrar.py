@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from graphow.api.cli_execucao import ExecutorLinhaDeComando
+from graphow.api.cli_orquestrar import modelos_da_chamada
 from graphow.api.cli_parser import construir_parser
 from graphow.api.console import EscritorConsoleEmMemoria
 from graphow.orquestrador.contexto_do_laco import OpcoesDoLaco
@@ -81,6 +82,28 @@ def test_comando_montado_pela_cli_usa_sonnet_no_marco_e_na_conferencia_e_opus_na
     padroes = construir_parser().parse_args(["orquestrar", "--goal", "g"])
     assert (padroes.modelo_marco, padroes.modelo_conferencia, padroes.modelo_verificador) == ("sonnet", "sonnet", "opus")
     assert sum("conferencia" in linha for linha in status if linha.startswith("  ver-goal-soma-")) == 2, status
+
+
+def test_modelo_correcao_e_opcao_da_cli_com_padrao_opus_e_vai_para_os_modelos_da_chamada() -> None:
+    """G: `--modelo-correcao` existe, o padrão é opus e o valor entra nos modelos da chamada, ao lado dos papéis."""
+    parser = construir_parser()
+
+    padrao = modelos_da_chamada(parser.parse_args(["orquestrar", "--goal", "g"]))
+    trocado = modelos_da_chamada(parser.parse_args(["orquestrar", "--goal", "g", "--modelo-correcao", "sonnet"]))
+    so_executor = modelos_da_chamada(parser.parse_args(["orquestrar", "--goal", "g", "--modelo-executor", "sonnet"]))
+
+    assert (padrao["correcao"], trocado["correcao"], so_executor["correcao"]) == ("opus", "sonnet", "opus")
+    assert (trocado["executor"], so_executor["executor"]) == ("opus", "sonnet")
+
+
+def test_help_do_orquestrar_lista_a_opcao_da_correcao_e_o_padrao(capsys: pytest.CaptureFixture[str]) -> None:
+    """G: o `--help` do orquestrar mostra `--modelo-correcao` e diz que o padrão é opus."""
+    with pytest.raises(SystemExit):
+        construir_parser().parse_args(["orquestrar", "--help"])
+
+    ajuda = " ".join(capsys.readouterr().out.split())
+    assert "--modelo-correcao MODELO_CORRECAO" in ajuda
+    assert "Modelo da fatia que corrige um bloqueante (padrao: opus)" in ajuda
 
 
 def test_status_de_goal_que_nao_existe_sai_com_1_edge_case(tmp_path: Path) -> None:

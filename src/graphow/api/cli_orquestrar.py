@@ -32,6 +32,7 @@ from graphow.orquestrador.contexto_do_laco import DependenciasDoLaco, MotivoDaPa
 from graphow.orquestrador.esquemas import PAPEIS
 from graphow.orquestrador.laco import Orquestrador, PedidoInvalido
 from graphow.orquestrador.leitura_do_goal import ler_estado
+from graphow.orquestrador.modelo_da_fatia import CHAVE_DO_MODELO_DA_CORRECAO
 from graphow.orquestrador.modelo_do_goal import MODOS
 from graphow.orquestrador.nos_do_goal import e_de_antes_da_ontologia, mensagem_do_goal_de_antes
 from graphow.orquestrador.rastro import formatar_rastro, ler_rastro
@@ -88,8 +89,7 @@ def registrar_comando_de_orquestrar(
     parser.add_argument("--orcamento-usd", type=float, default=None, help="Teto de custo do Goal em dolares (padrao: 30)")
     parser.add_argument("--ciclos-de-correcao", type=_inteiro_de_no_minimo(0), default=None,
                         help="Ciclos de correcao por marco (padrao: 2); fica gravado no Goal")
-    for papel in PAPEIS:
-        parser.add_argument(f"--modelo-{papel}", default=modelo_padrao(papel), help=f"Modelo do {papel} (padrao: {modelo_padrao(papel)})")
+    _registrar_modelos(parser)
     parser.add_argument("--permissao", default=MODO_DE_PERMISSAO_PADRAO, help="Modo de permissao das sessoes (padrao: bypassPermissions)")
     parser.add_argument("--tempo-limite", type=float, default=60.0, help="Minutos por sessao de agente (padrao: 60)")
     parser.add_argument("--tempo-limite-suite", type=float, default=30.0, help="Minutos para a suite do projeto (padrao: 30)")
@@ -164,6 +164,20 @@ def executar_orquestrar(argumentos: argparse.Namespace, ambiente: AmbienteDoOrqu
     return _relatar(parada, ambiente, telemetria)
 
 
+def _registrar_modelos(parser: argparse.ArgumentParser) -> None:
+    """Um `--modelo-<papel>` por papel e o `--modelo-correcao` da fatia que corrige um bloqueante."""
+    for papel in PAPEIS:
+        parser.add_argument(f"--modelo-{papel}", default=modelo_padrao(papel), help=f"Modelo do {papel} (padrao: {modelo_padrao(papel)})")
+    chave = CHAVE_DO_MODELO_DA_CORRECAO
+    parser.add_argument(f"--modelo-{chave}", default=modelo_padrao(chave),
+                        help=f"Modelo da fatia que corrige um bloqueante (padrao: {modelo_padrao(chave)})")
+
+
+def modelos_da_chamada(argumentos: argparse.Namespace) -> dict[str, str]:
+    """Os modelos das opções `--modelo-*`: um por papel e o da fatia de correção."""
+    return {chave: getattr(argumentos, f"modelo_{chave}") for chave in (*PAPEIS, CHAVE_DO_MODELO_DA_CORRECAO)}
+
+
 def _dependencias(argumentos: argparse.Namespace, ambiente: AmbienteDoOrquestrar, telemetria: RepositorioTelemetria) -> DependenciasDoLaco:
     """As dependências do laço a partir das opções da chamada."""
     return DependenciasDoLaco(
@@ -171,7 +185,7 @@ def _dependencias(argumentos: argparse.Namespace, ambiente: AmbienteDoOrquestrar
         executor=ambiente.executor or ExecutorDeSessao(),
         telemetria=telemetria,
         pasta_de_estado=ambiente.pasta_do_banco / PASTA_DO_ESTADO,
-        modelos={papel: getattr(argumentos, f"modelo_{papel}") for papel in PAPEIS},
+        modelos=modelos_da_chamada(argumentos),
         modo_de_permissao=argumentos.permissao,
         tempo_limite_da_sessao_s=argumentos.tempo_limite * SEGUNDOS_POR_MINUTO,
         escrever_linha=ambiente.console.escrever_linha,
