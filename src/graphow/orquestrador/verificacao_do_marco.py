@@ -126,7 +126,7 @@ def _registro(
         tirado_antes_do_aceite=tuple(dict.fromkeys(tirado)), configuracao_do_aceite=aceite.trocados,
         aceite_com_a_configuracao_do_aceite=[execucao.em_json() for execucao in aceite.com_a_do_aceite],
         diferencas_de_configuracao=aceite.diferencas_em_json(verificacao.diferencas), tipo=tipo.tipo,
-        arquivos=arquivos_da_entrega(contexto, head),
+        arquivos=arquivos_da_entrega(contexto, head), propoe=tipo.propoe(marco),
     )
     return replace(registro, pendencias=_pendencias_depois(estado, registro, marco, id_goal=contexto.id_goal))
 

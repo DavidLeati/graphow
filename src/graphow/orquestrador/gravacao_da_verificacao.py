@@ -25,6 +25,7 @@ from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.ancora_da_evidencia import CAMPO_ARQUIVOS
 from graphow.kernel.patch_models import ItemPatch
 from graphow.orquestrador import modelo_do_goal as m
+from graphow.orquestrador.gravacao_das_propostas import contagem_descartada, ids_dos_aprendizados, operacoes_das_propostas
 from graphow.orquestrador.livro_razao import LivroRazaoDoGoal, aresta, propriedade
 from graphow.orquestrador.saida_do_verificador import Achado, Verificacao
 from graphow.orquestrador.suite import LIMITE_DO_TRECHO, ResultadoDaSuite
@@ -52,6 +53,7 @@ class RegistroDaVerificacao:
     diferencas_de_configuracao: Sequence[Mapping[str, Any]] = ()
     tipo: str = ""
     arquivos: Sequence[str] = ()
+    propoe: bool = False
 
     @property
     def limpa(self) -> bool:
@@ -80,7 +82,13 @@ class RegistroDaVerificacao:
                                 for p in (*verificacao.criterios, *verificacao.decisoes)],
             m.CAMPO_CONFERIDOS: [parecer.em_json() for parecer in verificacao.conferidos],
             "achados": [id_achado for id_achado, _ in self.achados(id_goal)],
+            **self._dos_aprendizados(id_goal),
         }
+
+    def _dos_aprendizados(self, id_goal: str) -> dict[str, Any]:
+        """Os Aprendizados que a verificação propôs, ou a contagem do que ela descartou fora do marco final; nada quando não houve."""
+        ids = ids_dos_aprendizados(id_goal, self.numero, self.verificacao, propoe=self.propoe)
+        return {**({m.CAMPO_APRENDIZADOS_PROPOSTOS: ids} if ids else {}), **contagem_descartada(self.verificacao, propoe=self.propoe)}
 
     def achados(self, id_goal: str) -> list[tuple[str, Achado]]:
         """Os achados que viram nós, com o id de cada um: os bloqueantes e depois os acompanhamentos."""
@@ -99,6 +107,7 @@ def gravar_verificacao(livro: LivroRazaoDoGoal, registro: RegistroDaVerificacao)
         aresta(id_evidencia, livro.id_goal, TipoAresta.DERIVA_DE),
         *_operacoes_dos_achados(livro, registro, id_evidencia),
         *_estado_dos_criterios(livro, registro),
+        *operacoes_das_propostas(livro, registro.verificacao, registro.numero, propoe=registro.propoe),
         *(propriedade(id_achado, a.CAMPO_ESTADO, a.ESTADO_RESOLVIDO) for id_achado in (registro.resolver if registro.limpa else ())),
         propriedade(livro.id_goal, m.CAMPO_PENDENCIAS, [dict(item) for item in registro.pendencias]),
     ]
