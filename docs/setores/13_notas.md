@@ -10,11 +10,12 @@ Renderiza um diretório de notas em Markdown a partir dos aprendizados promovido
 
 ## Inventário
 
-5 módulos · 415 linhas · 9 classes
+6 módulos · 538 linhas · 9 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`notas/__init__.py`](#notasinit) | 57 | Acervo de notas como projeção do grafo: uma nota em Markdown por aprendizado promovido. |
+| [`notas/conhecimento.py`](#notasconhecimento) | 123 | O arquivo de conhecimento de um Projeto: os vigentes promovidos a ele, num arquivo só e com limite. |
 | [`notas/extracao.py`](#notasextracao) | 56 | Extração das notas a partir da projeção: só o que o grafo diz, na ordem do log. |
 | [`notas/modelo.py`](#notasmodelo) | 52 | Modelos imutáveis do acervo de notas: uma nota por aprendizado promovido. |
 | [`notas/publicacao.py`](#notaspublicacao) | 149 | Publicação do acervo, com escrita atrás de interface injetável e conferência de deriva. |
@@ -31,6 +32,26 @@ Acervo de notas como projeção do grafo: uma nota em Markdown por aprendizado p
 - `montar_documentos() -> tuple[DocumentoDeNota, ...]` — Consulta pura: o que o grafo produziria agora, sem gravar.
 - `publicar() -> ResultadoDoAcervo` — Comando: grava o acervo inteiro e remove o que sobrou.
 - `conferir() -> tuple[str, ...]` — Consulta pura: os arquivos que divergem do que o grafo produziria.
+
+## `notas/conhecimento.py`
+
+O arquivo de conhecimento de um Projeto: os vigentes promovidos a ele, num arquivo só e com limite.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `LIMITE_DO_ARQUIVO_EM_BYTES` | `int` | `8192` |
+| `CAMINHO_DO_ARQUIVO` | `str` | `'docs/conhecimento.md'` |
+| `AVISO_DE_GERACAO` | `str` | `'> Gerado pelo graphow; não edite: regenere com `graphow conhecimento-g…` |
+| `TITULO_DAS_AFIRMACOES` | `str` | `'## Demais aprendizados (só a afirmação)'` |
+| `SEM_APRENDIZADO` | `str` | `'Nenhum aprendizado promovido a este Projeto.'` |
+| `SEM_ORIGEM` | `str` | `'(sem origem)'` |
+| `TAMANHO_DA_DATA` | `int` | `10` |
+
+### Funções do módulo
+
+- `texto_do_conhecimento(view: GrafoView, id_projeto: str) -> str` — O arquivo do Projeto, com o que o fechamento vai promover (`a_mais`) contado como se já valesse.
+- `conhecimento_passa_do_limite(view: GrafoView, id_projeto: str) -> bool` — Diz se o conteúdo inteiro, com todas as entradas por extenso, passa do limite: a consolidação usa.
+- `vigentes_do_projeto(view: GrafoView, id_projeto: str) -> tuple[NoGrafo, ...]` — Os vigentes promovidos ao Projeto e os `a_mais`, do mais novo para o mais antigo.
 
 ## `notas/extracao.py`
 

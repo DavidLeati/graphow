@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 295 módulos · 40893 linhas · 472 classes**
+**16 alas · 296 módulos · 41016 linhas · 472 classes**
 
 ---
 
@@ -72,7 +72,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1644 | 11 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 31 | 3535 | 58 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1807 | 39 |
-| 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 5 | 415 | 9 |
+| 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 6 | 538 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
 | 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 81 | 14962 | 114 |
