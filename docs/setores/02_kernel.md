@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-25 módulos · 3752 linhas · 27 classes
+25 módulos · 3821 linhas · 27 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -27,11 +27,11 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/localizacao.py`](#kernellocalizacao) | 195 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 21 | O que só o humano escreve num Projeto e num Aprendizado. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
-| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 326 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
+| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 332 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 32 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 31 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
-| [`kernel/portas_da_memoria.py`](#kernelportasdamemoria) | 100 | As portas estreitas da memória no contrato do orquestrador (T5b), apartadas para o contrato caber no limite do arquivo. |
+| [`kernel/portas_da_memoria.py`](#kernelportasdamemoria) | 163 | As portas estreitas da memória no contrato do orquestrador (T5b), apartadas para o contrato caber no limite do arquivo. |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
 | [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
@@ -443,16 +443,19 @@ As portas estreitas da memória no contrato do orquestrador (T5b), apartadas par
 
 *DTO imutável* — O que a porta do `vale_para` precisa saber do lote: o Goal, o alcance dele, o modo e se o lote o fecha.
 
-**Campos:** `goal: str`, `alcance: AlcanceDoGoal`, `estado: GrafoEstado`, `modo: str`, `fecha: bool`, `tipos_novos: Mapping[str, TipoNo]`
+**Campos:** `goal: str`, `alcance: AlcanceDoGoal`, `estado: GrafoEstado`, `modo: str`, `fecha: bool`, `tipos_novos: Mapping[str, TipoNo]`, `novas: tuple[Aresta, ...]`
 
 - `montar(goal: str, estado: GrafoEstado, alcance: AlcanceDoGoal) -> 'PortaDaMemoria'` — A porta do lote: o modo vem do Goal gravado, e o fechamento, das operações do lote.
 - `motivo_do_vale_para(origem: str, destino: str) -> str` — Por que o `vale_para` fica fora da porta; vazio quando o lote fecha o Goal autônomo e promove o aprendizado dele ao Projeto.
+- `motivo_do_substitui(origem: str, destino: str) -> str` — Por que o `substitui` fica fora da porta; vazio quando o Aprendizado do Goal absorve um vigente do Projeto e deriva das origens dele.
+- `deriva_da_origem_absorvida(origem: str, destino: str) -> bool` — O `deriva_de` vai do Aprendizado do Goal à origem de um aprendizado que o mesmo lote substitui.
 
 ### Funções do módulo
 
 - `e_gesto_da_promocao(item: ItemPatch) -> bool` — A operação é a aresta `vale_para` ou a proveniência da promoção: o lote que fecha o Goal pode levá-las, e o contrato diz quando.
 - `fecha_o_goal(operacoes: Sequence[ItemPatch], goal: str) -> bool` — O lote conclui o Goal com o commit integrado: escreve `status: concluido` e `integrado_em`.
 - `modo_do_goal(estado: GrafoEstado, goal: str) -> str` — O `modo` da configuração do laço no Goal; vazio quando ele não a tem.
+- `arestas_do_lote(operacoes: Sequence[ItemPatch]) -> tuple[Aresta, ...]` — As arestas que o lote cria, como (tipo, origem, destino).
 
 ## `kernel/rastreio_projeto.py`
 

@@ -177,7 +177,7 @@ def test_orquestrador_nao_edita_no_que_nao_criou_edge_case(operacao: ItemPatch, 
 @pytest.mark.parametrize(
     ("operacoes", "trecho"),
     [
-        pytest.param([_aresta("goal-a-dec", "dec-h", TipoAresta.SUBSTITUI)], "nao cria aresta 'substitui'", id="substitui"),
+        pytest.param([_aresta("goal-a-dec", "dec-h", TipoAresta.SUBSTITUI)], "'substitui' consolida memoria", id="substitui"),
         pytest.param([_aresta("goal-a-dec", "goal-a-f1", TipoAresta.MOTIVADA_POR)], "nao cria aresta 'motivada_por'", id="motivada-por"),
         pytest.param([_aresta("goal-a-dec", "goal-a-f1", TipoAresta.VALE_PARA)], "promove memoria", id="vale-para"),
         pytest.param([_aresta("goal-a", "goal-a-f1", TipoAresta.PRODUZ)], "nada produz", id="produz-sem-sessao"),

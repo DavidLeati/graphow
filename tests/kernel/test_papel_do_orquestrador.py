@@ -240,7 +240,7 @@ def _kernel_com_dois_goals_e_o_humano() -> WriteKernel:
 @pytest.mark.parametrize(
     ("operacoes", "goal", "trecho"),
     [
-        ([_aresta("goal-a-dec", "dec-h", TipoAresta.SUBSTITUI)], "goal-a", "nao cria aresta 'substitui'"),
+        ([_aresta("goal-a-dec", "dec-h", TipoAresta.SUBSTITUI)], "goal-a", "'substitui' consolida memoria"),
         ([_aresta("goal-a-q", "h-task", TipoAresta.BLOQUEIA)], "goal-a", "'h-task' esta fora do Goal"),
         ([_aresta("goal-a", "h-task", TipoAresta.DECOMPOE)], "goal-a", "'h-task' esta fora do Goal"),
         ([_aresta("goal-a-dec", "h-goal2", TipoAresta.ORIENTA)], "goal-a", "'h-goal2' esta fora do Goal"),

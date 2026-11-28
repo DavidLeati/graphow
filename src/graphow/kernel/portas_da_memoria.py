@@ -11,6 +11,18 @@ autônomo precisa para o Goal deixar o que aprendeu no Projeto dele. O
 - o Goal está no modo autônomo (`orquestracao.modo`); no supervisionado a
   promoção é do dono, na tela (decisão D2, leitura a).
 
+A consolidação (T5g) abre outras duas, estreitas, para o Aprendizado que o
+Goal cria absorver os vigentes do Projeto dele:
+
+- `substitui` do Aprendizado do Goal para um vigente do Projeto do Goal (o
+  `vale_para` a um Setor legado conta como do Projeto que o contém), que
+  ninguém substituiu ainda, no mesmo lote em que o novo deriva de todas as
+  origens do absorvido;
+- `deriva_de` do Aprendizado do Goal para a origem de um aprendizado que ele
+  substitui no mesmo lote, mesmo quando a origem está fora do Goal.
+
+O global, o de outro Projeto, o sem promoção e o já substituído seguem fora.
+
 Todo outro `vale_para` do orquestrador segue recusado. A propriedade `alcance`,
 que é a promoção global, nunca é aberta: a reserva do contrato a recusa. As
 propriedades de proveniência (`promovido_por`, `promovido_por_papel` e
@@ -26,6 +38,9 @@ from graphow.core.modo_do_projeto import MODO_AUTONOMO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.alcance_do_goal import AlcanceDoGoal
 from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
+from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
+
+Aresta = tuple[str, str, str]
 
 CAMPO_STATUS: str = "status"
 STATUS_CONCLUIDO: str = "concluido"
@@ -59,6 +74,12 @@ def modo_do_goal(estado: GrafoEstado, goal: str) -> str:
     return str(conducao.get("modo", "")) if isinstance(conducao, Mapping) else ""
 
 
+def arestas_do_lote(operacoes: Sequence[ItemPatch]) -> tuple[Aresta, ...]:
+    """As arestas que o lote cria, como (tipo, origem, destino)."""
+    valores = (item.value for item in operacoes if item.op == OperacaoPatch.ADD and item.path.startswith("/arestas/"))
+    return tuple((str(v.get("tipo", "")), str(v.get("origem_id", "")), str(v.get("destino_id", ""))) for v in valores if isinstance(v, Mapping))
+
+
 @dataclass(frozen=True)
 class PortaDaMemoria:
     """O que a porta do `vale_para` precisa saber do lote: o Goal, o alcance dele, o modo e se o lote o fecha."""
@@ -69,13 +90,14 @@ class PortaDaMemoria:
     modo: str
     fecha: bool
     tipos_novos: Mapping[str, TipoNo] = field(default_factory=dict)
+    novas: tuple[Aresta, ...] = ()
 
     @classmethod
     def montar(
         cls, goal: str, estado: GrafoEstado, alcance: AlcanceDoGoal, *, operacoes: Sequence[ItemPatch], tipos: Mapping[str, TipoNo]
     ) -> "PortaDaMemoria":
         """A porta do lote: o modo vem do Goal gravado, e o fechamento, das operações do lote."""
-        return cls(goal, alcance, estado, modo_do_goal(estado, goal), fecha_o_goal(operacoes, goal), tipos)
+        return cls(goal, alcance, estado, modo_do_goal(estado, goal), fecha_o_goal(operacoes, goal), tipos, arestas_do_lote(operacoes))
 
     def motivo_do_vale_para(self, origem: str, destino: str) -> str:
         """Por que o `vale_para` fica fora da porta; vazio quando o lote fecha o Goal autônomo e promove o aprendizado dele ao Projeto."""
@@ -98,3 +120,44 @@ class PortaDaMemoria:
         """O tipo do nó, entre os que o lote cria e os já gravados."""
         no = self.estado.nos.get(id_no)
         return self.tipos_novos.get(id_no) or (no.tipo if no is not None else None)
+
+    def motivo_do_substitui(self, origem: str, destino: str) -> str:
+        """Por que o `substitui` fica fora da porta; vazio quando o Aprendizado do Goal absorve um vigente do Projeto e deriva das origens dele."""
+        motivo = self._motivo_da_consolidacao(origem, destino)
+        return f"a aresta 'substitui' consolida memoria, e so a porta da consolidacao a abre ({motivo})" if motivo else ""
+
+    def deriva_da_origem_absorvida(self, origem: str, destino: str) -> bool:
+        """O `deriva_de` vai do Aprendizado do Goal à origem de um aprendizado que o mesmo lote substitui."""
+        if origem not in self.alcance.proprios or self._tipo(origem) != TipoNo.APRENDIZADO:
+            return False
+        absorvidos = [alvo for tipo, de, alvo in self.novas if tipo == TipoAresta.SUBSTITUI.value and de == origem]
+        return any(destino in self._origens_de(alvo) for alvo in absorvidos)
+
+    def _motivo_da_consolidacao(self, origem: str, destino: str) -> str:
+        """A primeira condição da consolidação que não vale."""
+        alvo = self.estado.nos.get(destino)
+        if origem not in self.alcance.proprios or self._tipo(origem) != TipoNo.APRENDIZADO:
+            return f"'{origem}' nao e um Aprendizado que o orquestrador criou no Goal {self.goal}"
+        if alvo is None or alvo.tipo != TipoNo.APRENDIZADO:
+            return f"'{destino}' nao e um Aprendizado ja gravado"
+        if not self._e_do_projeto(destino):
+            return f"'{destino}' nao e um aprendizado do Projeto do Goal {self.goal}: o global e o de outro Projeto nao se consolidam"
+        if any(a.tipo == TipoAresta.SUBSTITUI and a.destino_id == destino for a in self.estado.arestas.values()):
+            return f"'{destino}' ja tem um substituto"
+        faltam = sorted(self._origens_de(destino) - {alvo_ for tipo, de, alvo_ in self.novas if tipo == TipoAresta.DERIVA_DE.value and de == origem})
+        return f"o consolidado '{origem}' deriva de todas as origens de '{destino}': faltam {', '.join(faltam)}" if faltam else ""
+
+    def _origens_de(self, id_no: str) -> frozenset[str]:
+        """Os nós de que o aprendizado já gravado deriva."""
+        return frozenset(a.destino_id for a in self.estado.arestas.values() if a.tipo == TipoAresta.DERIVA_DE and a.origem_id == id_no)
+
+    def _e_do_projeto(self, id_no: str) -> bool:
+        """O aprendizado vale ao Projeto do Goal: `vale_para` a ele, ou a um Setor legado que ele contém."""
+        projetos = {id_ for id_ in self.alcance.acima if self._tipo(id_) == TipoNo.PROJETO}
+        destinos = [a.destino_id for a in self.estado.arestas.values() if a.tipo == TipoAresta.VALE_PARA and a.origem_id == id_no]
+        return any(id_ in projetos or projetos.intersection(self._projetos_do_setor(id_)) for id_ in destinos)
+
+    def _projetos_do_setor(self, id_no: str) -> tuple[str, ...]:
+        """O Projeto que contém o Setor legado; vazio para o que não é Setor."""
+        no = self.estado.nos.get(id_no)
+        return RastreadorProjetoAncestral().rastrear_todos(id_no, self.estado) if no is not None and no.tipo == TipoNo.SETOR else ()

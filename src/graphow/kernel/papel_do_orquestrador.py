@@ -29,7 +29,9 @@ checagem); o código, o texto e o tipo de verificação continuam do humano.
 O Projeto só ganha `repositorio` do orquestrador se o hook o criou (`sistema`).
 
 O laço também destila o que o Goal ensinou: cria `Aprendizado` no Goal que
-conduz, pendurado por `contem` e derivado (`deriva_de`) de nós do Goal.
+conduz, pendurado por `contem` e derivado (`deriva_de`) de nós do Goal. O que
+consolida vários vigentes do Projeto os absorve por `substitui`, pela porta
+estreita de kernel/portas_da_memoria.py.
 
 Ficam com o humano as reservas que o laço nunca precisa, e o contrato as recusa
 explicitamente: a `Governanca` e a política ou a autonomia do Projeto, o
@@ -90,8 +92,8 @@ PROPRIEDADES_RESERVADAS_POR_TIPO: Mapping[TipoNo, frozenset[str]] = {
     TipoNo.APRENDIZADO: PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO,
 }
 
-# As arestas que o livro-razão do Goal usa; nenhuma outra (substitui, motivada_por...) é do laço.
-# O `vale_para`, que promove memória, só passa pela porta de kernel/portas_da_memoria.py.
+# As arestas que o livro-razão do Goal usa; nenhuma outra (motivada_por...) é do laço.
+# O `vale_para` (promove) e o `substitui` (consolida) só passam pelas portas de kernel/portas_da_memoria.py.
 ARESTAS_DO_ORQUESTRADOR: frozenset[TipoAresta] = frozenset(
     {
         TipoAresta.PRODUZ, TipoAresta.CONTEM, TipoAresta.ESCOPA, TipoAresta.ORIENTA, TipoAresta.DECOMPOE,
@@ -272,6 +274,10 @@ def _motivo_na_aresta(segmentos: Sequence[str], item: ItemPatch, lote: _Lote) ->
     tipo, origem, destino = str(valor.get("tipo", "")), str(valor.get("origem_id", "")), str(valor.get("destino_id", ""))
     if tipo == TipoAresta.VALE_PARA.value:
         return lote.porta.motivo_do_vale_para(origem, destino)
+    if tipo == TipoAresta.SUBSTITUI.value:
+        return lote.porta.motivo_do_substitui(origem, destino)
+    if tipo == TipoAresta.DERIVA_DE.value and lote.porta.deriva_da_origem_absorvida(origem, destino):
+        return ""
     if tipo not in {usada.value for usada in ARESTAS_DO_ORQUESTRADOR}:
         return f"o orquestrador nao cria aresta '{tipo}': o livro-razao do Goal nao a usa"
     governa = _chega_ao_que_governa_o_goal(tipo, destino, lote)
