@@ -22,6 +22,7 @@ from graphow.context.contencao import descendentes
 from graphow.context.evidencia_conferida import montar_secao_de_evidencias
 from graphow.context.exploracao import DirecaoTravessia, ExploradorSubgrafo, PedidoExploracao
 from graphow.context.fechamento import esta_encerrada, montar_secao_de_fechamento
+from graphow.context.fechamento_do_goal import goal_fechado, montar_secao_de_fechamento_do_goal
 from graphow.context.legado import e_legado, montar_secao_do_legado
 from graphow.context.orientacao import montar_secao_das_decisoes_que_governam
 from graphow.context.panorama import FilhoResumido, montar_secao_de_panorama
@@ -145,7 +146,7 @@ class PoliticaDoHumano:
         alvo: NoGrafo,
         ambiente: AmbienteDoRecorte,
     ) -> tuple[SecaoContexto, ...]:
-        """A memória que alcança o alvo: o fechamento da sessão encerrada e os aprendizados.
+        """A memória que alcança o alvo: o fechamento da sessão ou do Goal encerrado e os aprendizados.
 
         O fechamento só existe quando a sessão foi encerrada: numa sessão viva o
         que importa é a fila de trabalho, e o fechamento ainda está mudando. Os
@@ -155,6 +156,8 @@ class PoliticaDoHumano:
         aprendizados = montar_secao_de_aprendizados(
             PedidoDeMemoria(alvo=alvo, view=ambiente.view, indice=ambiente.indice_semantico)
         )
+        if goal_fechado(alvo):
+            return (montar_secao_de_fechamento_do_goal(alvo, ambiente.view), aprendizados)
         if not esta_encerrada(alvo):
             return (aprendizados,)
         return (montar_secao_de_fechamento(alvo, ambiente.view), aprendizados)

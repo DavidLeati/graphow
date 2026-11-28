@@ -187,7 +187,7 @@ def _secao_da_verificacao(trabalho: TrabalhoDoGoal) -> SecaoContexto:
     ultima = verificacoes_do_goal(trabalho.view, trabalho.goal.id)[-1:]
     nos = [no for no in (trabalho.view.obter_no(verificacao.id) for verificacao in ultima) if no is not None]
     linhas = tuple(
-        com_a_marca_da_conferencia(_linha_da_verificacao(verificacao), no, trabalho.conferir(no))
+        com_a_marca_da_conferencia(linha_da_verificacao(verificacao), no, trabalho.conferir(no))
         for verificacao, no in zip(ultima, nos)
     )
     return SecaoContexto(
@@ -199,7 +199,7 @@ def _secao_da_verificacao(trabalho: TrabalhoDoGoal) -> SecaoContexto:
     )
 
 
-def _linha_da_verificacao(verificacao: VerificacaoRegistrada) -> str:
+def linha_da_verificacao(verificacao: VerificacaoRegistrada) -> str:
     """`- [id] tipo (veredito) no commit abcdef: 3 achados, 1 bloqueantes abertos`."""
     tipo = verificacao.tipo or "sem tipo"
     commit = verificacao.commit[:TAMANHO_DO_COMMIT_NA_VISTA] or "sem commit"

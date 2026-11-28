@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-25 módulos · 3119 linhas · 29 classes
+26 módulos · 3270 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -21,13 +21,14 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 49 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
+| [`context/fechamento_do_goal.py`](#contextfechamentodogoal) | 148 | O fechamento do Goal: a vista do Goal que o laço integrou abre pelo que ele deixou. |
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
 | [`context/materializer.py`](#contextmaterializer) | 142 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
-| [`context/politicas.py`](#contextpoliticas) | 270 | A política da vista: a do humano, a única que lê o grafo. |
+| [`context/politicas.py`](#contextpoliticas) | 273 | A política da vista: a do humano, a única que lê o grafo. |
 | [`context/protocolo.py`](#contextprotocolo) | 41 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 160 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |
 | [`context/restricoes_de_escopo.py`](#contextrestricoesdeescopo) | 75 | A restrição como a vista a mostra: com o id, o `tipo` e os critérios de aceite à frente. |
@@ -203,6 +204,23 @@ Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma.
 - `esta_encerrada(no: NoGrafo) -> bool` — Uma Sessão encerrada foi fechada pelo humano, pelo harness ou pela interface.
 - `localizar_condensacao(id_sessao: str, view: GrafoView) -> Condensacao | None` — A condensação da sessão: a da Sessao, se ela a tem, senão a Note legada mais recente.
 - `montar_secao_de_fechamento(sessao: NoGrafo, view: GrafoView) -> SecaoContexto` — Abre a vista da sessão encerrada com o que ela deixou em vigor.
+
+## `context/fechamento_do_goal.py`
+
+O fechamento do Goal: a vista do Goal que o laço integrou abre pelo que ele deixou.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `TITULO_DO_FECHAMENTO_DO_GOAL` | `str` | `'Fechamento do Goal (encerrado: leia isto antes de descer)'` |
+| `ORDEM_DE_EXIBICAO_DO_FECHAMENTO_DO_GOAL` | `int` | `0` |
+| `SEM_PROMOCAO` | `str` | `'espera promocao'` |
+
+### Funções do módulo
+
+- `goal_fechado(no: NoGrafo) -> bool` — O Goal que o laço concluiu e integrou: `status: concluido` com o commit em `integrado_em`.
+- `verificacao_final(goal: NoGrafo, view: GrafoView) -> VerificacaoRegistrada | None` — A última verificação final do Goal; sem nenhuma final, a última que houver.
+- `linha_do_fechamento(goal: NoGrafo, view: GrafoView) -> str` — O fechamento numa linha, para a vista do Projeto: data, commit, verificação final e aprendizados.
+- `montar_secao_de_fechamento_do_goal(goal: NoGrafo, view: GrafoView) -> SecaoContexto` — Abre a vista do Goal fechado com o que ele deixou em vigor, aberto e aprendido.
 
 ## `context/legado.py`
 
@@ -582,6 +600,7 @@ A vista de um Goal: o que o aceite pede, o que se decidiu e em que pé está o t
 
 - `montar_secoes_do_goal(trabalho: TrabalhoDoGoal) -> tuple[SecaoContexto, ...]` — Os seis blocos do Goal, e a Evidence dele com a conferência na ponta.
 - `e_criterio_do_goal_de_antes(no: NoGrafo) -> bool` — A Constraint `criterio_aceite` dos Goals antigos: hoje é o nó Criterio.
+- `linha_da_verificacao(verificacao: VerificacaoRegistrada) -> str` — `- [id] tipo (veredito) no commit abcdef: 3 achados, 1 bloqueantes abertos`.
 
 ## `context/vista_do_projeto.py`
 
