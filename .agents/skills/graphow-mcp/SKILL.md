@@ -34,6 +34,8 @@ Quando um alcance passar de 12 aprendizados vigentes, o SessionStart diz. Chame 
 
 `promover_aprendizado` leva `id_aprendizado`, `id_sessao` e `alvo`. No Projeto autônomo, outra sessão promove ao Projeto: quem registrou não promove o próprio. No supervisionado a ferramenta recusa, e o dono promove na tela de Memória. O alvo `global` é sempre da tela.
 
+O laço do `graphow orquestrar` também deixa aprendizados no Goal que conduz, e no autônomo os promove ao Projeto ao fechar. Não registre de novo o que a vista do Goal já mostra; `graphow aprendizados-por-promover` lista o que ainda espera promoção.
+
 ## Dúvidas e limites
 
 - `questoes` lista as dúvidas de um Goal ou de um repositório; `responder_questao` é da pessoa. O gerente do Goal usa a skill graphow-gerente.
