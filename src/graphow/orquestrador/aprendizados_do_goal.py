@@ -29,14 +29,14 @@ REGRA_DO_BLOCO: str = "O que contradiz o pedido do humano perde para o pedido."
 
 def bloco_de_aprendizados(view: GrafoView, id_goal: str) -> str:
     """O bloco do Goal, ou vazio quando nenhum aprendizado vigente o alcanca."""
-    alcancam = _que_alcancam(view, id_goal)
+    alcancam = vigentes_que_alcancam(view, id_goal)
     if not alcancam:
         return ""
     linhas = _linhas_do_bloco(alcancam, view)
     return "\n".join((ABERTURA_DO_BLOCO, REGRA_DO_BLOCO, *linhas))
 
 
-def _que_alcancam(view: GrafoView, id_goal: str) -> tuple[NoGrafo, ...]:
+def vigentes_que_alcancam(view: GrafoView, id_goal: str) -> tuple[NoGrafo, ...]:
     """Os vigentes do Projeto do Goal e os globais, do mais novo para o mais antigo."""
     projetos = frozenset(RastreadorProjetoAncestral().rastrear_todos(id_goal, view.estado))
     agora = datetime.now(timezone.utc).isoformat()

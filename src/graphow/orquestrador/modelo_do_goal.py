@@ -229,3 +229,16 @@ def id_do_achado(id_goal: str, numero: int, indice: int) -> str:
 def id_da_fatia(slug: str, codigo: str) -> str:
     """A Task de uma fatia do plano ou de uma correção."""
     return f"task-{slug}-{codigo.lower().replace('.', '-')}"
+
+# No Aprendizado que a verificação final propõe (orquestrador/gravacao_das_propostas.py): o número da verificação
+# que o propôs e, se uma conferência o retirou, o da que o retirou. O fechamento não promove o retirado.
+CAMPO_PROPOSTO_NA_VERIFICACAO: str = "proposto_na_verificacao"
+CAMPO_RETIRADO_NA_VERIFICACAO: str = "retirado_na_verificacao"
+# Na Evidence da verificação: os Aprendizados que ela propôs e, fora do marco final, quantas propostas e retiradas descartou.
+CAMPO_APRENDIZADOS_PROPOSTOS: str = "aprendizados_propostos"
+CAMPO_PROPOSTAS_DESCARTADAS: str = "propostas_descartadas"
+
+
+def id_do_aprendizado(id_goal: str, numero: int, indice: int) -> str:
+    """O Aprendizado de índice dado que a verificação de número dado propôs."""
+    return f"apr-{id_goal}-v{numero}-{indice}"
