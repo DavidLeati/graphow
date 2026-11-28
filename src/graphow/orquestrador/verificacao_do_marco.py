@@ -45,6 +45,7 @@ from graphow.core import aceite as a
 from graphow.orquestrador.aceite_intocado import preparar_o_aceite
 from graphow.orquestrador.aceite_no_commit import AceiteNoCommit, rodar_o_aceite
 from graphow.orquestrador.briefing import PedidoDaConferencia, briefing_da_conferencia, briefing_do_verificador
+from graphow.orquestrador.briefing_das_propostas import bloco_das_propostas
 from graphow.orquestrador.conferencia_na_leitura import PAPEL_DO_ORQUESTRADOR, LeituraDaConferencia
 from graphow.orquestrador.conferencia_da_evidencia import arquivos_mudados
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal, MotivoDaParada, Parada
@@ -52,10 +53,12 @@ from graphow.orquestrador.diff_das_correcoes import diff_das_correcoes
 from graphow.orquestrador.documento_do_goal import caminho_do_documento, com_pendencias, gravar_se_mudou
 from graphow.orquestrador.git_do_goal import descartar_mudancas, mensagem_do_orquestrador
 from graphow.orquestrador.gravacao_da_verificacao import RegistroDaVerificacao, gravar_verificacao
+from graphow.orquestrador.leitura_das_propostas import ContextoDasPropostas, contexto_das_propostas
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, MarcoRegistrado
 from graphow.orquestrador.saida_do_aceite import TESTE_DA_SUITE_COM_O_ACEITE, ExecucaoDeAceite
 from graphow.orquestrador.comandos_do_stream import chamadas_bash
 from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.conferencia_das_propostas import conferir_propostas
 from graphow.orquestrador.saida_do_verificador import TITULO_DA_SUITE_VERMELHA, ComandoRodado, Verificacao
 from graphow.orquestrador.segunda_opiniao import com_a_segunda_opiniao
 from graphow.orquestrador.sessoes_de_papel import PedidoDePapel
@@ -210,18 +213,13 @@ def _sessao_do_verificador(
     da verificação saem do stream, com o código e o trecho da saída: o
     verificador não os declara, e nada volta a ele por isso.
     """
-    decisoes = decisoes_do_plano(estado)
-    exigidas = decisoes if marco.final else ()
-    conhecidos = criterios_ate_o_marco(estado, marco)
     numero = len(estado.verificacoes) + 1
+    propostas = contexto_das_propostas(contexto.livro.view(), estado, numero) if tipo.propoe(marco) else None
     resposta = contexto.sessoes.rodar(
         PedidoDePapel(
             papel=tipo.papel, id_goal=contexto.id_goal, pasta=contexto.area, tentativa=numero,
-            briefing=_briefing(contexto, estado, marco, head=head, aceite=aceite, tipo=tipo),
-            conferir=lambda dados: conferir_verificacao(
-                Verificacao.de_json(dados), marco.criterios, exigidas, conhecidos=(*conhecidos, *decisoes),
-                diferencas=aceite.chaves_a_julgar(), conferidos=tipo.ids_dos_conferidos, excedentes=tipo.ids_dos_excedentes,
-            ),
+            briefing=_briefing(contexto, estado, marco, head=head, aceite=aceite, tipo=tipo, propostas=propostas),
+            conferir=lambda dados: _problemas_da_saida(dados, estado, marco, aceite=aceite, tipo=tipo, propostas=propostas),
             orcamento_restante_usd=contexto.restante(), exige_bash=True,
         )
     )
@@ -232,7 +230,32 @@ def _sessao_do_verificador(
     return resposta.dados, tuple(ComandoRodado(c.comando, c.codigo, c.saida) for c in chamadas)
 
 
+def _problemas_da_saida(
+    dados: Mapping[str, Any], estado: EstadoDoGoal, marco: MarcoRegistrado, *, aceite: AceiteNoCommit, tipo: TipoDaVerificacao,
+    propostas: ContextoDasPropostas | None,
+) -> tuple[str, ...]:
+    """Os problemas da saída do verificador, que voltam à mesma sessão; as propostas só se conferem no marco final."""
+    decisoes = decisoes_do_plano(estado)
+    verificacao = Verificacao.de_json(dados)
+    problemas = conferir_verificacao(
+        verificacao, marco.criterios, decisoes if marco.final else (), conhecidos=(*criterios_ate_o_marco(estado, marco), *decisoes),
+        diferencas=aceite.chaves_a_julgar(), conferidos=tipo.ids_dos_conferidos, excedentes=tipo.ids_dos_excedentes,
+    )
+    return (*problemas, *conferir_propostas(verificacao, propostas)) if propostas is not None else problemas
+
+
 def _briefing(
+    contexto: ContextoDoGoal, estado: EstadoDoGoal, marco: MarcoRegistrado, *, head: str, aceite: AceiteNoCommit,
+    tipo: TipoDaVerificacao, propostas: ContextoDasPropostas | None,
+) -> str:
+    """O briefing do verificador do tipo dado e, no marco final, o pedido das propostas de aprendizado."""
+    briefing = _briefing_do_tipo(contexto, estado, marco, head=head, aceite=aceite, tipo=tipo)
+    if propostas is None:
+        return briefing
+    return f"{briefing}\n\n{bloco_das_propostas(propostas, conferencia=tipo.conferencia)}"
+
+
+def _briefing_do_tipo(
     contexto: ContextoDoGoal, estado: EstadoDoGoal, marco: MarcoRegistrado, *, head: str, aceite: AceiteNoCommit,
     tipo: TipoDaVerificacao,
 ) -> str:

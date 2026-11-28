@@ -108,6 +108,10 @@ class TipoDaVerificacao:
         """Os ids dos excedentes do teto que a conferência pode citar em `persiste`."""
         return tuple(achado.id for achado in self.excedentes)
 
+    def propoe(self, marco: MarcoRegistrado) -> bool:
+        """A sessão pode propor aprendizados: a caçada e a conferência do marco final, e nenhuma do marco intermediário."""
+        return marco.final and self.tipo != TIPO_MARCO
+
     @property
     def conferencia(self) -> bool:
         """É a conferência de depois de uma correção."""
