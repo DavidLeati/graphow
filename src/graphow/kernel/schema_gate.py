@@ -88,6 +88,7 @@ class SchemaGate:
             (TipoNo.APRENDIZADO, TipoNo.DECISION),
             (TipoNo.APRENDIZADO, TipoNo.ARTIFACT),
             (TipoNo.APRENDIZADO, TipoNo.TASK),
+            (TipoNo.APRENDIZADO, TipoNo.ACHADO),
         }),
     }, PARES_DO_ACEITE), PARES_DA_CONTENCAO)
 

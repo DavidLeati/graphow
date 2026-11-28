@@ -27,9 +27,9 @@ VINCULO_DO_LIVRO_RAZAO: str = "'contem' vinda de um Goal"
 VINCULO_ESPERADO: Mapping[TipoNo, str] = {
     TipoNo.SESSAO: "'contem' vinda de um Projeto",
     TipoNo.GOAL: "'contem' vinda de um Projeto",
-    TipoNo.APRENDIZADO: VINCULO_DA_MEMORIA,
     TipoNo.TASK: f"{VINCULO_DO_LIVRO_RAZAO}, ou 'decompoe' vinda de um Goal ou Task",
     **{tipo: VINCULO_DO_LIVRO_RAZAO for tipo in TIPOS_QUE_PENDEM_DO_GOAL if tipo != TipoNo.TASK},
+    TipoNo.APRENDIZADO: f"{VINCULO_DA_MEMORIA} ou {VINCULO_DO_LIVRO_RAZAO}",
     TipoNo.DECISION: f"{VINCULO_DO_LIVRO_RAZAO} ou {VINCULO_DA_MEMORIA}",
     TipoNo.EVIDENCE: f"{VINCULO_DO_LIVRO_RAZAO} ou {VINCULO_DA_MEMORIA}",
 }
