@@ -138,3 +138,12 @@ def test_harness_aceita_so_inicio_e_fim_nominal() -> None:
     """T4f5.5: as duas fases que o arquivo de hooks do repositório dispara."""
     for fase in ("inicio", "fim"):
         assert construir_parser().parse_args(["harness", "--fase", fase, "--sessao", "s"]).fase == fase
+
+
+def test_subcomando_aprendizados_por_promover_aceita_projeto_nominal() -> None:
+    """T5j.4: o comando existe para o verificador de guias, com o filtro por Projeto opcional."""
+    sem = construir_parser().parse_args(["aprendizados-por-promover"])
+    com = construir_parser().parse_args(["aprendizados-por-promover", "--projeto", "proj-a"])
+    assert sem.comando == "aprendizados-por-promover"
+    assert sem.projeto == ""
+    assert com.projeto == "proj-a"

@@ -9,6 +9,7 @@ import sys
 
 from graphow.api.cli import GraphowCLI
 from graphow.api.console import EscritorConsole
+from graphow.core.types import TipoNo
 from graphow.harness.consumo_do_disparo import ler_disparo
 from graphow.harness.entrada_hook import (
     MODELO_DESCONHECIDO,
@@ -56,6 +57,7 @@ class ManipuladorComandosGrafo:
             "medir-escala": self._executar_medir_escala,
             "notas-gerar": self._executar_notas_gerar,
             "conhecimento-gerar": self._executar_conhecimento_gerar,
+            "aprendizados-por-promover": self._executar_aprendizados_por_promover,
             "web": self._executar_web,
             "mcp": self._executar_mcp,
             "harness": self._executar_harness,
@@ -171,6 +173,24 @@ class ManipuladorComandosGrafo:
         for linha in deriva:
             self._console.escrever_linha(linha)
         return CODIGO_FALHA_DOMINIO
+
+    def _executar_aprendizados_por_promover(self, argumentos: argparse.Namespace) -> int:
+        """Lista o que espera promocao, por Projeto, so lendo o grafo."""
+        from graphow.context.lista_por_promover import listar_por_promover, texto_da_lista
+
+        view = self._kernel.obter_view()
+        if argumentos.projeto and not self._eh_projeto(argumentos.projeto, view):
+            self._console.escrever_linha(f"ERRO: nenhum Projeto com o id {argumentos.projeto}")
+            return CODIGO_FALHA_DOMINIO
+        for linha in texto_da_lista(listar_por_promover(view, argumentos.projeto)):
+            self._console.escrever_linha(linha)
+        return CODIGO_SUCESSO
+
+    @staticmethod
+    def _eh_projeto(id_projeto: str, view: GrafoView) -> bool:
+        """O id nomeia um Projeto presente no grafo."""
+        no = view.obter_no(id_projeto)
+        return no is not None and no.tipo == TipoNo.PROJETO
 
     def _executar_web(self, argumentos: argparse.Namespace) -> int:
         """Inicia o servidor web bloqueante da interface visual."""

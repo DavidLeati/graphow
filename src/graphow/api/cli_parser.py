@@ -138,6 +138,23 @@ def _registrar_comando_de_conhecimento(
     )
 
 
+def _registrar_comando_de_promocao_pendente(
+    subparsers: argparse._SubParsersAction,
+    parser_base: argparse.ArgumentParser,
+) -> None:
+    """Registra a lista do que espera promoção, por Projeto: só lê, e diz como promover.
+
+    Usa a mesma noção de "por promover" da tela de Memória, para o dono ver no
+    terminal o que a tela mostra.
+    """
+    parser_promocao = subparsers.add_parser(
+        "aprendizados-por-promover",
+        parents=[parser_base],
+        help="Lista, por Projeto, os aprendizados que esperam promocao, sem gravar nada",
+    )
+    parser_promocao.add_argument("--projeto", default="", help="Id do Projeto (padrao: todos os que tem pendencia)")
+
+
 def _registrar_comando_de_skill(
     subparsers: argparse._SubParsersAction,
     parser_base: argparse.ArgumentParser,
@@ -265,5 +282,6 @@ def construir_parser() -> argparse.ArgumentParser:
     registrar_comando_de_setup(subparsers, parser_base)
     _registrar_comando_de_notas(subparsers, parser_base)
     _registrar_comando_de_conhecimento(subparsers, parser_base)
+    _registrar_comando_de_promocao_pendente(subparsers, parser_base)
     _registrar_comandos_de_servidor(subparsers, parser_base)
     return parser
