@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-27 módulos · 3376 linhas · 31 classes
+27 módulos · 3384 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -21,14 +21,14 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/evidencia_conferida.py`](#contextevidenciaconferida) | 49 | A Evidence na vista com a conferência dela na ponta, logo depois do id. |
 | [`context/exploracao.py`](#contextexploracao) | 111 | Exploração limitada do subgrafo a partir de um nó alvo. |
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
-| [`context/fechamento_do_goal.py`](#contextfechamentodogoal) | 148 | O fechamento do Goal: a vista do Goal que o laço integrou abre pelo que ele deixou. |
+| [`context/fechamento_do_goal.py`](#contextfechamentodogoal) | 153 | O fechamento do Goal: a vista do Goal que o laço integrou abre pelo que ele deixou. |
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
 | [`context/lista_por_promover.py`](#contextlistaporpromover) | 99 | A lista do que espera promoção, por Projeto: a leitura do comando `aprendizados-por-promover`. |
 | [`context/materializer.py`](#contextmaterializer) | 142 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 173 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
-| [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
+| [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 171 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
 | [`context/politicas.py`](#contextpoliticas) | 273 | A política da vista: a do humano, a única que lê o grafo. |
 | [`context/protocolo.py`](#contextprotocolo) | 41 | O protocolo da memória dito ao agente: o mesmo texto no hook de início e no aperto de mão do MCP. |
 | [`context/renderizacao.py`](#contextrenderizacao) | 160 | Renderização em Markdown de um recorte de contexto sob orçamento de tokens. |

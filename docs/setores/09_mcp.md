@@ -10,7 +10,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 
 ## Inventário
 
-25 módulos · 2179 linhas · 22 classes
+25 módulos · 2195 linhas · 22 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -29,7 +29,7 @@ Ferramentas expostas via Model Context Protocol à sessão do humano (graphow mc
 | [`mcp/ferramentas_trabalho.py`](#mcpferramentastrabalho) | 45 | Ferramenta MCP da camada de trabalho que ficou: responder a dúvida que a pessoa tem aberta. |
 | [`mcp/goal_do_gerente.py`](#mcpgoaldogerente) | 161 | O que `definir_goal` e `registrar_decisao` gravam: o Goal do gerente e o que pende dele, num lote. |
 | [`mcp/identidade_sessao.py`](#mcpidentidadesessao) | 56 | Identidade imutável de uma sessão MCP: o papel é do humano que abre o servidor. |
-| [`mcp/promocao_da_memoria.py`](#mcppromocaodamemoria) | 150 | A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo. |
+| [`mcp/promocao_da_memoria.py`](#mcppromocaodamemoria) | 166 | A regra de quem promove o aprendizado pela ferramenta: outra sessão, no Projeto autônomo. |
 | [`mcp/questoes_do_goal.py`](#mcpquestoesdogoal) | 45 | As dúvidas de um Goal ou de um repositório, lidas do grafo. |
 | [`mcp/server.py`](#mcpserver) | 132 | Servidor de Protocolo MCP (Model Context Protocol) para interação com agentes. |
 | [`mcp/sessao_da_escrita.py`](#mcpsessaodaescrita) | 50 | A Sessao de uma escrita da memória: nasce no lote do primeiro registro, sob o Projeto do repositório. |

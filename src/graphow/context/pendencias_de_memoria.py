@@ -28,7 +28,7 @@ from graphow.context.alcance_do_aprendizado import alcances_efetivos
 from graphow.context.fechamento import esta_encerrada, localizar_condensacao
 from graphow.context.memoria import ALCANCE_GLOBAL, alcances_de, aprendizados_vigentes, expirou, substituto_promovido, substitutos_de
 from graphow.core.models import NoGrafo
-from graphow.core.orquestracao import ACOES_ABERTAS_PELO_GRAFO, CAMPO_ACAO
+from graphow.core.orquestracao import ACOES_ABERTAS_PELO_GRAFO, CAMPO_ACAO, CAMPO_RETIRADO_NA_VERIFICACAO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.harness.pendencias_do_projeto import DescendenciaDoProjeto
 from graphow.projection.graph_view import GrafoView
@@ -78,7 +78,9 @@ def aprendizados_por_promover(id_projeto: str, view: GrafoView) -> tuple[NoGrafo
     """Os aprendizados nascidos nas sessões do Projeto que ainda esperam promoção, os mais novos primeiro.
 
     Espera promoção o aprendizado sem alcance (nem o `vale_para`, nem a marca
-    global) que nenhum promovido substituiu e cuja validade não passou:
+    global) que nenhum promovido substituiu, que nenhuma conferência retirou
+    (`retirado_na_verificacao`: a proposta que as correções tornaram falsa não
+    espera promoção) e cuja validade não passou:
     registrar não dá alcance, e até a promoção ele vale só onde nasceu. Quem
     substitui outro e ainda não foi promovido espera também, e o substituído
     segue esperando junto: substituir é propor. A leitura não grava nada.
@@ -89,8 +91,9 @@ def aprendizados_por_promover(id_projeto: str, view: GrafoView) -> tuple[NoGrafo
 
 
 def _espera_promocao(no: NoGrafo, view: GrafoView, instante: str) -> bool:
-    """Sem alcance, sem promovido que o substitua e dentro da validade."""
-    return not alcances_de(no, view) and substituto_promovido(no.id, view) is None and not expirou(no, instante)
+    """Sem alcance, sem promovido que o substitua, dentro da validade e que nenhuma conferência retirou."""
+    retirado = no.obter_propriedade(CAMPO_RETIRADO_NA_VERIFICACAO) is not None
+    return not alcances_de(no, view) and substituto_promovido(no.id, view) is None and not expirou(no, instante) and not retirado
 
 
 def alcances_por_consolidar(id_projeto: str, view: GrafoView) -> tuple[AlcanceLotado, ...]:

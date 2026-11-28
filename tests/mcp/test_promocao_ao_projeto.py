@@ -3,6 +3,7 @@
 import pytest
 
 from graphow.core.types import TipoAresta
+from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
 from graphow.kernel.write_kernel import WriteKernel
 from graphow.mcp.identidade_sessao import IdentidadeSessaoMCP
 from graphow.mcp.server import GraphowMCPServer
@@ -217,3 +218,17 @@ def test_o_modo_vem_da_conversao_da_governanca_antiga_edge_case() -> None:
 
     assert resposta["sucesso"] is True, resposta
     assert _destinos(kernel, id_aprendizado) == ["proj"]
+
+
+def test_o_aprendizado_retirado_na_verificacao_e_recusado_com_a_verificacao_edge_case() -> None:
+    """T5o1.3: a proposta que a conferencia retirou nao e promovida, nem no Projeto autonomo, e a mensagem cita a verificacao."""
+    kernel = _kernel()
+    servidor = _servidor(kernel)
+    id_aprendizado = _registrar_na_sessao_a(servidor)
+    gravar_legado(kernel, (ItemPatch(op=OperacaoPatch.ADD, path=f"/nos/{id_aprendizado}/propriedades/retirado_na_verificacao", value=3),))
+
+    resposta = _promover(servidor, id_aprendizado)
+
+    assert resposta["sucesso"] is False
+    assert "retirado" in resposta["erro"] and "verificacao 3" in resposta["erro"]
+    assert _destinos(kernel, id_aprendizado) == []

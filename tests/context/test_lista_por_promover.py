@@ -96,3 +96,18 @@ def test_sem_nada_esperando_a_lista_diz_e_nao_inventa_edge_case() -> None:
 
     assert listar_por_promover(view, "") == ()
     assert "Nenhum aprendizado espera promocao" in "\n".join(texto_da_lista(()))
+
+
+def test_o_retirado_na_verificacao_sai_da_lista_e_da_tela_edge_case() -> None:
+    """T5o1.3: a lista e a tela (`montar_pendencias`) deixam de mostrar a proposta que a conferencia retirou."""
+    kernel = _kernel()
+    lote = (no("apr-falso", "Aprendizado", como_aplicar="x", retirado_na_verificacao="2"), aresta("sess-a", "apr-falso", "produz"),
+            aresta("apr-falso", "dec-1", "deriva_de"))
+    assert submeter(kernel, lote).sucesso
+    view = kernel.obter_view()
+
+    da_lista = {item.id for grupo in listar_por_promover(view, "") for item in grupo.itens}
+    da_tela = set(montar_pendencias("", view).aprendizados_por_promover)
+
+    assert "apr-falso" not in da_lista and "apr-falso" not in da_tela
+    assert {"apr-1", "apr-2"} <= da_lista

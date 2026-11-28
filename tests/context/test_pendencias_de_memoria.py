@@ -272,3 +272,12 @@ def test_o_substituto_ainda_nao_promovido_nao_tira_o_antigo_da_espera_edge_case(
     assert submeter(kernel, (aresta("apr-novo", "apr-velho", "substitui"),)).sucesso
 
     assert _por_promover(kernel) == ["apr-novo", "apr-velho"]
+
+
+def test_o_retirado_na_verificacao_nao_espera_promocao_edge_case() -> None:
+    """T5o1.3: a proposta que a conferencia retirou nao espera promocao; a outra do mesmo Projeto segue esperando."""
+    kernel = _kernel(_sessao("s-1"))
+    assert submeter(kernel, _aprendizado("apr-falso", retirado_na_verificacao="2")).sucesso
+    assert submeter(kernel, _aprendizado("apr-vale")).sucesso
+
+    assert _por_promover(kernel) == ["apr-vale"]

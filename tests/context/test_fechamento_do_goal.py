@@ -121,3 +121,16 @@ def test_vista_do_projeto_da_a_linha_recuada_ao_goal_fechado_nominal() -> None:
     assert INTEGRADO[:10] in fechado and "verificacao" in fechado and "2 aprendizados" in fechado
     aberto = goals.index(next(linha for linha in goals if linha.startswith("- [goal-b] ")))
     assert not goals[aberto + 1 :] or not goals[aberto + 1].startswith("  ")
+
+
+def test_o_aprendizado_retirado_aparece_como_retirado_e_nao_como_a_espera_edge_case() -> None:
+    """T5o1.3: a proposta que a conferencia retirou sai como retirada, com a verificacao, e nao como `espera promocao`."""
+    kernel = _trabalho_do_goal()
+    assert submeter(kernel, [*aprendizado("apr-r"), *aprendizado("apr-e"), propriedade("apr-r", "retirado_na_verificacao", 2)]).sucesso
+    _fechar(kernel)
+
+    fechamento = _vista(kernel).split(f"## {TITULO}", 1)[1].split(SECAO_SEGUINTE, 1)[0]
+
+    retirado = next(linha for linha in fechamento.splitlines() if "[apr-r]" in linha)
+    assert "retirado na verificacao 2" in retirado and "espera promocao" not in retirado
+    assert "espera promocao" in next(linha for linha in fechamento.splitlines() if "[apr-e]" in linha)

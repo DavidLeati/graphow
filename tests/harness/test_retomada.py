@@ -435,3 +435,16 @@ def test_o_excedente_da_promocao_e_contado_edge_case() -> None:
     trecho = vista[indice : indice + LIMITE_DE_PENDENCIAS + 4]
     assert sum(1 for linha in trecho if linha.startswith("- aguarda promocao")) == LIMITE_DE_PENDENCIAS
     assert any("e mais 3" in linha for linha in trecho)
+
+
+def test_o_retirado_na_verificacao_nao_e_listado_como_por_promover_edge_case() -> None:
+    """T5o1.3: o SessionStart nao oferece para promover a proposta que a conferencia retirou."""
+    kernel = _ambiente()
+    _submeter(kernel, _aprendizado("apr-falso", "sess-antes", "dec-1"))
+    _submeter(kernel, [ItemPatch(op=OperacaoPatch.ADD, path="/nos/apr-falso/propriedades/retirado_na_verificacao", value=2)])
+    _submeter(kernel, _aprendizado("apr-vale", "sess-antes", "dec-1"))
+
+    vista = _vista(kernel)
+
+    assert "- aguarda promocao [apr-vale] Licao apr-vale" in vista
+    assert not any("apr-falso" in linha and "aguarda promocao" in linha for linha in vista)

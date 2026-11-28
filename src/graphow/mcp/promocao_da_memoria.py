@@ -8,6 +8,9 @@ qualquer modo, a promoção é feita na tela de Memória, pelo dono, e a
 ferramenta recusa com a mensagem que diz isso. O modo é o do Projeto
 (`core/modo_do_projeto.py`), lido sem gravar.
 
+A proposta que a conferência da verificação retirou (`retirado_na_verificacao`)
+não se promove em modo nenhum: a ferramenta a recusa e cita a verificação.
+
 Promover grava o `vale_para` ao Projeto e quem promoveu, com que papel e de
 que sessão. A sessão que promove pode ainda não ter Sessao no grafo (ela nasce
 na primeira escrita de memória): o que não existe não produziu nada, e o id
@@ -21,6 +24,7 @@ from typing import Any
 from graphow.context.alcance_do_aprendizado import projeto_de_origem
 from graphow.context.memoria import ja_vale_para
 from graphow.core.modo_do_projeto import MODO_AUTONOMO
+from graphow.core.orquestracao import CAMPO_RETIRADO_NA_VERIFICACAO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.patch_models import ItemPatch
 from graphow.mcp.construcao_operacoes import (
@@ -58,6 +62,7 @@ def promocao_pedida(view: GrafoView, argumentos: Mapping[str, Any], quem: Identi
     id_sessao = str(argumentos[CAMPO_ID_DA_SESSAO])
     _recusar_global(str(argumentos[CAMPO_ALVO]))
     _recusar_aprendizado_que_nao_existe(view, id_aprendizado)
+    _recusar_retirado(view, id_aprendizado)
     projeto = _projeto_que_recebe(view, id_aprendizado)
     _recusar_modo_supervisionado(view, projeto)
     _recusar_sessao_que_nao_serve(view, id_sessao, id_aprendizado)
@@ -101,6 +106,17 @@ def _recusar_aprendizado_que_nao_existe(view: GrafoView, id_aprendizado: str) ->
     if no is None or no.tipo != TipoNo.APRENDIZADO:
         raise ArgumentoRecusado(
             "nao ha um Aprendizado com este id neste ramo",
+            {"campo": CAMPO_ID_DO_APRENDIZADO, "valor": id_aprendizado},
+        )
+
+
+def _recusar_retirado(view: GrafoView, id_aprendizado: str) -> None:
+    """A proposta que uma conferência retirou, por falsa, não se promove: a mensagem diz qual verificação."""
+    no = view.obter_no(id_aprendizado)
+    retirado = no.obter_propriedade(CAMPO_RETIRADO_NA_VERIFICACAO) if no is not None else None
+    if retirado is not None:
+        raise ArgumentoRecusado(
+            f"o aprendizado foi retirado na verificacao {retirado}, que o deu por falso: nao se promove",
             {"campo": CAMPO_ID_DO_APRENDIZADO, "valor": id_aprendizado},
         )
 

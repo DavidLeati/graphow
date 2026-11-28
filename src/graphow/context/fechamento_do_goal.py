@@ -23,6 +23,7 @@ from graphow.context.secoes import (
 from graphow.context.vista_do_goal import TAMANHO_DO_COMMIT_NA_VISTA, linha_da_verificacao
 from graphow.core import aceite as a
 from graphow.core.models import NoGrafo
+from graphow.core.orquestracao import CAMPO_RETIRADO_NA_VERIFICACAO
 from graphow.core.types import TipoNo
 from graphow.orquestrador.leitura_das_verificacoes import VerificacaoRegistrada, verificacoes_do_goal
 from graphow.projection.fechamento import FechamentoDeSubarvore
@@ -142,7 +143,11 @@ def _grupo_dos_aprendizados(aprendizados: Sequence[NoGrafo], view: GrafoView) ->
 
 
 def _descrever_aprendizado(no: NoGrafo, view: GrafoView) -> str:
-    """`[id] afirmacao (promovido a proj)` ou `(espera promocao)`."""
+    """`[id] afirmacao (promovido a proj)`, `(retirado na verificacao N)` ou `(espera promocao)`."""
     alcances = alcances_de(no, view)
-    estado = f"promovido a {', '.join(alcances)}" if alcances else SEM_PROMOCAO
+    retirado = no.obter_propriedade(CAMPO_RETIRADO_NA_VERIFICACAO)
+    if alcances:
+        estado = f"promovido a {', '.join(alcances)}"
+    else:
+        estado = SEM_PROMOCAO if retirado is None else f"retirado na verificacao {retirado}"
     return f"{formatar_no_em_linha(no).removeprefix('- ')} ({estado})"
