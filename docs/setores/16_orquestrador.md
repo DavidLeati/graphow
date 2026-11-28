@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-93 módulos · 15928 linhas · 121 classes
+93 módulos · 15940 linhas · 121 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -26,7 +26,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/briefing_das_propostas.py`](#orquestradorbriefingdaspropostas) | 92 | O pedido das propostas de aprendizado no briefing da verificação final. |
 | [`orquestrador/cancelamento_tardio.py`](#orquestradorcancelamentotardio) | 76 | O cancelamento tardio: o humano cancela o Goal quando a base já tem o trabalho dele, e o livro-razão guarda isso. |
 | [`orquestrador/comandos_do_stream.py`](#orquestradorcomandosdostream) | 115 | Os comandos que uma sessão rodou de fato, lidos do stream: o comando, o código de saída e um trecho do que imprimiu. |
-| [`orquestrador/commit_do_conhecimento.py`](#orquestradorcommitdoconhecimento) | 110 | O commit do arquivo de conhecimento na branch do Goal (T5i). |
+| [`orquestrador/commit_do_conhecimento.py`](#orquestradorcommitdoconhecimento) | 122 | O commit do arquivo de conhecimento na branch do Goal (T5i). |
 | [`orquestrador/commit_do_pedido.py`](#orquestradorcommitdopedido) | 41 | O commit do pedido do humano: só os caminhos que o pedido escreveu, e nunca a área inteira. |
 | [`orquestrador/conferencia_da_evidencia.py`](#orquestradorconferenciadaevidencia) | 115 | A conferência da Evidence sobre código na leitura: os arquivos que ela afirma mudaram desde o commit dela? |
 | [`orquestrador/conferencia_da_saida.py`](#orquestradorconferenciadasaida) | 65 | A conferência da saída do verificador: os pareceres que faltam, os repetidos e os achados que tocam o que a verificação não julga. |
@@ -355,7 +355,7 @@ O commit do arquivo de conhecimento na branch do Goal (T5i).
 - `conhecimento_do_fechamento(view: GrafoView, id_goal: str, modo: str) -> ConhecimentoDoFechamento | None` — O arquivo do Projeto do Goal com os vigentes e o que o fechamento promove (`aprendizados_a_promover`, a função da T5d).
 - `commitar_o_conhecimento(contexto: ContextoDoGoal) -> bool` — Gera o arquivo com os vigentes e o que o fechamento promove e o commita, se o conteúdo mudou; diz se commitou.
 - `aviso_do_arquivo_ignorado(contexto: ContextoDoGoal) -> str` — O aviso da parada ou do fechamento quando o repositório ignora o arquivo de conhecimento; vazio quando não.
-- `tirar_da_ponta(contexto: ContextoDoGoal) -> bool` — Antes do rebase, o commit do arquivo de conhecimento, quando é a ponta da branch, sai: a branch volta ao pai dele.
+- `tirar_da_ponta(contexto: ContextoDoGoal) -> bool` — Antes do rebase, os commits do arquivo de conhecimento do topo da branch saem: a branch volta ao pai do mais antigo.
 
 ## `orquestrador/commit_do_pedido.py`
 

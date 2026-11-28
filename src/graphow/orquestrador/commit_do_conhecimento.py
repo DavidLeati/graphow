@@ -10,9 +10,9 @@ base.
 
 O commit só sai quando o conteúdo mudou, e vem sempre por último na branch. Ele
 não muda o commit do código (orquestrador/fora_do_codigo.py), e por isso a
-verificação final segue valendo. A base que andou ganha o rebase, e antes dele o
-commit do arquivo sai da ponta (`tirar_da_ponta`): o rebase leva só os commits
-do Goal, e o arquivo é gerado de novo sobre a base nova. O arquivo nunca vai à
+verificação final segue valendo. A base que andou ganha o rebase, e antes dele os
+commits do arquivo saem do topo (`tirar_da_ponta`, todos os empilhados): o rebase
+leva só os commits do Goal, e o arquivo é gerado de novo sobre a base nova. O arquivo nunca vai à
 fatia de conflito, que é de um modelo.
 
 O repositório que ignora o caminho (`.gitignore`) não recebe o commit: a
@@ -84,19 +84,31 @@ def aviso_do_arquivo_ignorado(contexto: ContextoDoGoal) -> str:
 
 
 def tirar_da_ponta(contexto: ContextoDoGoal) -> bool:
-    """Antes do rebase, o commit do arquivo de conhecimento, quando é a ponta da branch, sai: a branch volta ao pai dele.
+    """Antes do rebase, os commits do arquivo de conhecimento do topo da branch saem: a branch volta ao pai do mais antigo.
 
-    As refs andam juntas (a do clone e a do repositório do humano, cada uma só
-    se ainda está no commit de antes), e a ponta do livro-razão acompanha. O
-    rebase leva então só os commits do Goal, um para um. Diz se tirou.
+    O supervisionado empilha um commit do arquivo a cada rodada em que o dono
+    promove algo; saem todos, não só o da ponta. As refs andam juntas (a do
+    clone e a do repositório do humano, cada uma só se ainda está no commit de
+    antes), e a ponta do livro-razão acompanha. O rebase leva então só os
+    commits do Goal, um para um. Diz se tirou.
     """
     head = contexto.git.head()
-    ponta = commits_entre(contexto.area, f"{head}~1", head)
-    if not ponta or not ponta[0].tem_trailer(TRAILER_DO_CONHECIMENTO, CAMINHO_DO_ARQUIVO):
+    quantos = _quantos_no_topo(contexto, head)
+    if not quantos:
         return False
-    mover_as_refs(contexto.area_do_goal, head, contexto.git.rodar("rev-parse", f"{head}~1").strip())
+    mover_as_refs(contexto.area_do_goal, head, contexto.git.rodar("rev-parse", f"{head}~{quantos}").strip())
     contexto.registrar_ponta()
     return True
+
+
+def _quantos_no_topo(contexto: ContextoDoGoal, head: str) -> int:
+    """Quantos commits seguidos do arquivo de conhecimento há do `head` para baixo."""
+    quantos = 0
+    while True:
+        commit = commits_entre(contexto.area, f"{head}~{quantos + 1}", f"{head}~{quantos}")
+        if not commit or not commit[0].tem_trailer(TRAILER_DO_CONHECIMENTO, CAMINHO_DO_ARQUIVO):
+            return quantos
+        quantos += 1
 
 
 def _ignorado(contexto: ContextoDoGoal) -> bool:
