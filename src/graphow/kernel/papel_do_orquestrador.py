@@ -28,9 +28,12 @@ escreve só o que as verificações e o aceite lhe dão (o estado, os testes, a
 checagem); o código, o texto e o tipo de verificação continuam do humano.
 O Projeto só ganha `repositorio` do orquestrador se o hook o criou (`sistema`).
 
+O laço também destila o que o Goal ensinou: cria `Aprendizado` no Goal que
+conduz, pendurado por `contem` e derivado (`deriva_de`) de nós do Goal.
+
 Ficam com o humano as reservas que o laço nunca precisa, e o contrato as recusa
 explicitamente: a `Governanca` e a política ou a autonomia do Projeto, o
-alcance de um Aprendizado (promover), a aprovação do plano do próprio
+alcance de um Aprendizado (a promoção global), a aprovação do plano do próprio
 orquestrador (`aprovacao_do_plano`, o portão do humano), e encerrar uma
 Question, que é responder ao que o executor perguntou. O orquestrador também
 não remove nada: o livro-razão dele só cresce. Nenhum servidor MCP abre sessão
@@ -75,6 +78,7 @@ TIPOS_CRIADOS_PELO_ORQUESTRADOR: frozenset[TipoNo] = frozenset(
         TipoNo.EVIDENCE,
         TipoNo.CRITERIO,
         TipoNo.ACHADO,
+        TipoNo.APRENDIZADO,
     }
 )
 

@@ -149,8 +149,8 @@ def test_reservas_do_humano_ficam_fora_do_contrato_edge_case(operacoes: list[Ite
     assert "orquestrador" in recibo.mensagem
 
 
-def test_orquestrador_nao_cria_aprendizado_edge_case() -> None:
-    """Caso de borda: a memória é do humano; o contrato recusa o Aprendizado antes de qualquer forma, e a Sessao não é do laço."""
+def test_orquestrador_nao_cria_aprendizado_solto_edge_case() -> None:
+    """Caso de borda: o Aprendizado do laço pende do Goal que ele conduz (T5b); solto, fora do Goal, o contrato o recusa."""
     kernel = _kernel_com_goal_e_fatias()
     proposta = PropostaPatch.criar(DadosPropostaPatch(autor="graphow-orquestrar", papel=ORQUESTRADOR, operacoes=(_no("apr", TipoNo.APRENDIZADO),),
                                                       goal_conduzido="goal"))
@@ -159,7 +159,7 @@ def test_orquestrador_nao_cria_aprendizado_edge_case() -> None:
 
     assert not resultado.aprovado
     assert resultado.modo == ModoFalhaMAST.VIOLACAO_PERMISSAO_PAPEL
-    assert "orquestrador" in (resultado.mensagem_erro or "")
+    assert "'apr' nasce fora do Goal que o lote conduz" in (resultado.mensagem_erro or "")
 
 
 def _kernel_com_nos_do_humano() -> WriteKernel:
