@@ -10,7 +10,7 @@ Python 3.11 ou mais novo, sem dependência de execução (só a biblioteca padr�
 
 O Graphow guarda, num log append-only, a intenção de uma pessoa (o `Goal`), os critérios que provam que ela foi atendida, as decisões com o motivo, as fatias de trabalho, os commits entregues e as verificações. Três coisas se ligam a esse log.
 
-- **`graphow orquestrar`** conduz um Goal num laço em código: planeja, escreve os testes de aceite antes de qualquer implementação, executa fatia a fatia, verifica cada marco numa sessão nova e fecha. Os LLMs entram só onde há julgamento, cada um numa sessão `claude -p` nova que devolve JSON validado por schema. Nenhum agente escreve no grafo, e nenhum escreve no git do humano.
+- **`graphow orquestrar`** conduz um Goal num laço em código: planeja, escreve os testes de aceite antes de qualquer implementação, executa fatia a fatia, verifica cada marco numa sessão nova e fecha, deixando no Projeto o que o Goal aprendeu. Os LLMs entram só onde há julgamento, cada um numa sessão `claude -p` nova que devolve JSON validado por schema. Nenhum agente escreve no grafo, e nenhum escreve no git do humano.
 - **A sessão do humano**, o Claude Code com o servidor MCP `graphow`, alinha a demanda (o gerente), grava a memória (Evidence, Decision e Aprendizado) e decide nos portões.
 - **A leitura** mostra o grafo: a vista sob orçamento de tokens, a web, `graphow print`, `graphow orquestrar --status` e `--rastro`.
 
@@ -18,7 +18,7 @@ Três ideias seguram o desenho:
 
 1. **O aceite está no centro.** O que prova que o Goal está pronto é escrito antes da implementação, por quem não implementa, e atacado por um verificador em contexto novo. O kernel recusa fechar o Goal sem a verificação final limpa no commit atual.
 2. **O git é o estado do trabalho.** Toda entrega é um `Artifact` com o commit. A `Evidence` sobre código guarda o commit em que o fato foi visto e é conferida a cada leitura. A base que andou ganha o rebase do orquestrador antes do fast-forward.
-3. **A memória diz de onde veio.** O `Aprendizado` nasce apontando para a `Evidence`, a `Decision`, o `Artifact` ou a `Task` de onde saiu, e só vale além de onde nasceu quando alguém o promove.
+3. **A memória diz de onde veio.** O `Aprendizado` nasce apontando para a `Evidence`, a `Decision`, o `Artifact` ou a `Task` de onde saiu, e só vale além de onde nasceu quando é promovido: pelo humano, ou pelo fechamento de um Goal autônomo, ao Projeto dele.
 
 O trabalho coordenado não precisa ser software. O `Goal` pode ser uma pesquisa, um relatório ou uma análise: as `Task`s entregam documentos ou dados, a `Evidence` diz de onde veio cada fato (um trecho de arquivo, uma URL, uma reunião), e o critério de `checagem` é provado por uma lista que o verificador executa, e não por teste. A tarefa que é um gesto no mundo, como enviar um e-mail, tem entrega própria (`entrega: acao_externa`): o `Artifact` dela dispensa o commit, e a prova é uma `Evidence` com `fonte` e `resultado`. Testes, `git diff`, o commit de cada fatia e o rebase entram quando a entrega é código.
 
@@ -69,11 +69,11 @@ A escrita aceita onze tipos de nó (`TIPOS_DA_ESCRITA`, em `core/ontologia.py`),
 | `Achado` | Problema que uma verificação achou, com a gravidade que o código decide |
 | `Question` | Dúvida que trava uma `Task` até alguém responder |
 | `Sessao` | A sessão do humano que gravou memória. Pende do `Projeto` |
-| `Aprendizado` | O que sobrevive à sessão, com origem obrigatória |
+| `Aprendizado` | O que sobrevive à sessão, com origem obrigatória. Nasce de uma `Sessao` ou, quando é o laço que o propõe, de um `Goal` |
 
 Os nove primeiros formam o livro-razão do Goal. `Sessao` e `Aprendizado` são a memória (ver "Memória em camadas"). Cinco tipos saíram de uso (`Setor`, `Note`, `Constraint`, `Run` e `Governanca`) e seguem lidos: só a criação é recusada (ver "Legado e banco antigo").
 
-**Contenção.** O `Projeto` contém o `Goal` e a `Sessao` por `contem`. O livro-razão pende do `Goal` por `contem` (a `Task` também por `decompoe`). O que a sessão grava pende dela por `produz`. A escrita usa 13 tipos de aresta, dos 18 que o enum `TipoAresta` guarda, na tabela de pares do `SchemaGate`.
+**Contenção.** O `Projeto` contém o `Goal` e a `Sessao` por `contem`. O livro-razão pende do `Goal` por `contem` (a `Task` também por `decompoe`). O que a sessão grava pende dela por `produz`. O `Aprendizado` que o laço propõe pende do `Goal` por `contem` e deriva (`deriva_de`) de um `Achado`, de um `Artifact` ou da `Evidence` de uma verificação do Goal. A escrita usa 13 tipos de aresta, dos 18 que o enum `TipoAresta` guarda, na tabela de pares do `SchemaGate`.
 
 **O que o kernel recusa**, com o `modo_de_falha` no recibo:
 
@@ -96,12 +96,12 @@ Escrevem no grafo três papéis (`kernel/role_gate.py`):
 | Papel | Quem o usa | O que escreve |
 | :--- | :--- | :--- |
 | `humano` | O servidor MCP e a web | O que a ontologia aceita. Só ele decide nos portões humanos |
-| `orquestrador` | O laço do `graphow orquestrar` | O livro-razão do Goal que conduz (`kernel/papel_do_orquestrador.py`, `kernel/alcance_do_goal.py`). Edita só o que criou e o Goal que conduz |
+| `orquestrador` | O laço do `graphow orquestrar` | O livro-razão do Goal que conduz, com os aprendizados que o Goal deixa (`kernel/papel_do_orquestrador.py`, `kernel/alcance_do_goal.py`, `kernel/portas_da_memoria.py`). Edita só o que criou e o Goal que conduz |
 | `sistema` | Os hooks | Só o `status` e o `resumo` de uma `Sessao` que já existe |
 
 Os quatro papéis de agente das fases anteriores saíram da escrita: o `RoleGate` recusa o lote deles com uma mensagem que diz isso, e o que o log guarda deles segue lido no replay.
 
-**Portões humanos.** Estas escritas só o humano faz, e o portão as recusa a qualquer outro papel: o `modo` do Projeto, a promoção da memória, a aprovação do plano, responder a `Question`, descartar um `Achado`, retirar um `Criterio`, os pedidos ao laço (`Decision` com `acao_do_humano`), cancelar o Goal e remover nó ou aresta. A lista completa, com o motivo de cada uma, está em `docs/ONTOLOGY.md`, seção 5.
+**Portões humanos.** Estas escritas só o humano faz, e o portão as recusa a qualquer outro papel: o `modo` do Projeto, a promoção da memória, a aprovação do plano, responder a `Question`, descartar um `Achado`, retirar um `Criterio`, os pedidos ao laço (`Decision` com `acao_do_humano`), cancelar o Goal e remover nó ou aresta. A lista completa, com o motivo de cada uma, está em `docs/ONTOLOGY.md`, seção 5. A única porta que o contrato abre ao laço na memória é estreita: promover ao Projeto do Goal, no lote que fecha um Goal autônomo, e consolidar vigentes (ver "Memória em camadas"). O `alcance` global nunca.
 
 **Os quatro portões.** Todo lote passa por eles, em ordem: `SchemaGate` (forma, identidade, tipo de nó e par de aresta), `RoleGate` (quem escreve e o contrato do papel), `InvariantGate` (hierarquia, origem, âncoras, fechamento e aciclicidade) e `WriteKernel` (grava os eventos de uma vez, ou nenhum).
 
@@ -130,8 +130,9 @@ O `modo` é uma propriedade do `Projeto` que só o humano escreve (na aba Config
 | `graphow orquestrar` | Para depois do autor de aceite e espera `--aprovar-plano`; para de novo em "pronto para integrar" | Segue direto e integra na base por fast-forward |
 | Dúvida do executor | Vira uma `Question` e pausa só aquela fatia | O schema do executor não oferece `duvida`: o que ele resolve pela spec vira `Decision` "decidida pelo agente", que o `--status` mostra |
 | `promover_aprendizado` | A ferramenta recusa; o dono promove na tela de Memória | Outra sessão promove ao Projeto o que a primeira registrou; quem registrou não promove o próprio |
+| Aprendizados que o Goal propõe | A parada "pronto para integrar" os lista, e a promoção é do dono, na tela de Memória | O lote que fecha o Goal os promove ao Projeto |
 
-O modo do Goal novo sai, nesta ordem, do `--modo` da chamada, do `modo` do Projeto, da conversão da governança antiga (a de arbitragem máxima vira `autonomo`, o resto `supervisionado`) e, sem nenhum dos três, de `supervisionado`. Fica gravado no Goal, com a origem (`core/modo_do_projeto.py`). A promoção para o alcance global é sempre da tela, em qualquer modo.
+O modo do Goal novo sai, nesta ordem, do `--modo` da chamada, do `modo` do Projeto, da conversão da governança antiga (a de arbitragem máxima vira `autonomo`, o resto `supervisionado`) e, sem nenhum dos três, de `supervisionado`. Fica gravado no Goal, com a origem (`core/modo_do_projeto.py`). A promoção para o alcance global é sempre da tela, em qualquer modo, e o laço nunca a faz.
 
 ---
 
@@ -307,7 +308,7 @@ O id da sessão chega no JSON da entrada padrão, nunca por variável de ambient
 
 ## Leitura sob orçamento
 
-O agente não recebe o grafo inteiro. `ler_vista` devolve um recorte do alvo sob `orcamento_tokens`: no Projeto, os Goals e as sessões com memória; no Goal, os critérios com o estado, as decisões, as fatias com o commit, a última verificação (com a conferência dela), os achados abertos e as dúvidas abertas; numa Sessao encerrada, o fechamento. Quando o orçamento aperta, uma escada de degradação (`context/corte.py`) tira primeiro o contexto, encolhe a memória para a afirmação, depois o apoio e só no fim a vizinhança, e a resposta traz `vizinhos_expansiveis` para o agente pedir o que faltou.
+O agente não recebe o grafo inteiro. `ler_vista` devolve um recorte do alvo sob `orcamento_tokens`: no Projeto, os Goals e as sessões com memória; no Goal, os critérios com o estado, as decisões, as fatias com o commit, a última verificação (com a conferência dela), os achados abertos e as dúvidas abertas; numa Sessao encerrada, o fechamento; num Goal que o laço fechou, a seção de fechamento dele, que abre a vista: o balanço, as decisões vigentes, as dúvidas abertas, as restrições, o último commit, a verificação final e os aprendizados que o Goal deixou, cada um com `promovido a <Projeto>` ou `espera promocao`. Na vista do Projeto, cada Goal fechado ganha uma linha recuada com a data, o commit, a verificação final e a contagem de aprendizados (`context/fechamento_do_goal.py`). Quando o orçamento aperta, uma escada de degradação (`context/corte.py`) tira primeiro o contexto, encolhe a memória para a afirmação, depois o apoio e só no fim a vizinhança, e a resposta traz `vizinhos_expansiveis` para o agente pedir o que faltou.
 
 Três recortes, todos resolvidos no servidor, deixam o grafo caber na tela e no orçamento: o **rollup** de subárvore (`projection/rollup.py`, calculado uma vez por commit), o **escopo ativo** (`escopo="ativo"`, o que está perto de tarefa aberta ou dúvida aberta) e o **caminho crítico** (quem participa de dependência declarada). A resposta do canvas diz quantos nós ficaram de fora e por qual filtro. `graphow medir-escala` mede, no banco aberto, o peso do canvas por recorte, o custo de achar trabalho aberto e o custo de uma busca.
 
