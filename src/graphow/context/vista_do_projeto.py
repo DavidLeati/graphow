@@ -11,6 +11,7 @@ telemetria (Runs) não é memória e não aparece.
 from collections import Counter
 from collections.abc import Iterable, Sequence
 
+from graphow.context.fechamento_do_goal import goal_fechado, linha_do_fechamento
 from graphow.context.secoes import (
     GrupoDeLinhas,
     PrioridadeRetencao,
@@ -66,12 +67,13 @@ def _secao(titulo: str, ordem: int, conteudo: tuple[TipoNo, list[tuple[NoGrafo, 
 
 
 def _descrever_goal(goal: NoGrafo, view: GrafoView) -> str:
-    """`- [id] rotulo | estado | agregado das tarefas`."""
+    """`- [id] rotulo | estado | agregado das tarefas`, e o fechamento recuado embaixo do Goal que o laço integrou."""
     estado = str(goal.obter_propriedade("status") or "sem status")
     resumo = view.obter_resumo(goal.id)
     agregado = f" | {resumo.descrever()}" if resumo is not None else ""
     marca = " <- trabalho aberto" if resumo is not None and resumo.tem_trabalho_aberto else ""
-    return f"- [{em_uma_linha(goal.id)}] {em_uma_linha(goal.rotulo)} | {em_uma_linha(estado)}{agregado}{marca}{anotar_ordem(goal)}"
+    linha = f"- [{em_uma_linha(goal.id)}] {em_uma_linha(goal.rotulo)} | {em_uma_linha(estado)}{agregado}{marca}{anotar_ordem(goal)}"
+    return f"{linha}{QUEBRA_RECUADA}{linha_do_fechamento(goal, view)}" if goal_fechado(goal) else linha
 
 
 def _memoria_das_sessoes(view: GrafoView, ids: set[str]) -> dict[str, Counter[TipoNo]]:

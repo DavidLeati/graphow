@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-26 módulos · 3270 linhas · 29 classes
+26 módulos · 3272 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -37,7 +37,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/token_counter.py`](#contexttokencounter) | 40 | Fachada de contagem de tokens sobre o estimador calibrado corrente. |
 | [`context/tokenizacao.py`](#contexttokenizacao) | 113 | Estimadores de tokens atrás de uma interface, calibrados por classe de caractere. |
 | [`context/vista_do_goal.py`](#contextvistadogoal) | 273 | A vista de um Goal: o que o aceite pede, o que se decidiu e em que pé está o trabalho. |
-| [`context/vista_do_projeto.py`](#contextvistadoprojeto) | 99 | A vista de um Projeto: os Goals com o estado e as sessões que guardaram memória. |
+| [`context/vista_do_projeto.py`](#contextvistadoprojeto) | 101 | A vista de um Projeto: os Goals com o estado e as sessões que guardaram memória. |
 | [`context/vizinhanca.py`](#contextvizinhanca) | 83 | Montagem da seção de vizinhos: ordem por relevância e corte por tipo. |
 
 ## `context/alcance_do_aprendizado.py`

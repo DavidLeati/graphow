@@ -109,3 +109,15 @@ def test_fechamento_do_goal_cabe_inteiro_em_1500_tokens_nominal() -> None:
     assert "[ver-final]" in fechamento and INTEGRADO in fechamento
     assert "omitid" not in fechamento and "mais " not in fechamento
 
+
+def test_vista_do_projeto_da_a_linha_recuada_ao_goal_fechado_nominal() -> None:
+    """T5f.4: o Goal fechado traz data, commit, verificação e número de aprendizados embaixo; o aberto fica numa linha."""
+    kernel = _goal_fechado()
+    conteudo = _vista(kernel, "proj", 4000)
+
+    goals = conteudo.split("## Goals do Projeto", 1)[1].split(SECAO_SEGUINTE, 1)[0].splitlines()
+    fechado = goals[goals.index(next(linha for linha in goals if linha.startswith("- [goal] "))) + 1]
+    assert fechado.startswith("  ")
+    assert INTEGRADO[:10] in fechado and "verificacao" in fechado and "2 aprendizados" in fechado
+    aberto = goals.index(next(linha for linha in goals if linha.startswith("- [goal-b] ")))
+    assert not goals[aberto + 1 :] or not goals[aberto + 1].startswith("  ")
