@@ -22,6 +22,7 @@ testes de aceite de todos os critérios, na configuração entregue
 from pathlib import Path
 
 from graphow.orquestrador import modelo_do_goal as m
+from graphow.orquestrador.commit_do_conhecimento import tirar_da_ponta
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal, MotivoDaParada, Parada
 from graphow.orquestrador.fatia_de_conflito import abrir_fatia_de_conflito
 from graphow.orquestrador.git_do_goal import GitDoGoal, descartar_mudancas
@@ -42,7 +43,11 @@ def base_andou(contexto: ContextoDoGoal) -> bool:
 
 
 def rebasear_o_goal(contexto: ContextoDoGoal, estado: EstadoDoGoal) -> Parada | None:
-    """O rebase da branch do Goal sobre a base nova, com a suíte; None quando o laço segue (registrado, ou com a fatia de conflito)."""
+    """O rebase da branch do Goal sobre a base nova, com a suíte; None quando o laço segue (registrado, ou com a fatia de conflito).
+
+    O commit do arquivo de conhecimento, a ponta da branch, sai antes: o `_fechar` seguinte o gera de novo sobre a base nova.
+    """
+    tirar_da_ponta(contexto)
     numero = len(rebases_do_goal(contexto.livro.view(), contexto.id_goal)) + 1
     descartar_mudancas(contexto.area, contexto.patch(f"antes-do-rebase-{numero}"))
     trazer_a_base(contexto.area_do_goal)

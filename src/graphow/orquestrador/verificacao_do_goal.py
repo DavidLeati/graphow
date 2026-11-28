@@ -36,6 +36,7 @@ from graphow.core.types import TipoNo
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.base_que_andou import base_andou, rebasear_o_goal
 from graphow.orquestrador.cancelamento_tardio import anotar_o_cancelamento_tardio
+from graphow.orquestrador.commit_do_conhecimento import aviso_do_arquivo_ignorado, commitar_o_conhecimento
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal, MotivoDaParada, Parada
 from graphow.orquestrador.git_do_goal import FalhaDoGitDoGoal, GitDoGoal, remover_area
 from graphow.orquestrador.leitura_das_verificacoes import AchadoRegistrado
@@ -141,7 +142,9 @@ def _fechar(contexto: ContextoDoGoal, estado: EstadoDoGoal, marco: MarcoRegistra
     tinham entregue: eles se resolvem agora, confirmados por ela. A base que
     andou ganha o rebase da branch do Goal (orquestrador/base_que_andou.py), e
     o passo seguinte volta aqui: a conferência da base é sempre a de logo
-    antes de integrar.
+    antes de integrar. Com a base em dia, o arquivo de conhecimento é gerado e
+    commitado (orquestrador/commit_do_conhecimento.py): o commit muda a ponta, e
+    o passo seguinte volta aqui para integrar, ou parar, com a ponta nova.
     """
     contexto.livro.resolver(estado.corrigidos(marco), f"Achados corrigidos confirmados pela verificacao final do Goal {contexto.id_goal}")
     configuracao = contexto.configuracao
@@ -155,6 +158,8 @@ def _fechar(contexto: ContextoDoGoal, estado: EstadoDoGoal, marco: MarcoRegistra
             contexto, GitDoGoal(repositorio).rodar("rev-parse", configuracao.base).strip())
     if base_andou(contexto):
         return rebasear_o_goal(contexto, estado)
+    if commitar_o_conhecimento(contexto):
+        return None
     cancelado = _cancelado_depois_da_leitura(contexto)
     if cancelado is not None or configuracao.modo != m.MODO_AUTONOMO:
         return cancelado or _pronto_para_integrar(contexto, head)
@@ -174,7 +179,7 @@ def _pronto_para_integrar(contexto: ContextoDoGoal, head: str) -> Parada:
         MotivoDaParada.PRONTO_PARA_INTEGRAR,
         f"Pronto para integrar: a verificacao limpa vale para {head[:12]}. Integre com "
         f"`git -C \"{configuracao.repositorio}\" merge --ff-only {head}` (na base {configuracao.base}) e rode de "
-        f"novo para fechar.{texto_das_propostas(contexto.livro.view(), contexto.id_goal)}",
+        f"novo para fechar.{texto_das_propostas(contexto.livro.view(), contexto.id_goal)}{aviso_do_arquivo_ignorado(contexto)}",
     )
 
 
@@ -246,9 +251,10 @@ def _fechar_integrado(contexto: ContextoDoGoal, integrado: str) -> Parada:
     uma Evidence do Goal ainda cita (`_sobra_da_salvaguarda`)."""
     promocao = operacoes_da_promocao(contexto.livro.view(), contexto.id_goal, contexto.configuracao.modo)
     contexto.livro.fechar(integrado, promocao=promocao)
+    aviso = aviso_do_arquivo_ignorado(contexto)
     sobra = ("" if remover_area(contexto.area) else f" A area {contexto.area} ficou no disco (o git nao a removeu).")
     return Parada(contexto.id_goal, MotivoDaParada.FECHADO,
-                  f"Goal fechado: {contexto.configuracao.base} em {integrado[:12]}.{sobra}{_sobra_da_salvaguarda(contexto)}")
+                  f"Goal fechado: {contexto.configuracao.base} em {integrado[:12]}.{aviso}{sobra}{_sobra_da_salvaguarda(contexto)}")
 
 
 def _sobra_da_salvaguarda(contexto: ContextoDoGoal) -> str:

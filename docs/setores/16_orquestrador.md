@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-92 módulos · 15807 linhas · 120 classes
+93 módulos · 15928 linhas · 121 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -21,11 +21,12 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/arquivos_do_git.py`](#orquestradorarquivosdogit) | 134 | Os arquivos que mudam o que o git do humano roda, lidos em bytes, sem processo nenhum. |
 | [`orquestrador/atendimento_dos_pedidos.py`](#orquestradoratendimentodospedidos) | 67 | A conferência dos pedidos do humano contra o Goal como ele está, antes de gravá-los. |
 | [`orquestrador/autor_de_aceite.py`](#orquestradorautordeaceite) | 202 | O passo do aceite: uma sessão do autor de aceite, os testes conferidos vermelhos, o commit e o registro. |
-| [`orquestrador/base_que_andou.py`](#orquestradorbasequeandou) | 103 | A base que andou: antes de integrar, o orquestrador refaz a branch do Goal sobre a base nova e roda a suíte e o aceite. |
+| [`orquestrador/base_que_andou.py`](#orquestradorbasequeandou) | 108 | A base que andou: antes de integrar, o orquestrador refaz a branch do Goal sobre a base nova e roda a suíte e o aceite. |
 | [`orquestrador/briefing.py`](#orquestradorbriefing) | 392 | O briefing de cada sessão, montado por código a partir do livro-razão e do git. |
 | [`orquestrador/briefing_das_propostas.py`](#orquestradorbriefingdaspropostas) | 92 | O pedido das propostas de aprendizado no briefing da verificação final. |
 | [`orquestrador/cancelamento_tardio.py`](#orquestradorcancelamentotardio) | 76 | O cancelamento tardio: o humano cancela o Goal quando a base já tem o trabalho dele, e o livro-razão guarda isso. |
 | [`orquestrador/comandos_do_stream.py`](#orquestradorcomandosdostream) | 115 | Os comandos que uma sessão rodou de fato, lidos do stream: o comando, o código de saída e um trecho do que imprimiu. |
+| [`orquestrador/commit_do_conhecimento.py`](#orquestradorcommitdoconhecimento) | 110 | O commit do arquivo de conhecimento na branch do Goal (T5i). |
 | [`orquestrador/commit_do_pedido.py`](#orquestradorcommitdopedido) | 41 | O commit do pedido do humano: só os caminhos que o pedido escreveu, e nunca a área inteira. |
 | [`orquestrador/conferencia_da_evidencia.py`](#orquestradorconferenciadaevidencia) | 115 | A conferência da Evidence sobre código na leitura: os arquivos que ela afirma mudaram desde o commit dela? |
 | [`orquestrador/conferencia_da_saida.py`](#orquestradorconferenciadasaida) | 65 | A conferência da saída do verificador: os pareceres que faltam, os repetidos e os achados que tocam o que a verificação não julga. |
@@ -101,7 +102,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/trava_do_goal.py`](#orquestradortravadogoal) | 309 | Um orquestrador por Goal: a trava que impede duas execuções de `graphow orquestrar` no mesmo Goal. |
 | [`orquestrador/trechos_do_rebase.py`](#orquestradortrechosdorebase) | 137 | Os trechos de um arquivo em conflito em que a fatia aberta pelo rebase tira o que a base nova trouxe (revisão da T3g5). |
 | [`orquestrador/validacao_json.py`](#orquestradorvalidacaojson) | 84 | Validação de um valor JSON contra o subconjunto de JSON Schema que os papéis usam. |
-| [`orquestrador/verificacao_do_goal.py`](#orquestradorverificacaodogoal) | 284 | O fim de cada marco: a verificação dele, as fatias de correção e, no último, o fechamento do Goal. |
+| [`orquestrador/verificacao_do_goal.py`](#orquestradorverificacaodogoal) | 290 | O fim de cada marco: a verificação dele, as fatias de correção e, no último, o fechamento do Goal. |
 | [`orquestrador/verificacao_do_marco.py`](#orquestradorverificacaodomarco) | 309 | A verificação de um marco: uma sessão nova do verificador, a suíte que o orquestrador roda e o registro no livro-razão. |
 | [`orquestrador/vermelho_do_rebase.py`](#orquestradorvermelhodorebase) | 71 | O que fica vermelho depois do rebase: a suíte do plano e os testes de aceite, na configuração entregue. |
 | [`orquestrador/vermelho_do_refeito.py`](#orquestradorvermelhodorefeito) | 94 | O teste de aceite refeito só vale se falhar contra o código de antes da implementação. |
@@ -333,6 +334,28 @@ Os comandos que uma sessão rodou de fato, lidos do stream: o comando, o código
 - `chamadas_bash(caminhos: Iterable[Path]) -> tuple[ChamadaBash, ...]` — Cada chamada Bash dos streams dados, na ordem, com o resultado que veio para ela.
 - `comandos_nao_rodados(declarados: Iterable[str], resultados: Sequence[ResultadoDeSessao]) -> tuple[str, ...]` — Os comandos declarados que não aparecem em chamada Bash nenhuma das invocações dadas.
 - `problema_dos_comandos(faltando: Sequence[str]) -> tuple[str, ...]` — O que volta à sessão quando ela declarou comando que não rodou.
+
+## `orquestrador/commit_do_conhecimento.py`
+
+O commit do arquivo de conhecimento na branch do Goal (T5i).
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `TRAILER_DO_CONHECIMENTO` | `str` | `'Graphow-Conhecimento'` |
+| `ASSUNTO` | `str` | `'Atualiza o arquivo de conhecimento do Goal'` |
+
+### `ConhecimentoDoFechamento`
+
+*DTO imutável* — O arquivo que o fechamento do Goal deixa: o texto, e quantas entradas inteiras ou só de afirmação ele cobre.
+
+**Campos:** `texto: str`, `entradas: int`
+
+### Funções do módulo
+
+- `conhecimento_do_fechamento(view: GrafoView, id_goal: str, modo: str) -> ConhecimentoDoFechamento | None` — O arquivo do Projeto do Goal com os vigentes e o que o fechamento promove (`aprendizados_a_promover`, a função da T5d).
+- `commitar_o_conhecimento(contexto: ContextoDoGoal) -> bool` — Gera o arquivo com os vigentes e o que o fechamento promove e o commita, se o conteúdo mudou; diz se commitou.
+- `aviso_do_arquivo_ignorado(contexto: ContextoDoGoal) -> str` — O aviso da parada ou do fechamento quando o repositório ignora o arquivo de conhecimento; vazio quando não.
+- `tirar_da_ponta(contexto: ContextoDoGoal) -> bool` — Antes do rebase, o commit do arquivo de conhecimento, quando é a ponta da branch, sai: a branch volta ao pai dele.
 
 ## `orquestrador/commit_do_pedido.py`
 
