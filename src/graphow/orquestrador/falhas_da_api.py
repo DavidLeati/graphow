@@ -23,7 +23,6 @@ from graphow.core.exceptions import GraphowError
 from graphow.sessoes.sessao_claude import ResultadoDeSessao
 
 ERRO_DO_LIMITE_DE_USO: str = "usage_limit_reached"
-RAZAO_DO_ERRO_DA_API: str = "api_error"
 STATUS_DO_LIMITE_DE_TAXA: int = 429
 STATUS_DO_ERRO_DO_SERVIDOR: int = 500
 STATUS_DA_SOBRECARGA: int = 529

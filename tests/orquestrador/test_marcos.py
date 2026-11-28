@@ -157,7 +157,7 @@ def test_final_que_esgota_os_ciclos_para_com_os_bloqueantes_abertos_edge_case(tm
     assert [f.codigo for f in estado.fatias] == ["F1", "F2", "M2.K1.1", "M2.K2.1"]
     assert [a.estado for a in estado.verificacoes[-1].achados] == ["aberto"]
     with pytest.raises(LoteRecusado) as recusa:
-        LivroRazaoDoGoal(bancada.kernel, "goal-soma").fechar("qualquer")
+        LivroRazaoDoGoal(bancada.kernel, "goal-soma").fechar("qualquer", promocao=())
     assert recusa.value.contexto["modo"] in ("fechamento_sem_verificacao_limpa", "alteracao_do_livro_do_aceite")
 
 

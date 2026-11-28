@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-93 módulos · 15940 linhas · 121 classes
+93 módulos · 15938 linhas · 121 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -43,7 +43,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 166 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
 | [`orquestrador/esquemas.py`](#orquestradoresquemas) | 232 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
 | [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 390 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
-| [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 81 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
+| [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 80 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
 | [`orquestrador/fatia_de_conflito.py`](#orquestradorfatiadeconflito) | 323 | A fatia de conflito: no modo autônomo, o rebase que deu conflito, ou deixou vermelho a suíte ou o aceite, vira trabalho do executor. |
 | [`orquestrador/fora_do_codigo.py`](#orquestradorforadocodigo) | 22 | O que o orquestrador commita e não conta como código: o documento do Goal e o arquivo de conhecimento. |
 | [`orquestrador/foto_do_humano.py`](#orquestradorfotodohumano) | 237 | A foto do repositório do humano em volta de cada sessão de papel: a camada da trava que não lê o comando. |
@@ -97,7 +97,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/status.py`](#orquestradorstatus) | 154 | O `--status` do orquestrador: onde o Goal está, o que prova que ele está pronto, o que cada fatia fez e quanto custou. |
 | [`orquestrador/suite.py`](#orquestradorsuite) | 183 | A suíte do projeto, rodada pelo orquestrador na área do Goal antes de cada commit. |
 | [`orquestrador/suite_sem_rastro.py`](#orquestradorsuitesemrastro) | 65 | A suíte que o orquestrador roda não deixa rastro na área: o que ela escreve nunca entra num commit do laço. |
-| [`orquestrador/tipo_da_verificacao.py`](#orquestradortipodaverificacao) | 276 | O tipo de cada verificação: a caçada uma vez, na primeira final; a do marco intermediário; a conferência depois de cada correção. |
+| [`orquestrador/tipo_da_verificacao.py`](#orquestradortipodaverificacao) | 275 | O tipo de cada verificação: a caçada uma vez, na primeira final; a do marco intermediário; a conferência depois de cada correção. |
 | [`orquestrador/trava_do_git.py`](#orquestradortravadogit) | 307 | A trava do git nas sessões de agente: as regras, o ambiente e a restauração do clone depois de cada sessão. |
 | [`orquestrador/trava_do_goal.py`](#orquestradortravadogoal) | 309 | Um orquestrador por Goal: a trava que impede duas execuções de `graphow orquestrar` no mesmo Goal. |
 | [`orquestrador/trechos_do_rebase.py`](#orquestradortrechosdorebase) | 137 | Os trechos de um arquivo em conflito em que a fatia aberta pelo rebase tira o que a base nova trouxe (revisão da T3g5). |
@@ -796,7 +796,6 @@ O limite de uso da conta e o erro passageiro da API: não são falha do papel, n
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
 | `ERRO_DO_LIMITE_DE_USO` | `str` | `'usage_limit_reached'` |
-| `RAZAO_DO_ERRO_DA_API` | `str` | `'api_error'` |
 | `STATUS_DO_LIMITE_DE_TAXA` | `int` | `429` |
 | `STATUS_DO_ERRO_DO_SERVIDOR` | `int` | `500` |
 | `STATUS_DA_SOBRECARGA` | `int` | `529` |
@@ -2434,7 +2433,6 @@ O tipo de cada verificação: a caçada uma vez, na primeira final; a do marco i
 | `TIPO_CACA` | `str` | `'caca'` |
 | `TIPO_MARCO` | `str` | `'marco'` |
 | `TIPO_CONFERENCIA` | `str` | `'conferencia'` |
-| `TIPOS_DE_VERIFICACAO` | `tuple[str, ...]` | `(TIPO_CACA, TIPO_MARCO, TIPO_CONFERENCIA)` |
 | `PAPEL_DO_TIPO` | `Mapping[str, str]` | `{TIPO_CACA: PAPEL_VERIFICADOR, TIPO_MARCO: PAPEL_VERIFICADOR_DO_MARCO, …` |
 
 ### `TipoDaVerificacao`

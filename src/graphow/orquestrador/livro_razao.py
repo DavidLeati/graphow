@@ -339,7 +339,7 @@ class LivroRazaoDoGoal:
         if achados:
             self.gravar([propriedade(achado, a.CAMPO_ESTADO, a.ESTADO_RESOLVIDO) for achado in achados], justificativa)
 
-    def fechar(self, commit_integrado: str, *, promocao: Sequence[ItemPatch] = ()) -> None:
+    def fechar(self, commit_integrado: str, *, promocao: Sequence[ItemPatch]) -> None:
         """O Goal fecha com o commit integrado; a promoção dos aprendizados (`orquestrador/promocao_do_goal.py`) vai no mesmo lote.
 
         Um lote só: o Goal não fecha sem a promoção que o autônomo deve, e a

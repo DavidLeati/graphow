@@ -192,7 +192,7 @@ def test_supervisionado_para_depois_do_autor_e_aprova_plano_e_testes_juntos_nomi
     livro.gravar_ponta({"commit": "f" * 40, "commit_do_codigo": "f" * 40})
 
     with pytest.raises(LoteRecusado) as recusa:
-        livro.fechar("f" * 40)
+        livro.fechar("f" * 40, promocao=())
 
     assert recusa.value.contexto["modo"] == "fechamento_sem_verificacao_limpa"
     assert "a ultima verificacao foi feita no commit" in recusa.value.contexto["motivo"]

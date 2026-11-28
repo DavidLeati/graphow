@@ -69,7 +69,6 @@ from graphow.orquestrador.saida_do_verificador import (
 TIPO_CACA: str = "caca"
 TIPO_MARCO: str = "marco"
 TIPO_CONFERENCIA: str = "conferencia"
-TIPOS_DE_VERIFICACAO: tuple[str, ...] = (TIPO_CACA, TIPO_MARCO, TIPO_CONFERENCIA)
 PAPEL_DO_TIPO: Mapping[str, str] = {
     TIPO_CACA: PAPEL_VERIFICADOR, TIPO_MARCO: PAPEL_VERIFICADOR_DO_MARCO, TIPO_CONFERENCIA: PAPEL_CONFERENCIA,
 }

@@ -91,7 +91,7 @@ def test_fatias_fecham_em_ordem_e_a_verificacao_liga_o_goal_nominal() -> None:
     gravar_verificacao(livro, RegistroDaVerificacao(2, limpa, _hash("c0ffee3"), _hash("c0ffee3"), suite, nos, ciclo=1,
                                                     resolver=("achado-goal-soma-v1-1",)))
     livro.gravar_ponta({"commit": _hash("c0ffee3"), "commit_do_codigo": _hash("c0ffee3")})
-    livro.fechar(_hash("c0ffee3"))
+    livro.fechar(_hash("c0ffee3"), promocao=())
     final = ler_estado(kernel.obter_view(), "goal-soma")
     assert final is not None and final.fechado and final.ultima_verificacao.limpa
 
@@ -112,7 +112,7 @@ def test_kernel_recusa_fechar_com_a_verificacao_de_um_commit_antigo_edge_case() 
     livro.gravar_ponta({"commit": _hash("c0ffee9"), "commit_do_codigo": _hash("c0ffee9")})
 
     with pytest.raises(LoteRecusado) as recusa:
-        livro.fechar(_hash("c0ffee9"))
+        livro.fechar(_hash("c0ffee9"), promocao=())
 
     assert recusa.value.contexto["modo"] == "fechamento_sem_verificacao_limpa"
     assert "ponta da branch do Goal esta em c0ffee9" in recusa.value.contexto["motivo"]
