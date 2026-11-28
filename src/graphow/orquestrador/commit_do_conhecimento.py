@@ -23,7 +23,7 @@ from dataclasses import dataclass
 
 from graphow.kernel.rastreio_projeto import RastreadorProjetoAncestral
 from graphow.notas.arquivo_de_conhecimento import gravar_arquivo, ler_arquivo
-from graphow.notas.conhecimento import CAMINHO_DO_ARQUIVO, texto_do_conhecimento, vigentes_do_projeto
+from graphow.notas.conhecimento import AVISO_DE_GERACAO, CAMINHO_DO_ARQUIVO, texto_do_conhecimento, vigentes_do_projeto
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal
 from graphow.orquestrador.git_do_goal import commits_entre, mensagem_do_orquestrador
 from graphow.orquestrador.promocao_do_goal import aprendizados_a_promover
@@ -63,10 +63,14 @@ def commitar_o_conhecimento(contexto: ContextoDoGoal) -> bool:
     Sem Projeto acima do Goal não há arquivo a gerar, e sem aprendizado nem
     arquivo no repositório o laço não cria um arquivo que só diz que não há
     nada. O caminho que o repositório ignora não se commita (o aviso é de
-    `aviso_do_arquivo_ignorado`).
+    `aviso_do_arquivo_ignorado`), e o arquivo que já existe sem o cabeçalho de
+    geração não é do graphow: não se regrava (`aviso_do_arquivo_alheio`). O
+    gerado que alguém editou à mão segue sendo regenerado, que é projeção.
     """
     conhecimento = conhecimento_do_fechamento(contexto.livro.view(), contexto.id_goal, contexto.configuracao.modo)
-    if conhecimento is None or _ignorado(contexto) or (not conhecimento.entradas and ler_arquivo(contexto.area) is None):
+    if conhecimento is None or _ignorado(contexto) or _alheio(contexto):
+        return False
+    if not conhecimento.entradas and ler_arquivo(contexto.area) is None:
         return False
     gravar_arquivo(contexto.area, conhecimento.texto)
     if not contexto.git.mudancas(CAMINHO_DO_ARQUIVO):
@@ -82,6 +86,14 @@ def aviso_do_arquivo_ignorado(contexto: ContextoDoGoal) -> str:
     if not contexto.area.is_dir():
         return ""
     return _aviso(contexto) if _ignorado(contexto) else ""
+
+
+def aviso_do_arquivo_alheio(contexto: ContextoDoGoal) -> str:
+    """O aviso da parada ou do fechamento quando o arquivo de conhecimento existe sem o cabeçalho de geração; vazio quando não."""
+    if not contexto.area.is_dir() or _ignorado(contexto) or not _alheio(contexto):
+        return ""
+    return (f" O {CAMINHO_DO_ARQUIVO} nao e do graphow (falta o cabecalho de geracao): o orquestrador nao o regravou, e o "
+            f"conhecimento que o Goal {contexto.id_goal} promove nao vai nele.")
 
 
 def tirar_da_ponta(contexto: ContextoDoGoal) -> bool:
@@ -118,6 +130,12 @@ def _quantos_no_topo(contexto: ContextoDoGoal, head: str) -> int:
         if not commit or not commit[0].tem_trailer(TRAILER_DO_CONHECIMENTO, CAMINHO_DO_ARQUIVO):
             return quantos
         quantos += 1
+
+
+def _alheio(contexto: ContextoDoGoal) -> bool:
+    """O arquivo existe e nenhuma linha dele é o cabeçalho de geração: foi escrito por gente, e o graphow não o sobrescreve."""
+    texto = ler_arquivo(contexto.area)
+    return texto is not None and AVISO_DE_GERACAO not in texto.splitlines()
 
 
 def _ignorado(contexto: ContextoDoGoal) -> bool:

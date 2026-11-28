@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from graphow.notas.conhecimento import CAMINHO_DO_ARQUIVO
+from graphow.notas.conhecimento import AVISO_DE_GERACAO, CAMINHO_DO_ARQUIVO
 from graphow.orquestrador.contexto_do_laco import MotivoDaParada, OpcoesDoLaco
 
 from tests.orquestrador.apoio_das_propostas import APR_1, APR_2
@@ -25,7 +25,7 @@ def test_dois_commits_de_conhecimento_empilhados_saem_antes_do_rebase_e_o_arquiv
     orquestrador.rodar("goal-soma", OpcoesDoLaco())
     assert len(_commits_do_conhecimento(bancada.repositorio, RAMO)) == 2
     (bancada.repositorio / "docs").mkdir(exist_ok=True)
-    _commit_do_humano(bancada.repositorio, CAMINHO_DO_ARQUIVO, "# escrito pelo humano na base\n")()
+    _commit_do_humano(bancada.repositorio, CAMINHO_DO_ARQUIVO, f"{AVISO_DE_GERACAO}\n\n# escrito pelo humano na base\n")()
 
     parada = orquestrador.rodar("goal-soma", OpcoesDoLaco())
 

@@ -6,7 +6,7 @@ import pytest
 
 from graphow.core.types import PapelAutor
 from graphow.kernel.patch_models import DadosPropostaPatch, ItemPatch, OperacaoPatch, PropostaPatch
-from graphow.notas.conhecimento import CAMINHO_DO_ARQUIVO
+from graphow.notas.conhecimento import AVISO_DE_GERACAO, CAMINHO_DO_ARQUIVO
 from graphow.orquestrador import verificacao_do_goal
 from graphow.orquestrador.contexto_do_laco import ContextoDoGoal, MotivoDaParada, OpcoesDoLaco, Parada
 from graphow.orquestrador.leitura_do_goal import ler_estado
@@ -130,7 +130,7 @@ def test_a_base_que_anda_com_outro_arquivo_de_conhecimento_tira_o_commit_antes_d
     """T5i.5: a base muda o `docs/conhecimento.md` depois do commit do orquestrador; o commit sai antes do rebase, a fatia de
     conflito nao e chamada, o arquivo e gerado de novo e o Goal fecha, sem outra verificacao."""
     bancada = montar_bancada(tmp_path, _roteiro_com_propostas())
-    humano = _commit_do_humano(bancada.repositorio, CAMINHO_DO_ARQUIVO, "# escrito pelo humano na base\n")
+    humano = _commit_do_humano(bancada.repositorio, CAMINHO_DO_ARQUIVO, f"{AVISO_DE_GERACAO}\n\n# escrito pelo humano na base\n")
     original, feitos = verificacao_do_goal._cancelado_depois_da_leitura, []
 
     def base_anda_antes_de_integrar(contexto: ContextoDoGoal) -> Parada | None:
