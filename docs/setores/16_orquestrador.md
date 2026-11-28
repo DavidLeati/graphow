@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-91 módulos · 15725 linhas · 120 classes
+91 módulos · 15780 linhas · 120 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -29,7 +29,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/commit_do_pedido.py`](#orquestradorcommitdopedido) | 41 | O commit do pedido do humano: só os caminhos que o pedido escreveu, e nunca a área inteira. |
 | [`orquestrador/conferencia_da_evidencia.py`](#orquestradorconferenciadaevidencia) | 115 | A conferência da Evidence sobre código na leitura: os arquivos que ela afirma mudaram desde o commit dela? |
 | [`orquestrador/conferencia_da_saida.py`](#orquestradorconferenciadasaida) | 65 | A conferência da saída do verificador: os pareceres que faltam, os repetidos e os achados que tocam o que a verificação não julga. |
-| [`orquestrador/conferencia_das_propostas.py`](#orquestradorconferenciadaspropostas) | 69 | A conferência das propostas de aprendizado: o que o código recusa antes de o kernel ver o lote. |
+| [`orquestrador/conferencia_das_propostas.py`](#orquestradorconferenciadaspropostas) | 104 | A conferência das propostas de aprendizado: o que o código recusa antes de o kernel ver o lote. |
 | [`orquestrador/conferencia_do_humano.py`](#orquestradorconferenciadohumano) | 342 | A conferência do repositório do humano no fim de cada janela da foto: a perda para o laço, o avanço segue. |
 | [`orquestrador/conferencia_na_leitura.py`](#orquestradorconferencianaleitura) | 226 | A conferência da Evidence na hora da leitura: o briefing, a vista, o canvas e o `--status` perguntam aqui. |
 | [`orquestrador/configuracao_do_aceite.py`](#orquestradorconfiguracaodoaceite) | 225 | A segunda rodada do aceite: com a configuração de teste do commit do aceite, quando o executor a mudou. |
@@ -40,7 +40,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/diff_das_correcoes.py`](#orquestradordiffdascorrecoes) | 85 | O diff das correções que vai à conferência: o resumo de todos os arquivos, o corpo do código primeiro e o aviso do corte. |
 | [`orquestrador/documento_do_goal.py`](#orquestradordocumentodogoal) | 136 | O documento do Goal no repositório: `docs/goals/<slug>.md`, a spec com o plano e as pendências. |
 | [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 166 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
-| [`orquestrador/esquemas.py`](#orquestradoresquemas) | 229 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
+| [`orquestrador/esquemas.py`](#orquestradoresquemas) | 232 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
 | [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 390 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
 | [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 81 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
 | [`orquestrador/fatia_de_conflito.py`](#orquestradorfatiadeconflito) | 323 | A fatia de conflito: no modo autônomo, o rebase que deu conflito, ou deixou vermelho a suíte ou o aceite, vira trabalho do executor. |
@@ -49,7 +49,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/git_do_goal.py`](#orquestradorgitdogoal) | 395 | O git do Goal: a área de trabalho numa branch própria e o commit de cada fatia. |
 | [`orquestrador/git_no_comando.py`](#orquestradorgitnocomando) | 399 | A decisão da trava do git sobre um comando Bash do agente: só as leituras do git passam. |
 | [`orquestrador/gravacao_da_verificacao.py`](#orquestradorgravacaodaverificacao) | 141 | A verificação gravada no livro-razão: a Evidence, um nó Achado por problema, o estado dos critérios e as pendências, num lote só. |
-| [`orquestrador/gravacao_das_propostas.py`](#orquestradorgravacaodaspropostas) | 53 | As propostas de aprendizado no lote da verificação (T5c): o Aprendizado de cada uma e a marca da retirada. |
+| [`orquestrador/gravacao_das_propostas.py`](#orquestradorgravacaodaspropostas) | 65 | As propostas de aprendizado no lote da verificação (T5c): o Aprendizado de cada uma e a marca da retirada. |
 | [`orquestrador/gravacao_do_aceite.py`](#orquestradorgravacaodoaceite) | 104 | Os testes de aceite gravados no livro-razão: o commit como Artifact, a ligação de cada critério aos seus testes e o Goal. |
 | [`orquestrador/gravacao_do_plano.py`](#orquestradorgravacaodoplano) | 134 | O plano do planejador gravado no livro-razão: critérios, decisões e fatias, num lote só. |
 | [`orquestrador/historico_da_correcao.py`](#orquestradorhistoricodacorrecao) | 121 | O que a fatia de correção recebe além do achado: o comando que o reproduz e, quando a falha volta, a tentativa anterior. |
@@ -71,7 +71,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
 | [`orquestrador/planejamento.py`](#orquestradorplanejamento) | 156 | O passo do plano: uma sessão do planejador, o documento do Goal commitado e o plano no livro-razão. |
 | [`orquestrador/promocao_do_goal.py`](#orquestradorpromocaodogoal) | 112 | O que o fechamento do Goal promove, e como os aprendizados do Goal aparecem ao humano (T5d). |
-| [`orquestrador/propostas_de_aprendizado.py`](#orquestradorpropostasdeaprendizado) | 59 | A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio. |
+| [`orquestrador/propostas_de_aprendizado.py`](#orquestradorpropostasdeaprendizado) | 64 | A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio. |
 | [`orquestrador/rastro.py`](#orquestradorrastro) | 240 | O rastro de cada critério do Goal: o que o prova, o que o cobre, quem o atestou e o que o fere. |
 | [`orquestrador/rebase_no_clone.py`](#orquestradorrebasenoclone) | 234 | O rebase da branch do Goal sobre a base que andou, feito pelo orquestrador no clone do Goal. |
 | [`orquestrador/recuperacao_das_sessoes.py`](#orquestradorrecuperacaodassessoes) | 112 | A telemetria das sessões de papel: a linha que nasce em andamento, o fim dela e o que se relê do stream gravado. |
@@ -1702,7 +1702,7 @@ A proposta de aprendizado que o verificador do marco final devolve: o que vale p
 
 *DTO imutável* — Uma proposta como o verificador a devolveu: o que vale, como aplicar e de onde saiu.
 
-**Campos:** `afirmacao: str`, `como_aplicar: str`, `origem: str`
+**Campos:** `afirmacao: str`, `como_aplicar: str`, `origem: str`, `substitui: tuple[str, ...]`
 
 - `de_json(item: Mapping[str, Any]) -> 'PropostaDeAprendizado'` — A proposta do JSON; o campo que falta fica vazio, e a conferência o acusa.
 - `chave() -> str` `[property]` — A afirmação normalizada, para comparar com os vigentes e com as pendentes.

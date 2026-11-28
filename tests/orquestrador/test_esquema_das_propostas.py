@@ -32,3 +32,17 @@ def test_a_saida_com_propostas_vira_objeto_tipado_nominal() -> None:
 
     assert [(p.afirmacao, p.origem) for p in lida.propostas] == [("Use o venv do repositorio", "art-task-soma-f1-t1")]
     assert lida.retirados == ("apr-x",) and sem.propostas == () and sem.retirados == ()
+
+
+def test_a_proposta_que_consolida_traz_substitui_opcional_e_a_comum_segue_valida_nominal() -> None:
+    """T5g.2: `substitui` e uma lista de ids que so a consolidacao traz; sem ele a proposta e a de antes, e o que nao e lista e recusado."""
+    consolida = {**_proposta(), "substitui": ["apr-a", "apr-b"]}
+    saida = {**verificacao()["saida"], "aprendizados": [consolida, _proposta()]}
+
+    lida = Verificacao.de_json(saida)
+
+    assert validar_contra_esquema(saida, ESQUEMA_DA_VERIFICACAO) == ()
+    assert "substitui" in ESQUEMA_DA_CONFERENCIA["properties"]["aprendizados"]["items"]["properties"]
+    assert [p.substitui for p in lida.propostas] == [("apr-a", "apr-b"), ()]
+    assert validar_contra_esquema({**saida, "aprendizados": [{**_proposta(), "substitui": "apr-a"}]}, ESQUEMA_DA_VERIFICACAO)
+

@@ -4,8 +4,10 @@ A caçada e a conferência do marco final podem propor até `LIMITE_DE_PROPOSTAS
 aprendizados por verificação, cada um com a `afirmacao`, o `como_aplicar` e a
 `origem`: um Achado de verificação anterior do Goal, o Artifact de um commit
 dele ou a própria verificação (o id dela nasce no lote que a grava, então a
-proposta a cita pelo número). A conferência pode também retirar, em
-`retirados`, a proposta pendente que as correções tornaram falsa.
+proposta a cita pelo número). A proposta que consolida
+traz também `substitui`, os ids de pelo menos dois vigentes do Projeto que ela
+absorve (T5g). A conferência pode também retirar, em `retirados`, a proposta
+pendente que as correções tornaram falsa.
 
 Aqui mora só a forma tipada. Quem confere é orquestrador/conferencia_das_propostas.py,
 e quem grava, orquestrador/gravacao_das_propostas.py. Nenhum agente escreve no
@@ -35,11 +37,14 @@ class PropostaDeAprendizado:
     afirmacao: str
     como_aplicar: str
     origem: str
+    substitui: tuple[str, ...] = ()
 
     @classmethod
     def de_json(cls, item: Mapping[str, Any]) -> "PropostaDeAprendizado":
         """A proposta do JSON; o campo que falta fica vazio, e a conferência o acusa."""
-        return cls(*(str(item.get(campo) or "").strip() for campo in ("afirmacao", "como_aplicar", "origem")))
+        absorvidos = item.get(CAMPO_SUBSTITUI)
+        ids = tuple(str(id_).strip() for id_ in absorvidos) if isinstance(absorvidos, list) else ()
+        return cls(*(str(item.get(campo) or "").strip() for campo in ("afirmacao", "como_aplicar", "origem")), ids)
 
     @property
     def chave(self) -> str:

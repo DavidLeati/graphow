@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from graphow.core import aceite as a
-from graphow.orquestrador.propostas_de_aprendizado import CAMPO_APRENDIZADOS, CAMPO_RETIRADOS
+from graphow.orquestrador.propostas_de_aprendizado import CAMPO_APRENDIZADOS, CAMPO_RETIRADOS, CAMPO_SUBSTITUI
 from graphow.orquestrador.saida_do_verificador import ALCANCES, PARECERES_DA_DIFERENCA, PARECERES_DO_CONFERIDO
 
 PAPEL_PLANEJADOR: str = "planejador"
@@ -197,7 +197,10 @@ def _esquema_da_verificacao(
 
 # A proposta de aprendizado do marco final (orquestrador/propostas_de_aprendizado.py). Os campos vazios passam no schema
 # de propósito: quem os recusa, com a mensagem, é a conferência da saída (orquestrador/conferencia_das_propostas.py).
-PROPOSTA_DE_APRENDIZADO: dict[str, Any] = _objeto({"afirmacao": TEXTO_LIVRE, "como_aplicar": TEXTO_LIVRE, "origem": TEXTO_LIVRE})
+# O `substitui` é opcional: só a proposta que consolida vigentes do Projeto o traz (T5g).
+PROPOSTA_DE_APRENDIZADO: dict[str, Any] = _objeto(
+    {"afirmacao": TEXTO_LIVRE, "como_aplicar": TEXTO_LIVRE, "origem": TEXTO_LIVRE, CAMPO_SUBSTITUI: LISTA_DE_TEXTOS}, (CAMPO_SUBSTITUI,)
+)
 PROPOSTAS: dict[str, Any] = {CAMPO_APRENDIZADOS: _lista_de(PROPOSTA_DE_APRENDIZADO)}
 
 # O marco intermediário não propõe aprendizado: o schema dele é o da verificação sem os campos da proposta.

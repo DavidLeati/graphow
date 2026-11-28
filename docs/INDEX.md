@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 310 módulos · 42414 linhas · 481 classes**
+**16 alas · 310 módulos · 42469 linhas · 481 classes**
 
 ---
 
@@ -77,7 +77,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 7 | 585 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 15 | 2084 | 29 |
-| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 91 | 15725 | 120 |
+| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 91 | 15780 | 120 |
 
 ### Missão de cada ala
 
