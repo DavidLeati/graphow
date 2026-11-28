@@ -17,12 +17,10 @@ aprendizados que alcançam um alvo fica em `context/aprendizados_aplicaveis.py`.
 
 from graphow.context.secoes import em_uma_linha, formatar_no_em_linha
 from graphow.core.models import NoGrafo
-from graphow.core.orquestracao import CAMPO_RETIRADO_NA_VERIFICACAO
+from graphow.core.orquestracao import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_RETIRADO_NA_VERIFICACAO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.projection.graph_view import GrafoView
 
-CAMPO_ALCANCE: str = "alcance"
-ALCANCE_GLOBAL: str = "global"
 CAMPO_COMO_APLICAR: str = "como_aplicar"
 CAMPO_VALIDO_ATE: str = "valido_ate"
 MARCA_DE_SUBSTITUIDO: str = "SUBSTITUIDO"

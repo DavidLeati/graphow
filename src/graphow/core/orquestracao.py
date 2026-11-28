@@ -47,6 +47,10 @@ ACOES_ABERTAS_PELO_GRAFO: frozenset[str] = frozenset({ACAO_DE_CONDENSAR, ACAO_DE
 # O retirado não promove nem espera promoção: a leitura da memória não o conta como substituto.
 CAMPO_RETIRADO_NA_VERIFICACAO: str = "retirado_na_verificacao"
 
+# No Aprendizado: a marca da promoção global, que é do dono. O laço nunca a grava nem consolida o que a leva.
+CAMPO_ALCANCE: str = "alcance"
+ALCANCE_GLOBAL: str = "global"
+
 
 def ler_textos(valor: object) -> tuple[str, ...]:
     """Lista de textos não vazios, sem repetição e na ordem dada; um texto solto vira lista de um."""

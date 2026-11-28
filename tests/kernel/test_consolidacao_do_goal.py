@@ -120,3 +120,27 @@ def test_so_o_aprendizado_do_goal_substitui_e_so_a_origem_do_absorvido_entra_pel
     recusado(do_humano, RECUSA)
     recusado(de_outro_goal, RECUSA)
     recusado(origem_solta, "esta fora do Goal que o lote conduz")
+
+
+def test_o_kernel_recusa_o_global_que_tambem_vale_ao_projeto_edge_case() -> None:
+    """T5o1.1: o aprendizado que o dono promoveu ao global e mantem o `vale_para` ao Projeto continua global: o laco nao o consolida."""
+    kernel = _com_vigentes()
+    assert submeter(kernel, [propriedade("apr-h", "alcance", "global")], PapelAutor.HUMANO).sucesso
+
+    resultado = contrato(kernel, _consolidacao("apr-h", "apr-p2"))
+
+    recusado(resultado, RECUSA)
+    assert "o global e o de outro Projeto nao se consolidam" in (resultado.mensagem_erro or "")
+
+
+def test_a_consolidacao_retirada_nao_trava_a_seguinte_edge_case() -> None:
+    """T5o1.2: com a C1 retirada pela conferencia, uma C2 dos mesmos vigentes passa o kernel (a C1 nao e substituto em pe)."""
+    kernel = _com_vigentes()
+    assert submeter(kernel, _consolidacao("apr-h", "apr-p2")).sucesso
+    assert submeter(kernel, [propriedade("apr", "retirado_na_verificacao", 2)]).sucesso
+    segunda = [*aprendizado("apr2"), aresta("apr2", "apr-h", TipoAresta.SUBSTITUI), aresta("apr2", "apr-p2", TipoAresta.SUBSTITUI),
+               aresta("apr2", "dec-s", TipoAresta.DERIVA_DE)]
+
+    resultado = contrato(kernel, segunda)
+
+    assert resultado.aprovado, resultado.mensagem_erro

@@ -21,7 +21,10 @@ Goal cria absorver os vigentes do Projeto dele:
 - `deriva_de` do Aprendizado do Goal para a origem de um aprendizado que ele
   substitui no mesmo lote, mesmo quando a origem está fora do Goal.
 
-O global, o de outro Projeto, o sem promoção e o já substituído seguem fora.
+O global (inclusive o que o dono promoveu e que ainda vale ao Projeto), o de
+outro Projeto, o sem promoção e o já substituído seguem fora. O substituto que a
+conferência retirou (`retirado_na_verificacao`) não conta: o vigente volta a ser
+livre, como em `substitutos_de`.
 
 Todo outro `vale_para` do orquestrador segue recusado. A propriedade `alcance`,
 que é a promoção global, nunca é aberta: a reserva do contrato a recusa. As
@@ -33,8 +36,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from graphow.core import aceite as a
-from graphow.core.models import GrafoEstado
+from graphow.core.models import GrafoEstado, NoGrafo
 from graphow.core.modo_do_projeto import MODO_AUTONOMO
+from graphow.core.orquestracao import ALCANCE_GLOBAL, CAMPO_ALCANCE, CAMPO_RETIRADO_NA_VERIFICACAO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.kernel.alcance_do_goal import AlcanceDoGoal
 from graphow.kernel.patch_models import ItemPatch, OperacaoPatch
@@ -140,12 +144,27 @@ class PortaDaMemoria:
             return f"'{origem}' nao e um Aprendizado que o orquestrador criou no Goal {self.goal}"
         if alvo is None or alvo.tipo != TipoNo.APRENDIZADO:
             return f"'{destino}' nao e um Aprendizado ja gravado"
-        if not self._e_do_projeto(destino):
+        if self._e_global(alvo) or not self._e_do_projeto(destino):
             return f"'{destino}' nao e um aprendizado do Projeto do Goal {self.goal}: o global e o de outro Projeto nao se consolidam"
-        if any(a.tipo == TipoAresta.SUBSTITUI and a.destino_id == destino for a in self.estado.arestas.values()):
+        if self._tem_substituto_em_pe(destino):
             return f"'{destino}' ja tem um substituto"
         faltam = sorted(self._origens_de(destino) - {alvo_ for tipo, de, alvo_ in self.novas if tipo == TipoAresta.DERIVA_DE.value and de == origem})
         return f"o consolidado '{origem}' deriva de todas as origens de '{destino}': faltam {', '.join(faltam)}" if faltam else ""
+
+    def _tem_substituto_em_pe(self, id_no: str) -> bool:
+        """Algum `substitui` chega no aprendizado de um substituto que nenhuma conferência retirou, a regra de `substitutos_de`."""
+        substitutos = (a.origem_id for a in self.estado.arestas.values() if a.tipo == TipoAresta.SUBSTITUI and a.destino_id == id_no)
+        return any(self._em_pe(origem) for origem in substitutos)
+
+    def _em_pe(self, id_no: str) -> bool:
+        """O Aprendizado gravado que nenhuma conferência retirou."""
+        no = self.estado.nos.get(id_no)
+        return no is not None and no.tipo == TipoNo.APRENDIZADO and no.propriedades.get(CAMPO_RETIRADO_NA_VERIFICACAO) is None
+
+    @staticmethod
+    def _e_global(alvo: NoGrafo) -> bool:
+        """O aprendizado leva a marca global: a promoção é do dono, e o laço não o consolida mesmo que ele ainda valha ao Projeto."""
+        return alvo.propriedades.get(CAMPO_ALCANCE) == ALCANCE_GLOBAL
 
     def _origens_de(self, id_no: str) -> frozenset[str]:
         """Os nós de que o aprendizado já gravado deriva."""

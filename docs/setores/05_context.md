@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-27 módulos · 3378 linhas · 31 classes
+27 módulos · 3376 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
 | [`context/lista_por_promover.py`](#contextlistaporpromover) | 99 | A lista do que espera promoção, por Projeto: a leitura do comando `aprendizados-por-promover`. |
 | [`context/materializer.py`](#contextmaterializer) | 142 | Motor de materialização de vistas de contexto com orçamento de tokens. |
-| [`context/memoria.py`](#contextmemoria) | 175 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
+| [`context/memoria.py`](#contextmemoria) | 173 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
@@ -303,8 +303,6 @@ O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que 
 
 | Constante | Tipo | Valor |
 | :--- | :--- | :--- |
-| `CAMPO_ALCANCE` | `str` | `'alcance'` |
-| `ALCANCE_GLOBAL` | `str` | `'global'` |
 | `CAMPO_COMO_APLICAR` | `str` | `'como_aplicar'` |
 | `CAMPO_VALIDO_ATE` | `str` | `'valido_ate'` |
 | `MARCA_DE_SUBSTITUIDO` | `str` | `'SUBSTITUIDO'` |
