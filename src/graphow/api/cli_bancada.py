@@ -78,6 +78,10 @@ def _registrar_rodar(acoes: argparse._SubParsersAction) -> None:
     parser_rodar.add_argument(
         "--tempo-limite", type=float, default=TEMPO_LIMITE_DA_RODADA_MIN, help="Minutos por sessao (padrao: 120)"
     )
+    parser_rodar.add_argument(
+        "--memoria-de", action="append", default=[], metavar="EXECUCAO",
+        help="Pasta de uma execucao orquestrar anterior do mesmo projeto, de que herdar a memoria (uma por projeto; repetivel)",
+    )
     _registrar_tempo_da_suite(parser_rodar)
     _registrar_opcoes_comuns(parser_rodar)
 
@@ -168,6 +172,7 @@ def _rodar(argumentos: argparse.Namespace, console: EscritorConsole, dependencia
         raiz_das_transcricoes=Path(argumentos.transcricoes).expanduser(),
         tempo_limite_s=argumentos.tempo_limite * SEGUNDOS_POR_MINUTO,
         tempo_limite_da_suite_s=argumentos.tempo_limite_suite * SEGUNDOS_POR_MINUTO,
+        memoria_de=tuple(Path(pasta).expanduser().resolve() for pasta in argumentos.memoria_de),
     )
     execucoes = rodar_projetos(lambda: registro.criar(nome), projetos, configuracao, sessoes=dependencias.executor())
     for execucao in execucoes:
@@ -255,6 +260,9 @@ def _imprimir_execucao(execucao: ExecucaoGravada, console: EscritorConsole) -> N
     metricas = registro["metricas"]
     ramo = registro["entrega"]["ramo"] if registro["entrega"] else "?"
     console.escrever_linha(f"Execucao: {execucao.diretorio}")
+    memoria = registro.get("memoria")
+    if memoria:
+        console.escrever_linha(f"  memoria herdada de {memoria['pasta']}: {memoria['vigentes']} aprendizado(s) vigente(s) no comeco")
     for sessao in registro["sessoes"]:
         estado = "erro" if sessao["is_error"] else "ok"
         console.escrever_linha(f"  sessao {sessao['session_id'] or '?'} ({estado}): {shlex.join(sessao['comando'])}")

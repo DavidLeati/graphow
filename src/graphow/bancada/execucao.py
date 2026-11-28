@@ -18,6 +18,7 @@ outros projetos seguem.
 
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+import dataclasses
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
@@ -25,10 +26,12 @@ from pathlib import Path
 import shutil
 from typing import Any
 
+from graphow.bancada.arquitetura_orquestrar import ARQUIVO_DA_PARADA, NOME_DO_ORQUESTRAR
 from graphow.bancada.arquiteturas import Arquitetura, PedidoDeExecucao
 from graphow.bancada.entrega import EstadoDaEntrega, ler_estado_da_entrega
 from graphow.bancada.historico import TEMPO_LIMITE_DA_SUITE_S, Historico, PedidoDoHistorico, historico_da_execucao
 from graphow.bancada.medicao import Invocacao, Medicao, medir
+from graphow.bancada.memoria_herdada import MemoriaHerdada, herdar_memoria
 from graphow.bancada.projetos import Bancada, ErroDaBancada, ProjetoDaBancada
 from graphow.bancada.semente import criar_repositorio
 from graphow.core.exceptions import GraphowError
@@ -44,13 +47,17 @@ SEPARADOR_DE_ERROS: str = "; "
 
 @dataclass(frozen=True)
 class ConfiguracaoDaRodada:
-    """O que vale para todas as execuções de uma rodada: onde gravar, de onde ler e quanto esperar."""
+    """O que vale para todas as execuções de uma rodada: onde gravar, de onde ler e quanto esperar.
+
+    `memoria_de` são as execuções anteriores de que a rodada herda a memória, no máximo uma por projeto.
+    """
 
     bancada: Bancada
     saida: Path
     raiz_das_transcricoes: Path | None
     tempo_limite_s: float = TEMPO_LIMITE_PADRAO_S
     tempo_limite_da_suite_s: float = TEMPO_LIMITE_DA_SUITE_S
+    memoria_de: tuple[Path, ...] = ()
     carimbo: str = field(default_factory=lambda: _agora().strftime(FORMATO_DO_CARIMBO))
 
 
@@ -65,10 +72,14 @@ class ExecucaoGravada:
 class ExecucaoEmAndamento:
     """Uma execução de um projeto, preenchida etapa a etapa: a falha de qualquer etapa grava o que já se sabia."""
 
-    def __init__(self, arquitetura: str, projeto: ProjetoDaBancada, configuracao: ConfiguracaoDaRodada) -> None:
+    def __init__(
+        self, arquitetura: str, projeto: ProjetoDaBancada, configuracao: ConfiguracaoDaRodada, *, anterior: Path | None = None
+    ) -> None:
         self.arquitetura = arquitetura
         self.projeto = projeto
         self.configuracao = configuracao
+        self.anterior = anterior
+        self.memoria: MemoriaHerdada | None = None
         self.diretorio: Path = configuracao.saida / f"{arquitetura}-{projeto.nome}-{configuracao.carimbo}"
         self.criada: bool = False
         self.inicio: datetime | None = None
@@ -87,8 +98,8 @@ class ExecucaoEmAndamento:
         self.inicio = _agora()
         self.diretorio.mkdir(parents=True)
         self.criada = True
-        pedido = montar_execucao(self.projeto, self.diretorio, self.configuracao)
-        self.resultados, erro = _executar(arquitetura, pedido, sessoes)
+        pedido, falha = self._com_memoria(montar_execucao(self.projeto, self.diretorio, self.configuracao))
+        self.resultados, erro = ((), falha) if falha else _executar(arquitetura, pedido, sessoes)
         self._anotar(erro or erros_das_sessoes(self.resultados))
         invocacoes = tuple(Invocacao(r.session_id, r.inicio, r.fim, r.leitura.resultado) for r in self.resultados)
         self.medicao = medir(invocacoes, self.configuracao.raiz_das_transcricoes)
@@ -98,6 +109,20 @@ class ExecucaoEmAndamento:
         self.historico = historico_da_execucao(PedidoDoHistorico(
             self.diretorio, pedido.repositorio, pedido.banco, self.projeto.semente.commit, self.projeto.ramo,
             tempo_limite_s=self.configuracao.tempo_limite_da_suite_s))
+
+    def _com_memoria(self, pedido: PedidoDeExecucao) -> tuple[PedidoDeExecucao, str]:
+        """O banco da execução anterior copiado para o desta, antes do laço, e o pedido com o Projeto dele.
+
+        Sem `--memoria-de` nada muda. Se a cópia falha, a arquitetura não roda: rodar sem a memória pedida mediria outra coisa.
+        """
+        if self.anterior is None:
+            return pedido, ""
+        try:
+            self.memoria = herdar_memoria(self.anterior, pedido.banco)
+        except (GraphowError, OSError) as erro:
+            motivo = erro.formatar_para_llm() if isinstance(erro, GraphowError) else str(erro)
+            return pedido, f"memoria nao herdada de {self.anterior}: {motivo}"
+        return dataclasses.replace(pedido, id_do_projeto=self.memoria.id_do_projeto), ""
 
     def gravar(self, falha: BaseException | None) -> ExecucaoGravada:
         """`execucao.json` com o que se sabe, e a falha que parou a linha de execução no erro.
@@ -119,7 +144,7 @@ class ExecucaoEmAndamento:
     def em_dicionario(self) -> dict[str, Any]:
         """O registro no formato de `execucao.json`; o que não chegou a ser medido fica null."""
         medicao = (self.medicao or Medicao(None, None, "", None, ())).em_dicionario()
-        return {
+        registro: dict[str, Any] = {
             "versao": VERSAO_DO_REGISTRO,
             "arquitetura": self.arquitetura,
             "projeto": self.projeto.nome,
@@ -135,6 +160,7 @@ class ExecucaoEmAndamento:
             "historico": self.historico.em_dicionario() if self.historico else None,
             "sessoes": [resultado.em_dicionario() for resultado in self.resultados],
         }
+        return {**registro, "memoria": self.memoria.em_dicionario()} if self.memoria else registro
 
     def _anotar(self, erro: str) -> None:
         """Acrescenta o erro, quando há um."""
@@ -171,7 +197,8 @@ def rodar_projetos(
     A pasta que já existe recusa a rodada inteira antes de criar qualquer coisa.
     """
     nome = arquitetura().nome
-    execucoes = [ExecucaoEmAndamento(nome, projeto, configuracao) for projeto in projetos]
+    anteriores = memorias_por_projeto(configuracao.memoria_de, projetos, nome)
+    execucoes = [ExecucaoEmAndamento(nome, projeto, configuracao, anterior=anteriores.get(projeto.nome)) for projeto in projetos]
     existentes = [str(execucao.diretorio) for execucao in execucoes if execucao.diretorio.exists()]
     if existentes:
         raise ErroDaBancada("a pasta da execucao ja existe", {"execucao": ", ".join(existentes)})
@@ -182,6 +209,41 @@ def rodar_projetos(
     with ThreadPoolExecutor(max_workers=max(1, len(execucoes))) as paralelo:
         futuros = [paralelo.submit(rodar, execucao) for execucao in execucoes]
     return tuple(execucao.gravar(futuro.exception()) for execucao, futuro in zip(execucoes, futuros))
+
+
+def memorias_por_projeto(pastas: Sequence[Path], projetos: Sequence[ProjetoDaBancada], arquitetura: str) -> dict[str, Path]:
+    """A pasta anterior de cada projeto da rodada, conferida antes de criar qualquer coisa.
+
+    Recusa a arquitetura que não é a `orquestrar`, a pasta que não é de uma
+    execução dela, a de um projeto que a rodada não roda e duas do mesmo projeto.
+    """
+    if pastas and arquitetura != NOME_DO_ORQUESTRAR:
+        raise ErroDaBancada("so a arquitetura orquestrar herda memoria", {"arquitetura": arquitetura, "opcao": "--memoria-de"})
+    nomes = {projeto.nome for projeto in projetos}
+    por_projeto: dict[str, Path] = {}
+    for pasta in pastas:
+        nome = _projeto_da_anterior(pasta, nomes)
+        if nome in por_projeto:
+            raise ErroDaBancada("duas memorias para o mesmo projeto", {"projeto": nome, "memorias": f"{por_projeto[nome]}, {pasta}"})
+        por_projeto[nome] = pasta
+    return por_projeto
+
+
+def _projeto_da_anterior(pasta: Path, nomes: set[str]) -> str:
+    """O projeto da execução anterior, depois de conferir que ela é do `orquestrar`, tem os arquivos da memória e roda nesta rodada."""
+    registro = ler_json(pasta / ARQUIVO_DA_EXECUCAO)
+    nome = str(registro.get("projeto", ""))
+    if registro.get("arquitetura") != NOME_DO_ORQUESTRAR:
+        raise ErroDaBancada("a memoria so vem de uma execucao orquestrar", {"memoria": str(pasta), "arquitetura": str(registro.get("arquitetura"))})
+    if nome not in nomes:
+        raise ErroDaBancada(
+            "a memoria e de outro brinquedo: o projeto dela nao roda nesta rodada",
+            {"memoria": str(pasta), "projeto_da_memoria": nome, "projetos_da_rodada": ", ".join(sorted(nomes))},
+        )
+    for arquivo in (NOME_DO_BANCO, ARQUIVO_DA_PARADA):
+        if not (pasta / arquivo).is_file():
+            raise ErroDaBancada("a execucao anterior nao tem o arquivo da memoria", {"memoria": str(pasta), "arquivo": arquivo})
+    return nome
 
 
 def nome_da_spec(projeto: ProjetoDaBancada) -> str:

@@ -43,7 +43,9 @@ class ArquiteturaOrquestrar:
                 kernel=kernel, executor=sessoes, telemetria=telemetria,
                 pasta_de_estado=pedido.diretorio / PASTA_DO_ESTADO, tempo_limite_da_sessao_s=pedido.tempo_limite_s,
             )
-            opcoes = OpcoesDoLaco(modo=MODO_AUTONOMO, ramo=pedido.projeto.ramo, base=pedido.projeto.semente.ramo)
+            opcoes = OpcoesDoLaco(
+                modo=MODO_AUTONOMO, ramo=pedido.projeto.ramo, base=pedido.projeto.semente.ramo, projeto=pedido.id_do_projeto
+            )
             parada = Orquestrador(dependencias).iniciar_da_spec(pedido.spec, pedido.repositorio, opcoes)
             registros = telemetria.listar(parada.id_goal)
             estado = ler_estado(kernel.obter_view(), parada.id_goal)

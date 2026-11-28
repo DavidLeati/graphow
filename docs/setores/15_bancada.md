@@ -10,19 +10,20 @@ O portão de cada fase da reestruturação: as três demandas do laboratório ro
 
 ## Inventário
 
-14 módulos · 1933 linhas · 28 classes
+15 módulos · 2083 linhas · 29 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
-| [`bancada/arquitetura_orquestrar.py`](#bancadaarquiteturaorquestrar) | 58 | A arquitetura `orquestrar` da bancada: o `graphow orquestrar` em modo autônomo sobre a spec do projeto. |
-| [`bancada/arquiteturas.py`](#bancadaarquiteturas) | 116 | As arquiteturas que a bancada sabe rodar, registradas por nome. |
+| [`bancada/arquitetura_orquestrar.py`](#bancadaarquiteturaorquestrar) | 60 | A arquitetura `orquestrar` da bancada: o `graphow orquestrar` em modo autônomo sobre a spec do projeto. |
+| [`bancada/arquiteturas.py`](#bancadaarquiteturas) | 120 | As arquiteturas que a bancada sabe rodar, registradas por nome. |
 | [`bancada/auditoria.py`](#bancadaauditoria) | 228 | `graphow bancada auditar`: o auditor do laboratório numa sessão `claude -p`, e o placar extraído do relatório. |
 | [`bancada/entrega.py`](#bancadaentrega) | 71 | O estado git da entrega: o ramo de trabalho, os commits depois da semente e a árvore suja. |
-| [`bancada/execucao.py`](#bancadaexecucao) | 236 | `graphow bancada rodar`: monta a execução, roda a arquitetura e grava `execucao.json`. |
+| [`bancada/execucao.py`](#bancadaexecucao) | 298 | `graphow bancada rodar`: monta a execução, roda a arquitetura e grava `execucao.json`. |
 | [`bancada/formatacao.py`](#bancadaformatacao) | 45 | Números da bancada como o relatório do laboratório os escreve: vírgula decimal e ponto de milhar. |
 | [`bancada/historico.py`](#bancadahistorico) | 154 | A medida `historico`: a suíte do projeto em cada commit da branch entregue, depois da semente. |
 | [`bancada/laboratorio.py`](#bancadalaboratorio) | 202 | `graphow bancada medir-laboratorio`: a linha de base medida de novo dos logs do laboratório, número a número. |
 | [`bancada/medicao.py`](#bancadamedicao) | 242 | Custo, tokens e minutos de uma execução, com as definições do laboratório. |
+| [`bancada/memoria_herdada.py`](#bancadamemoriaherdada) | 82 | A memória que uma execução da bancada herda de outra: `graphow bancada rodar ... --memoria-de <pasta>`. |
 | [`bancada/placar.py`](#bancadaplacar) | 211 | `graphow bancada placar`: as execuções de uma saída contra a linha de base, com a variação de cada número. |
 | [`bancada/projetos.py`](#bancadaprojetos) | 165 | Os dados versionados da bancada: projetos, prompts e linha de base, lidos de `bancada/`. |
 | [`bancada/semente.py`](#bancadasemente) | 93 | O repositório de uma execução, recriado da semente com o mesmo hash do laboratório. |
@@ -78,7 +79,7 @@ As arquiteturas que a bancada sabe rodar, registradas por nome.
 
 *DTO imutável* — A execução montada que a arquitetura recebe: onde está cada coisa e quanto tempo ela tem.
 
-**Campos:** `projeto: ProjetoDaBancada`, `bancada: Bancada`, `diretorio: Path`, `repositorio: Path`, `spec: Path`, `banco: Path`, `tempo_limite_s: float`
+**Campos:** `projeto: ProjetoDaBancada`, `bancada: Bancada`, `diretorio: Path`, `repositorio: Path`, `spec: Path`, `banco: Path`, `tempo_limite_s: float`, `id_do_projeto: str`
 
 - `pasta_das_sessoes() -> Path` `[property]` — Onde cada sessão grava o stream e a saída de erro.
 
@@ -162,7 +163,7 @@ O estado git da entrega: o ramo de trabalho, os commits depois da semente e a á
 
 *DTO imutável* — O que vale para todas as execuções de uma rodada: onde gravar, de onde ler e quanto esperar.
 
-**Campos:** `bancada: Bancada`, `saida: Path`, `raiz_das_transcricoes: Path | None`, `tempo_limite_s: float`, `tempo_limite_da_suite_s: float`, `carimbo: str`
+**Campos:** `bancada: Bancada`, `saida: Path`, `raiz_das_transcricoes: Path | None`, `tempo_limite_s: float`, `tempo_limite_da_suite_s: float`, `memoria_de: tuple[Path, ...]`, `carimbo: str`
 
 ### `ExecucaoEmAndamento`
 
@@ -182,6 +183,7 @@ O estado git da entrega: o ramo de trabalho, os commits depois da semente e a á
 
 - `montar_execucao(projeto: ProjetoDaBancada, diretorio: Path, configuracao: ConfiguracaoDaRodada) -> PedidoDeExecucao` — Na pasta criada, o repositório da semente, a spec ao lado e o caminho do banco.
 - `rodar_projetos(arquitetura: Callable[[], Arquitetura], projetos: Sequence[ProjetoDaBancada], configuracao: ConfiguracaoDaRodada) -> tuple[ExecucaoGravada, ...]` — Cada projeto na sua execução, um por linha de execução; a falha de um fica gravada nele e os outros seguem.
+- `memorias_por_projeto(pastas: Sequence[Path], projetos: Sequence[ProjetoDaBancada], arquitetura: str) -> dict[str, Path]` — A pasta anterior de cada projeto da rodada, conferida antes de criar qualquer coisa.
 - `nome_da_spec(projeto: ProjetoDaBancada) -> str` — O arquivo da spec ao lado do repositório, como o prompt o cita.
 - `erros_das_sessoes(resultados: Sequence[ResultadoDeSessao]) -> str` — Cada sessão que deu errado e por quê; vazio quando todas terminaram bem.
 - `gravar_json(caminho: Path, dados: dict[str, Any]) -> None` — O registro em JSON legível, UTF-8 e fim de linha LF.
@@ -336,6 +338,26 @@ Custo, tokens e minutos de uma execução, com as definições do laboratório.
 - `medir(invocacoes: Sequence[Invocacao], raiz_das_transcricoes: Path | None) -> Medicao` — Custo, tokens e minutos das invocações, com as transcrições achadas sob a raiz.
 - `minutos_das_invocacoes(invocacoes: Sequence[Invocacao]) -> float | None` — Do primeiro início ao último fim; None quando falta algum instante.
 - `contar_sessoes_retomadas(invocacoes: Sequence[Invocacao]) -> int` — Quantas sessões tiveram mais de um resultado: as que o laboratório contou em dobro.
+
+## `bancada/memoria_herdada.py`
+
+A memória que uma execução da bancada herda de outra: `graphow bancada rodar ... --memoria-de <pasta>`.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `SUFIXOS_DO_SQLITE` | `tuple[str, ...]` | `('-wal', '-shm')` |
+
+### `MemoriaHerdada`
+
+*DTO imutável* — De onde veio a memória da execução, o Projeto que ela traz e quantos vigentes o alcançavam no começo.
+
+**Campos:** `pasta: Path`, `id_do_projeto: str`, `vigentes: int`
+
+- `em_dicionario() -> dict[str, Any]` — O registro em `execucao.json`.
+
+### Funções do módulo
+
+- `herdar_memoria(anterior: Path, banco: Path) -> MemoriaHerdada` — Copia o banco da execução anterior para `banco` e lê da cópia o Projeto e os vigentes.
 
 ## `bancada/placar.py`
 

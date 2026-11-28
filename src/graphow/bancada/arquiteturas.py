@@ -28,7 +28,10 @@ PASTA_DAS_SESSOES: str = "sessoes"
 
 @dataclass(frozen=True)
 class PedidoDeExecucao:
-    """A execução montada que a arquitetura recebe: onde está cada coisa e quanto tempo ela tem."""
+    """A execução montada que a arquitetura recebe: onde está cada coisa e quanto tempo ela tem.
+
+    `id_do_projeto` é o Projeto do banco herdado (`--memoria-de`); vazio, o Projeto sai do caminho do repositório.
+    """
 
     projeto: ProjetoDaBancada
     bancada: Bancada
@@ -37,6 +40,7 @@ class PedidoDeExecucao:
     spec: Path
     banco: Path
     tempo_limite_s: float = TEMPO_LIMITE_PADRAO_S
+    id_do_projeto: str = ""
 
     @property
     def pasta_das_sessoes(self) -> Path:

@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 307 módulos · 41936 linhas · 477 classes**
+**16 alas · 308 módulos · 42094 linhas · 478 classes**
 
 ---
 
@@ -71,12 +71,12 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 14 | 1472 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 517 | 12 |
 | 09 | [Superfície MCP](setores/09_mcp.md) | `graphow.mcp` | 25 | 2179 | 22 |
-| 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1749 | 11 |
+| 10 | [Linha de Comando e Transporte](setores/10_api.md) | `graphow.api` | 10 | 1757 | 11 |
 | 11 | [Canvas e API REST](setores/11_web.md) | `graphow.web` | 31 | 3535 | 58 |
 | 12 | [Geração deste Catálogo](setores/12_documentacao.md) | `graphow.documentacao` | 13 | 1809 | 39 |
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 7 | 585 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
-| 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 14 | 1933 | 28 |
+| 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 15 | 2083 | 29 |
 | 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 89 | 15476 | 117 |
 
 ### Missão de cada ala
