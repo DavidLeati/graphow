@@ -56,10 +56,9 @@ def test_o_status_do_supervisionado_mostra_as_propostas_por_promover_nominal(tmp
     assert f"  - {APR_1}: O README nao tem exemplo [por promover]" in _status(bancada)
 
 
-def test_o_status_sem_aprendizado_ou_sem_view_segue_como_antes_edge_case(tmp_path: Path) -> None:
-    """T5d.5, contraprova: sem Aprendizado, ou sem a view, o status nao tem a secao."""
+def test_o_status_sem_aprendizado_segue_como_antes_edge_case(tmp_path: Path) -> None:
+    """T5d.5, contraprova: sem Aprendizado, o status nao tem a secao."""
     bancada = montar_bancada(tmp_path, roteiro_completo())
     assert bancada.orquestrador().iniciar_da_spec(bancada.spec, bancada.repositorio, AUTONOMO).fechou
 
     assert not any(linha.startswith("Aprendizados") for linha in _status(bancada))
-    assert formatar_status(estado_do_goal(bancada), []) == formatar_status(estado_do_goal(bancada), [], None)

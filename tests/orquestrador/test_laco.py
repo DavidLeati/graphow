@@ -152,7 +152,7 @@ def test_telemetria_registra_cada_sessao_com_custo_fora_do_grafo_nominal(complet
     assert round(totais.custo_usd, 2) == 2.50
     assert not [no for no in bancada.kernel.obter_view().listar_todos_os_nos() if no.tipo.value == "Run"]
     assert estado is not None
-    linhas = "\n".join(formatar_status(estado, registros))
+    linhas = "\n".join(formatar_status(estado, registros, bancada.kernel.obter_view()))
     assert "Sessoes: 7 invocacao(oes) em 7 sessao(oes) | US$ 2.50" in linhas
 
 
@@ -162,7 +162,7 @@ def test_status_mostra_o_aceite_os_criterios_os_marcos_e_os_achados_nominal(comp
     estado = ler_estado(bancada.kernel.obter_view(), "goal-soma")
     assert estado is not None and estado.aceite is not None
 
-    linhas = formatar_status(estado, bancada.telemetria.listar("goal-soma"))
+    linhas = formatar_status(estado, bancada.telemetria.listar("goal-soma"), bancada.kernel.obter_view())
 
     assert f"Aceite: commit {estado.aceite['commit'][:12]}, `{estado.aceite['comando']}`" in linhas
     assert "Criterios: C1 atende, C2 atende" in linhas

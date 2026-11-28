@@ -215,7 +215,7 @@ def test_retirar_o_criterio_reprovado_fecha_o_goal_e_aparece_no_status_e_no_docu
     assert view.obter_no("crit-soma-c1").obter_propriedade("retirado")["decisao"] == "pedido-goal-soma-1"
     estado = ler_estado(view, "goal-soma")
     assert estado is not None
-    assert any("C1 retirado pelo humano (a soma fica para o proximo Goal)" in linha for linha in formatar_status(estado, []))
+    assert any("C1 retirado pelo humano (a soma fica para o proximo Goal)" in linha for linha in formatar_status(estado, [], view))
     documento = git(bancada.repositorio, "show", "main:docs/goals/soma.md")
     assert "## Criterios retirados pelo humano" in documento and "**C1**, retirado por david" in documento
     retirada = git(bancada.repositorio, "log", "-1", "--format=%s|%(trailers:key=Graphow-Aceite,valueonly)",

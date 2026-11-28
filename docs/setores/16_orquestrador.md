@@ -2380,7 +2380,7 @@ O `--status` do orquestrador: onde o Goal está, o que prova que ele está pront
 
 ### Funções do módulo
 
-- `formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada], view: GrafoView | None) -> list[str]` — As linhas do status do Goal; com a view, também os aprendizados dele e o estado de cada um.
+- `formatar_status(estado: EstadoDoGoal, registros: Sequence[SessaoRegistrada], view: GrafoView) -> list[str]` — As linhas do status do Goal, com os aprendizados dele e o estado de cada um, lidos da view.
 
 ## `orquestrador/suite.py`
 

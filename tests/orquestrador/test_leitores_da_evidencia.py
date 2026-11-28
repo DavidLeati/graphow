@@ -78,12 +78,14 @@ def test_status_marca_a_verificacao_desatualizada_com_os_arquivos_e_a_antiga_sem
     """T3d2.2: o `--status` confere cada verificação na ponta da branch do Goal, no repositório do humano."""
     store, kernel = abrir_kernel_sqlite(_banco(tmp_path, _repositorio(tmp_path)))
     try:
-        estado = ler_estado(kernel.obter_view(), GOAL)
+        view = kernel.obter_view()
+        estado = ler_estado(view, GOAL)
+        status = formatar_status(estado, [], view) if estado is not None else []
     finally:
         store.fechar()
 
     assert estado is not None
-    linhas = {linha.split(" ")[2]: linha for linha in formatar_status(estado, []) if linha.startswith(f"  ver-{GOAL}")}
+    linhas = {linha.split(" ")[2]: linha for linha in status if linha.startswith(f"  ver-{GOAL}")}
     assert linhas[f"ver-{GOAL}-1"].endswith("[desatualizada (mudaram: a.py)]"), linhas
     assert linhas[f"ver-{GOAL}-2"].endswith("[vigente]")
     assert linhas[f"ver-{GOAL}-3"].endswith("[sem ancora]")
@@ -96,12 +98,14 @@ def test_status_sem_o_repositorio_diz_nao_conferida_edge_case(tmp_path: Path) ->
     git(repositorio, "branch", "-m", "main", "outra")
     store, kernel = abrir_kernel_sqlite(banco)
     try:
-        estado = ler_estado(kernel.obter_view(), GOAL)
+        view = kernel.obter_view()
+        estado = ler_estado(view, GOAL)
+        status = formatar_status(estado, [], view) if estado is not None else []
     finally:
         store.fechar()
 
     assert estado is not None
-    linhas = [linha for linha in formatar_status(estado, []) if linha.startswith(f"  ver-{GOAL}")]
+    linhas = [linha for linha in status if linha.startswith(f"  ver-{GOAL}")]
     assert [linha.rsplit("[", 1)[1] for linha in linhas] == ["nao conferida]", "nao conferida]", "sem ancora]"]
 
 

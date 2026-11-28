@@ -102,7 +102,7 @@ def test_executor_do_autonomo_decide_e_a_decisao_fica_para_o_humano_revisar_nomi
     assert [a.destino_id for a in view.obter_arestas_saida(decisao.id, TipoAresta.ORIENTA)] == ["task-soma-f1"]
     estado = ler_estado(view, "goal-soma")
     assert estado is not None
-    assert any("inteiros ou decimais? -> so inteiros" in linha for linha in formatar_status(estado, []))
+    assert any("inteiros ou decimais? -> so inteiros" in linha for linha in formatar_status(estado, [], view))
     documento = git(bancada.repositorio, "show", "main:docs/goals/soma.md")
     assert "## Decisoes do agente (para o humano revisar)" in documento and "(F1) inteiros ou decimais? -> so inteiros" in documento
     assert "(F2) README em que idioma? -> portugues. Motivo: a spec" in documento

@@ -79,7 +79,7 @@ def test_tentativa_que_falhou_fica_na_lista_da_task_e_no_status_nominal(tmp_path
     assert falha["tentativa"] == 1 and ".claude/settings.json" in falha["erro"] and Path(falha["patch"]).name.endswith(".patch")
     estado = ler_estado(view, "goal-soma")
     assert estado is not None
-    linhas = "\n".join(formatar_status(estado, []))
+    linhas = "\n".join(formatar_status(estado, [], view))
     assert "falhou na tentativa 1" in linhas and ".claude/settings.json" in linhas
 
 
@@ -109,4 +109,4 @@ def test_a_task_sem_falha_nao_tem_a_lista_nem_linha_de_falha_no_status_edge_case
     estado = ler_estado(view, "goal-soma")
     assert estado is not None
     assert all(not no.obter_propriedade(m.CAMPO_TENTATIVAS_QUE_FALHARAM) for no in view.listar_nos_por_tipo(TipoNo.TASK))
-    assert "falhou na tentativa" not in "\n".join(formatar_status(estado, []))
+    assert "falhou na tentativa" not in "\n".join(formatar_status(estado, [], view))

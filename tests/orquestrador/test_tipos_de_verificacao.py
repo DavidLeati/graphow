@@ -74,7 +74,7 @@ def test_dois_marcos_com_um_ciclo_cada_rodam_marco_conferencia_cacada_conferenci
     assert "# Conferencia do Goal goal-soma" in conferencia and "achado-goal-soma-v1-1: somar sem docstring" in conferencia
     assert "## Diff das correcoes" in conferencia and '"""Soma."""' in conferencia
     assert "## Spec completa" not in conferencia, "o briefing da conferencia e curto"
-    linhas = formatar_status(estado, bancada.telemetria.listar("goal-soma"))
+    linhas = formatar_status(estado, bancada.telemetria.listar("goal-soma"), bancada.kernel.obter_view())
     assert any("(M1, marco)" in linha for linha in linhas) and any("(M2, caca)" in linha for linha in linhas)
     assert any(linha.startswith("  conferencia: 2 invocacao(oes)") for linha in linhas)
 
