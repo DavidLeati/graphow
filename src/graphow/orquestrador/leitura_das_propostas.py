@@ -3,7 +3,8 @@
 Reúne, num valor só, as origens que uma proposta pode citar, as afirmações dos
 aprendizados vigentes que alcançam o Goal (orquestrador/aprendizados_do_goal.py)
 e as propostas pendentes do próprio Goal: o Aprendizado que o Goal contém, sem
-promoção e que nenhuma conferência retirou.
+promoção e que nenhuma conferência retirou. O que a consolidação pode absorver
+vem de orquestrador/consolidacao_do_projeto.py.
 """
 
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from graphow.core.models import NoGrafo
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.orquestrador import modelo_do_goal as m
 from graphow.orquestrador.aprendizados_do_goal import vigentes_que_alcancam
+from graphow.orquestrador.consolidacao_do_projeto import ConsolidacaoPedida, consolidacao_do_goal
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal
 from graphow.orquestrador.propostas_de_aprendizado import chave_da_afirmacao
 from graphow.projection.graph_view import GrafoView
@@ -34,6 +36,7 @@ class ContextoDasPropostas:
     achados: tuple[NoCitavel, ...] = ()
     vigentes: tuple[NoCitavel, ...] = ()
     pendentes: tuple[NoCitavel, ...] = ()
+    consolidacao: ConsolidacaoPedida = ConsolidacaoPedida()
 
     @property
     def ids_de_origem(self) -> frozenset[str]:
@@ -63,6 +66,7 @@ def contexto_das_propostas(view: GrafoView, estado: EstadoDoGoal, numero: int) -
         achados=tuple(NoCitavel(achado.id, achado.texto("titulo")) for v in estado.verificacoes for achado in v.achados),
         vigentes=tuple(NoCitavel(no.id, _afirmacao(no)) for no in vigentes_que_alcancam(view, id_goal)),
         pendentes=tuple(NoCitavel(no.id, _afirmacao(no)) for no in propostas_pendentes(view, id_goal)),
+        consolidacao=consolidacao_do_goal(view, id_goal),
     )
 
 

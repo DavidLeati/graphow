@@ -18,6 +18,8 @@ from typing import Any
 
 CAMPO_APRENDIZADOS: str = "aprendizados"
 CAMPO_RETIRADOS: str = "retirados"
+CAMPO_SUBSTITUI: str = "substitui"
+MINIMO_DE_ABSORVIDOS: int = 2
 LIMITE_DE_PROPOSTAS: int = 3
 
 

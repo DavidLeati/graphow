@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-90 módulos · 15611 linhas · 118 classes
+91 módulos · 15725 linhas · 120 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,7 +23,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/autor_de_aceite.py`](#orquestradorautordeaceite) | 202 | O passo do aceite: uma sessão do autor de aceite, os testes conferidos vermelhos, o commit e o registro. |
 | [`orquestrador/base_que_andou.py`](#orquestradorbasequeandou) | 103 | A base que andou: antes de integrar, o orquestrador refaz a branch do Goal sobre a base nova e roda a suíte e o aceite. |
 | [`orquestrador/briefing.py`](#orquestradorbriefing) | 392 | O briefing de cada sessão, montado por código a partir do livro-razão e do git. |
-| [`orquestrador/briefing_das_propostas.py`](#orquestradorbriefingdaspropostas) | 60 | O pedido das propostas de aprendizado no briefing da verificação final. |
+| [`orquestrador/briefing_das_propostas.py`](#orquestradorbriefingdaspropostas) | 92 | O pedido das propostas de aprendizado no briefing da verificação final. |
 | [`orquestrador/cancelamento_tardio.py`](#orquestradorcancelamentotardio) | 76 | O cancelamento tardio: o humano cancela o Goal quando a base já tem o trabalho dele, e o livro-razão guarda isso. |
 | [`orquestrador/comandos_do_stream.py`](#orquestradorcomandosdostream) | 115 | Os comandos que uma sessão rodou de fato, lidos do stream: o comando, o código de saída e um trecho do que imprimiu. |
 | [`orquestrador/commit_do_pedido.py`](#orquestradorcommitdopedido) | 41 | O commit do pedido do humano: só os caminhos que o pedido escreveu, e nunca a área inteira. |
@@ -33,6 +33,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/conferencia_do_humano.py`](#orquestradorconferenciadohumano) | 342 | A conferência do repositório do humano no fim de cada janela da foto: a perda para o laço, o avanço segue. |
 | [`orquestrador/conferencia_na_leitura.py`](#orquestradorconferencianaleitura) | 226 | A conferência da Evidence na hora da leitura: o briefing, a vista, o canvas e o `--status` perguntam aqui. |
 | [`orquestrador/configuracao_do_aceite.py`](#orquestradorconfiguracaodoaceite) | 225 | A segunda rodada do aceite: com a configuração de teste do commit do aceite, quando o executor a mudou. |
+| [`orquestrador/consolidacao_do_projeto.py`](#orquestradorconsolidacaodoprojeto) | 76 | O que a verificação final lê do Projeto para pedir e conferir a consolidação dos aprendizados vigentes (T5g). |
 | [`orquestrador/contexto_do_laco.py`](#orquestradorcontextodolaco) | 223 | O que cada passo do laço recebe: o Goal, a configuração, as sessões, o orçamento e onde gravar. |
 | [`orquestrador/correcoes.py`](#orquestradorcorrecoes) | 106 | As fatias de correção de um ciclo: os bloqueantes dele todos numa fatia só. |
 | [`orquestrador/decisoes_do_agente.py`](#orquestradordecisoesdoagente) | 75 | O modo autônomo não tem humano no meio: o executor decide, e o teste de aceite errado se refaz sozinho, uma vez. |
@@ -57,7 +58,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/janela_do_humano.py`](#orquestradorjaneladohumano) | 228 | A janela da foto do repositório do humano: da foto de antes da sessão ao fim do código do agente que o orquestrador roda. |
 | [`orquestrador/janela_gravada.py`](#orquestradorjanelagravada) | 59 | A janela da foto do humano gravada em disco enquanto está aberta, para a retomada depois de uma queda. |
 | [`orquestrador/laco.py`](#orquestradorlaco) | 353 | O laço do `graphow orquestrar`: de uma spec ou de um Goal até o Goal fechado, ou até um portão. |
-| [`orquestrador/leitura_das_propostas.py`](#orquestradorleituradaspropostas) | 93 | O que a verificação final lê do grafo para conferir e pedir as propostas de aprendizado. |
+| [`orquestrador/leitura_das_propostas.py`](#orquestradorleituradaspropostas) | 97 | O que a verificação final lê do grafo para conferir e pedir as propostas de aprendizado. |
 | [`orquestrador/leitura_das_verificacoes.py`](#orquestradorleituradasverificacoes) | 190 | As verificações do Goal e os nós Achado delas e das revisões de risco, como o laço os lê do livro-razão. |
 | [`orquestrador/leitura_do_goal.py`](#orquestradorleituradogoal) | 397 | O estado do laço lido do livro-razão: o Goal, as fatias, as dúvidas e as verificações. |
 | [`orquestrador/leitura_do_shell.py`](#orquestradorleituradoshell) | 399 | A leitura de um comando Bash em comandos simples, para a trava do git decidir sobre cada um. |
@@ -70,7 +71,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
 | [`orquestrador/planejamento.py`](#orquestradorplanejamento) | 156 | O passo do plano: uma sessão do planejador, o documento do Goal commitado e o plano no livro-razão. |
 | [`orquestrador/promocao_do_goal.py`](#orquestradorpromocaodogoal) | 112 | O que o fechamento do Goal promove, e como os aprendizados do Goal aparecem ao humano (T5d). |
-| [`orquestrador/propostas_de_aprendizado.py`](#orquestradorpropostasdeaprendizado) | 57 | A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio. |
+| [`orquestrador/propostas_de_aprendizado.py`](#orquestradorpropostasdeaprendizado) | 59 | A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio. |
 | [`orquestrador/rastro.py`](#orquestradorrastro) | 240 | O rastro de cada critério do Goal: o que o prova, o que o cobre, quem o atestou e o que o fere. |
 | [`orquestrador/rebase_no_clone.py`](#orquestradorrebasenoclone) | 234 | O rebase da branch do Goal sobre a base que andou, feito pelo orquestrador no clone do Goal. |
 | [`orquestrador/recuperacao_das_sessoes.py`](#orquestradorrecuperacaodassessoes) | 112 | A telemetria das sessões de papel: a linha que nasce em andamento, o fim dela e o que se relê do stream gravado. |
@@ -288,6 +289,8 @@ O pedido das propostas de aprendizado no briefing da verificação final.
 | :--- | :--- | :--- |
 | `LIMITE_DA_LISTA` | `int` | `40` |
 | `LIMITE_DO_TEXTO` | `int` | `160` |
+| `LIMITE_DO_VIGENTE` | `int` | `400` |
+| `TITULO_DA_CONSOLIDACAO` | `str` | `'## Consolidacao dos aprendizados vigentes do Projeto'` |
 
 ### Funções do módulo
 
@@ -479,6 +482,30 @@ A segunda rodada do aceite: com a configuração de teste do commit do aceite, q
 - `trocas_da_configuracao(area: Path, commit_do_aceite: str) -> dict[str, str | None]` — O conteúdo que cada arquivo de configuração de teste tem de ter durante o aceite (None: o arquivo sai).
 - `diff_da_configuracao(area: Path, commit_do_aceite: str) -> str` — O diff, do commit do aceite à ponta, de cada arquivo que configura o teste (conftest, pyproject, pytest.ini, setup.cfg...).
 - `testes_que_citam(aceite: SaidaDoAceite, area: Path, trocados: tuple[str, ...]) -> tuple[tuple[str, str], ...]` — O critério e o teste cujo arquivo de aceite cita, pelo nome, um arquivo que a rodada do aceite trocou.
+
+## `orquestrador/consolidacao_do_projeto.py`
+
+O que a verificação final lê do Projeto para pedir e conferir a consolidação dos aprendizados vigentes (T5g).
+
+### `ConsolidacaoPedida`
+
+*DTO imutável* — O Projeto do Goal: se a consolidação é pedida, por que, e o que ela pode absorver.
+
+**Campos:** `pedida: bool`, `motivo: str`, `vigentes: tuple[VigenteDoProjeto, ...]`
+
+- `ids() -> frozenset[str]` `[property]` — Os ids que `substitui` aceita.
+- `vigente(id_no: str) -> VigenteDoProjeto | None` — O vigente de id dado; nenhum quando ele não pode ser absorvido.
+
+### `VigenteDoProjeto`
+
+*DTO imutável* — Um vigente do Projeto que a consolidação pode absorver: o id, o que diz, como aplicar e as origens dele.
+
+**Campos:** `id: str`, `afirmacao: str`, `como_aplicar: str`, `origens: tuple[str, ...]`
+
+### Funções do módulo
+
+- `consolidacao_do_goal(view: GrafoView, id_goal: str) -> ConsolidacaoPedida` — A consolidação do Projeto do Goal, lida do grafo agora; vazia quando o Goal não tem Projeto.
+- `consolidacao_do_projeto(view: GrafoView, projeto: str) -> ConsolidacaoPedida` — A consolidação do Projeto dado, lida do grafo agora.
 
 ## `orquestrador/contexto_do_laco.py`
 
@@ -1171,7 +1198,7 @@ O que a verificação final lê do grafo para conferir e pedir as propostas de a
 
 *DTO imutável* — As origens possíveis, os vigentes e as propostas pendentes do Goal, no momento da verificação.
 
-**Campos:** `propria: str`, `commits: tuple[NoCitavel, ...]`, `achados: tuple[NoCitavel, ...]`, `vigentes: tuple[NoCitavel, ...]`, `pendentes: tuple[NoCitavel, ...]`
+**Campos:** `propria: str`, `commits: tuple[NoCitavel, ...]`, `achados: tuple[NoCitavel, ...]`, `vigentes: tuple[NoCitavel, ...]`, `pendentes: tuple[NoCitavel, ...]`, `consolidacao: ConsolidacaoPedida`
 
 - `ids_de_origem() -> frozenset[str]` `[property]` — Os ids que `origem` aceita.
 - `ids_pendentes() -> frozenset[str]` `[property]` — Os ids que `retirados` aceita.
@@ -1667,6 +1694,8 @@ A proposta de aprendizado que o verificador do marco final devolve: o que vale p
 | :--- | :--- | :--- |
 | `CAMPO_APRENDIZADOS` | `str` | `'aprendizados'` |
 | `CAMPO_RETIRADOS` | `str` | `'retirados'` |
+| `CAMPO_SUBSTITUI` | `str` | `'substitui'` |
+| `MINIMO_DE_ABSORVIDOS` | `int` | `2` |
 | `LIMITE_DE_PROPOSTAS` | `int` | `3` |
 
 ### `PropostaDeAprendizado`
