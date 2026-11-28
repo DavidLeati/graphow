@@ -28,6 +28,7 @@ from graphow.orquestrador.contexto_do_laco import ContextoDoGoal
 from graphow.orquestrador.git_do_goal import commits_entre, mensagem_do_orquestrador
 from graphow.orquestrador.promocao_do_goal import aprendizados_a_promover
 from graphow.orquestrador.rebase_no_clone import mover_as_refs
+from graphow.orquestrador.refs_do_humano import recusar_se_aberta
 from graphow.projection.graph_view import GrafoView
 
 TRAILER_DO_CONHECIMENTO: str = "Graphow-Conhecimento"
@@ -91,12 +92,20 @@ def tirar_da_ponta(contexto: ContextoDoGoal) -> bool:
     clone e a do repositório do humano, cada uma só se ainda está no commit de
     antes), e a ponta do livro-razão acompanha. O rebase leva então só os
     commits do Goal, um para um. Diz se tirou.
+
+    A branch aberta no checkout do humano (ou em worktree ligado dele) recusa
+    antes de qualquer ref andar: a ref do clone que andasse sozinha deixaria o
+    Goal preso, sem registro de rebase a retomar, e a chamada seguinte pararia
+    em `preparar_area` com uma mensagem que engana. Fica um limite conhecido: a
+    queda entre os dois `update-ref` de `mover_as_refs` deixa o clone adiante.
     """
     head = contexto.git.head()
     quantos = _quantos_no_topo(contexto, head)
     if not quantos:
         return False
-    mover_as_refs(contexto.area_do_goal, head, contexto.git.rodar("rev-parse", f"{head}~{quantos}").strip())
+    pai = contexto.git.rodar("rev-parse", f"{head}~{quantos}").strip()
+    recusar_se_aberta(contexto.area_do_goal.repositorio, contexto.area_do_goal.ramo, antes=head, depois=pai)
+    mover_as_refs(contexto.area_do_goal, head, pai)
     contexto.registrar_ponta()
     return True
 
