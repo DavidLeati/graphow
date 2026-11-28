@@ -60,11 +60,13 @@ def promovidos_ao_projeto(bancada: Bancada) -> list[str]:
 
 
 def semear_vigentes(
-    bancada: Bancada, quantos: int, *, como_aplicar: str = "confira antes de gravar", outro_projeto: int = 0, modo: str = "autonomo"
+    bancada: Bancada, quantos: int, *, como_aplicar: str = "confira antes de gravar", outro_projeto: int = 0, modo: str = "autonomo",
+    globais: int = 0,
 ) -> list[str]:
     """Cria o Goal da spec (orcamento zero) e promove ao Projeto dele `quantos` aprendizados, cada um derivado de uma Decision propria.
 
-    `outro_projeto` aprendizados vao a um segundo Projeto. Devolve os ids dos do Projeto do Goal, do mais antigo ao mais novo.
+    `outro_projeto` aprendizados vao a um segundo Projeto. `globais` aprendizados (`apr-g01`...) o dono promoveu ao global, mantendo o
+    `vale_para` ao Projeto do Goal, como a tela grava. Devolve os ids dos do Projeto do Goal, do mais antigo ao mais novo.
     """
     parada = bancada.orquestrador().iniciar_da_spec(bancada.spec, bancada.repositorio, OpcoesDoLaco(orcamento_usd=0.0))
     assert parada.motivo == MotivoDaParada.ORCAMENTO, parada.mensagem
@@ -77,5 +79,8 @@ def semear_vigentes(
     for n in range(outro_projeto):
         operacoes += [no(f"dec-o{n}", "Decision", motivo="origem"), no(f"apr-o{n}", "Aprendizado", afirmacao=f"De outro {n}", como_aplicar="x"),
                       aresta(f"apr-o{n}", f"dec-o{n}", "deriva_de"), aresta(f"apr-o{n}", "proj-outro", "vale_para")]
+    for n in range(1, globais + 1):
+        operacoes += [no(f"dec-g{n:02d}", "Decision", motivo="origem"), no(f"apr-g{n:02d}", "Aprendizado", afirmacao=f"Global {n}", como_aplicar="x", alcance="global"),
+                      aresta(f"apr-g{n:02d}", f"dec-g{n:02d}", "deriva_de"), aresta(f"apr-g{n:02d}", projeto, "vale_para")]
     gravar_legado(bancada.kernel, operacoes)
     return ids

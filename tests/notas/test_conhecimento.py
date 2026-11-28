@@ -4,6 +4,7 @@ from graphow.notas.conhecimento import (
     LIMITE_DO_ARQUIVO_EM_BYTES,
     conhecimento_passa_do_limite,
     texto_do_conhecimento,
+    vigentes_do_projeto,
 )
 from tests.kernel.lotes_sob_o_projeto import submeter
 from tests.notas.cenario_de_conhecimento import (
@@ -12,6 +13,7 @@ from tests.notas.cenario_de_conhecimento import (
     aprendizado,
     kernel_com_vigentes_longos,
     kernel_do_cenario,
+    promovido_a,
     substitui,
 )
 
@@ -115,3 +117,17 @@ def test_o_projeto_de_outro_nao_recebe_o_aprendizado() -> None:
 
     assert _ids_citados(texto, ("apr-fora", "apr-1", "apr-global")) == ["apr-fora"]
 
+
+
+def test_o_global_que_mantem_o_vale_para_ao_projeto_fica_fora_do_arquivo_e_da_contagem_edge_case() -> None:
+    """T5o1.1: o dono promoveu ao global e a tela manteve o `vale_para`: nao e do laco, nem entre os vigentes do Projeto."""
+    kernel = kernel_do_cenario()
+    operacoes = (*aprendizado("apr-promovido-global", alcance="global"), *promovido_a("apr-promovido-global"))
+    assert submeter(kernel, operacoes).sucesso
+    view = kernel.obter_view()
+
+    texto = texto_do_conhecimento(view, PROJETO, instante=INSTANTE)
+    vigentes = vigentes_do_projeto(view, PROJETO, instante=INSTANTE)
+
+    assert "apr-promovido-global" not in texto
+    assert [no.id for no in vigentes] == ["apr-3", "apr-2", "apr-1"]

@@ -10,13 +10,13 @@ Renderiza um diretório de notas em Markdown a partir dos aprendizados promovido
 
 ## Inventário
 
-7 módulos · 585 linhas · 9 classes
+7 módulos · 594 linhas · 9 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
 | [`notas/__init__.py`](#notasinit) | 57 | Acervo de notas como projeção do grafo: uma nota em Markdown por aprendizado promovido. |
 | [`notas/arquivo_de_conhecimento.py`](#notasarquivodeconhecimento) | 47 | O arquivo de conhecimento em disco: onde mora, como se lê, se grava e se confere. |
-| [`notas/conhecimento.py`](#notasconhecimento) | 123 | O arquivo de conhecimento de um Projeto: os vigentes promovidos a ele, num arquivo só e com limite. |
+| [`notas/conhecimento.py`](#notasconhecimento) | 132 | O arquivo de conhecimento de um Projeto: os vigentes promovidos a ele, num arquivo só e com limite. |
 | [`notas/extracao.py`](#notasextracao) | 56 | Extração das notas a partir da projeção: só o que o grafo diz, na ordem do log. |
 | [`notas/modelo.py`](#notasmodelo) | 52 | Modelos imutáveis do acervo de notas: uma nota por aprendizado promovido. |
 | [`notas/publicacao.py`](#notaspublicacao) | 149 | Publicação do acervo, com escrita atrás de interface injetável e conferência de deriva. |

@@ -56,3 +56,19 @@ def test_a_conferencia_nao_repete_o_pedido_de_consolidar_edge_case(tmp_path: Pat
     assert parada.fechou, parada.mensagem
     conferencias = bancada.chamadas("conferencia")
     assert conferencias and all(TITULO_DA_CONSOLIDACAO not in chamada["stdin"] for chamada in conferencias)
+
+
+def test_o_global_promovido_nao_conta_nem_aparece_entre_os_absorviveis_edge_case(tmp_path: Path) -> None:
+    """T5o1.1: 12 vigentes do Projeto mais 1 que o dono promoveu ao global (e segue com o `vale_para`): o pedido nao dispara."""
+    _, caca, ids = _caca(tmp_path, LIMITE_DE_VIGENTES_POR_ALCANCE, globais=1)
+
+    assert len(ids) == 12 and TITULO_DA_CONSOLIDACAO not in caca
+
+
+def test_com_13_do_projeto_o_pedido_nao_lista_o_global_como_absorvivel_edge_case(tmp_path: Path) -> None:
+    """T5o1.1: o pedido dispara pelos 13 do Projeto e traz so eles; o global fica de fora e a contagem e 13, nao 14."""
+    _, caca, ids = _caca(tmp_path, LIMITE_DE_VIGENTES_POR_ALCANCE + 1, globais=1)
+
+    assert TITULO_DA_CONSOLIDACAO in caca and "13 aprendizados vigentes, e o limite e 12" in caca
+    assert all(f"- {id_}: Vigente {id_} |" in caca for id_ in ids)
+    assert "- apr-g01:" not in caca

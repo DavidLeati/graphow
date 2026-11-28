@@ -18,6 +18,7 @@ from graphow.context.alcance_do_aprendizado import projetos_de_alcance
 from graphow.context.memoria import CAMPO_COMO_APLICAR, aprendizados_vigentes, origens_de, substituidos_por
 from graphow.context.secoes import em_uma_linha
 from graphow.core.models import NoGrafo
+from graphow.core.orquestracao import ALCANCE_GLOBAL, CAMPO_ALCANCE
 from graphow.core.types import TipoNo
 from graphow.projection.graph_view import GrafoView
 
@@ -58,6 +59,9 @@ def vigentes_do_projeto(
 ) -> tuple[NoGrafo, ...]:
     """Os vigentes promovidos ao Projeto e os `a_mais`, do mais novo para o mais antigo.
 
+    O que o dono promoveu ao global fica de fora, ainda que mantenha o
+    `vale_para` ao Projeto: a promoção global é dele, e o laço não a consolida.
+
     Um `a_mais` que substitui um vigente o tira, como a promoção tiraria.
     """
     momento = _agora() if instante is None else instante
@@ -66,10 +70,15 @@ def vigentes_do_projeto(
     do_projeto = [
         no
         for no in aprendizados_vigentes(view, momento)
-        if id_projeto in projetos_de_alcance(no, view) and no.id not in absorvidos
+        if id_projeto in projetos_de_alcance(no, view) and no.id not in absorvidos and not _e_global(no)
     ]
     juntos = {no.id: no for no in (*do_projeto, *extras)}
     return tuple(sorted(juntos.values(), key=lambda no: (no.ordem.seq_criacao, no.id), reverse=True))
+
+
+def _e_global(no: NoGrafo) -> bool:
+    """O aprendizado leva a marca global, que é do dono."""
+    return no.obter_propriedade(CAMPO_ALCANCE) == ALCANCE_GLOBAL
 
 
 def _dentro_do_limite(cabecalho: str, entradas: tuple[NoGrafo, ...], view: GrafoView) -> str:
