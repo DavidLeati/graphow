@@ -63,7 +63,8 @@ from graphow.orquestrador.registro_do_rebase import leitor_dos_outros_goals, ret
 from graphow.orquestrador.replanejamento import replanejar
 from graphow.orquestrador.retirada_de_criterio import retirar_criterio
 from graphow.orquestrador.salvaguarda_do_humano import PASTA_DA_SALVAGUARDA
-from graphow.orquestrador.sessoes_de_papel import ConfiguracaoDasSessoes, SessoesDePapel, recuperar_sessoes_em_andamento
+from graphow.orquestrador.recuperacao_das_sessoes import recuperar_sessoes_em_andamento
+from graphow.orquestrador.sessoes_de_papel import ConfiguracaoDasSessoes, SessoesDePapel
 from graphow.orquestrador.suite import AMBIENTE_SEM_CACHE
 from graphow.orquestrador.trava_do_git import gravar_hook_da_trava, instalar_trava
 from graphow.orquestrador.trava_do_goal import GoalOcupado, conduzindo

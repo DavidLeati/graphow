@@ -18,7 +18,7 @@ from graphow.orquestrador.contexto_do_laco import DependenciasDoLaco, OpcoesDoLa
 from graphow.orquestrador.laco import Orquestrador
 from graphow.orquestrador.leitura_do_goal import ler_estado
 from graphow.orquestrador.modelo_do_goal import MODO_AUTONOMO
-from graphow.orquestrador.sessoes_de_papel import resultados_da_telemetria
+from graphow.orquestrador.recuperacao_das_sessoes import resultados_da_telemetria
 from graphow.orquestrador.status import formatar_status
 from graphow.sessoes.sessao_claude import ExecutorDeSessao, ResultadoDeSessao
 from graphow.storage.sqlite_store import SQLiteEventStore

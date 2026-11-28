@@ -48,13 +48,17 @@ from graphow.orquestrador.esquemas import (
     caminho_do_prompt,
 )
 from graphow.orquestrador.falhas_da_api import falha_da_api, recusa
+from graphow.orquestrador.recuperacao_das_sessoes import (
+    Conferencia,
+    com_o_resultado,
+    dados_da_leitura,
+)
 from graphow.orquestrador.janela_do_humano import GitDoHumanoMexido, JanelaDoHumano
 from graphow.orquestrador.trava_do_git import fotografar_clone, regras_que_negam_git, restaurar_o_clone, selar_a_sessao, trava_mexida
 from graphow.orquestrador.validacao_json import validar_contra_esquema
-from graphow.sessoes.leitura_stream import LeituraDoStream, ler_stream
 from graphow.sessoes.pedido import PedidoDeSessao
 from graphow.sessoes.sessao_claude import ExecutorDeSessao, ResultadoDeSessao, em_iso
-from graphow.storage.telemetria_de_sessoes import ESTADO_CONCLUIDA, ESTADO_EM_ANDAMENTO, ESTADO_RECUPERADA, RepositorioTelemetria, SessaoRegistrada
+from graphow.storage.telemetria_de_sessoes import ESTADO_EM_ANDAMENTO, RepositorioTelemetria, SessaoRegistrada
 
 FERRAMENTAS_POR_PAPEL: Mapping[str, tuple[str, ...]] = {
     PAPEL_PLANEJADOR: ("Bash", "Read", "Glob", "Grep"), PAPEL_AUTOR_DE_ACEITE: ("Bash", "Read", "Edit", "Write", "Glob", "Grep"),
@@ -80,7 +84,6 @@ def modelo_padrao(papel: str) -> str:
 FONTES_DE_CONFIGURACAO: str = "project"
 ORCAMENTO_MINIMO_DA_SESSAO_USD: float = 0.05
 
-Conferencia = Callable[[Mapping[str, Any]], tuple[str, ...]]
 # Quem guarda no livro-razão a trava mexida: o papel, a fatia (vazia fora delas) e o motivo.
 RegistroDaTravaMexida = Callable[[str, str, str], None]
 
@@ -286,7 +289,7 @@ def argumentos_do_papel(
 
 def ler_saida(resultado: ResultadoDeSessao, pedido: PedidoDePapel) -> tuple[Mapping[str, Any] | None, tuple[str, ...]]:
     """O JSON da sessão conferido, ou os problemas: o `structured_output`, senão o texto final como JSON."""
-    dados = _dados_da_leitura(resultado.leitura)
+    dados = dados_da_leitura(resultado.leitura)
     if dados is None:
         motivo = resultado.motivo_do_erro or "a sessao nao devolveu JSON"
         return None, (f"sem saida estruturada: {motivo}",)
@@ -297,47 +300,6 @@ def ler_saida(resultado: ResultadoDeSessao, pedido: PedidoDePapel) -> tuple[Mapp
     return (None, problemas) if problemas else (dados, ())
 
 
-def _dados_da_leitura(leitura: LeituraDoStream) -> dict[str, Any] | None:
-    """O objeto que a sessão devolveu: o `structured_output`, senão o JSON do texto final (o do `result` com erro é o erro, e não saída)."""
-    resultado = leitura.resultado
-    if resultado is None:
-        return None
-    if isinstance(resultado.saida_estruturada, dict):
-        return resultado.saida_estruturada
-    return None if resultado.is_error else _json_do_texto(resultado.texto)
-
-
-def saida_conferida_da_telemetria(
-    registros: Sequence[SessaoRegistrada], papel: str, problemas: Conferencia
-) -> Mapping[str, Any] | None:
-    """A saída mais nova do papel, relida do stream gravado, que passa na conferência; None sem nenhuma.
-
-    É o que salva a sessão paga quando o processo caiu entre o fim dela e a
-    gravação do que ela devolveu.
-    """
-    for registro in reversed([registro for registro in registros if registro.papel == papel]):
-        caminho = Path(registro.arquivo_stream)
-        if not caminho.is_file():
-            continue
-        with caminho.open(encoding="utf-8", errors="replace") as stream:
-            dados = _dados_da_leitura(ler_stream(stream))
-        if dados is not None and not problemas(dados):
-            return dados
-    return None
-
-
-def _json_do_texto(texto: str) -> dict[str, Any] | None:
-    """O objeto JSON do texto final, do primeiro abre-chaves ao último fecha-chaves; None quando não há."""
-    inicio, fim = texto.find("{"), texto.rfind("}")
-    if inicio < 0 or fim <= inicio:
-        return None
-    try:
-        valor = json.loads(texto[inicio:fim + 1])
-    except json.JSONDecodeError:
-        return None
-    return valor if isinstance(valor, dict) else None
-
-
 def registro_em_andamento(pedido: PedidoDePapel, arquivo: Path, *, retomar: str, modelo: str) -> SessaoRegistrada:
     """A linha da invocação antes de a sessão abrir: quem, onde e desde quando."""
     return SessaoRegistrada(
@@ -345,56 +307,3 @@ def registro_em_andamento(pedido: PedidoDePapel, arquivo: Path, *, retomar: str,
         session_id=retomar, retomada=bool(retomar), modelo=modelo, inicio=em_iso(datetime.now().astimezone()),
         arquivo_stream=str(arquivo), estado=ESTADO_EM_ANDAMENTO,
     )
-
-
-def com_o_resultado(aberta: SessaoRegistrada, resultado: ResultadoDeSessao) -> SessaoRegistrada:
-    """A linha da invocação com o fim dela; a sessão retomada que morreu sem dizer o id fica com o id retomado."""
-    tokens = resultado.tokens
-    return replace(
-        aberta, session_id=resultado.session_id or aberta.session_id, modelo=resultado.leitura.modelo or aberta.modelo,
-        inicio=em_iso(resultado.inicio), fim=em_iso(resultado.fim), duracao_s=resultado.duracao_s,
-        custo_usd=resultado.custo_usd, tokens=tokens.em_dicionario() if tokens else None, turnos=resultado.turnos,
-        codigo_saida=resultado.codigo_saida, tempo_esgotado=resultado.tempo_esgotado, is_error=resultado.is_error,
-        erro=resultado.motivo_do_erro, arquivo_stream=str(resultado.arquivo_stream), comando=resultado.comando,
-        estado=ESTADO_CONCLUIDA,
-    )
-
-
-def recuperar_sessoes_em_andamento(telemetria: RepositorioTelemetria, id_goal: str) -> int:
-    """As linhas que ficaram em andamento porque o orquestrador caiu; devolve quantas recuperou.
-
-    A invocação cujo stream chegou ao `result` ganha o custo, os tokens e o id
-    dele; a que não chegou fica em andamento, com o custo desconhecido.
-    """
-    recuperadas = 0
-    for registro in telemetria.listar(id_goal):
-        relido = _relido(registro) if registro.estado == ESTADO_EM_ANDAMENTO else None
-        if relido is not None and relido.leitura.resultado is not None:
-            erro = "recuperada do stream: o orquestrador parou antes de registrar o fim"
-            linha = replace(com_o_resultado(registro, relido), estado=ESTADO_RECUPERADA, codigo_saida=None,
-                            is_error=relido.leitura.resultado.is_error, erro=erro)
-            telemetria.atualizar(registro.id_linha, linha)
-            recuperadas += 1
-    return recuperadas
-
-
-def _relido(registro: SessaoRegistrada) -> ResultadoDeSessao:
-    """A invocação relida do stream gravado; sem fim registrado, o fim é a última escrita do stream."""
-    caminho = Path(registro.arquivo_stream)
-    leitura = LeituraDoStream()
-    inicio = registro.inicio or em_iso(datetime.now().astimezone())
-    fim = registro.fim or inicio
-    if caminho.is_file():
-        with caminho.open(encoding="utf-8", errors="replace") as stream:
-            leitura = ler_stream(stream)
-        fim = registro.fim or em_iso(datetime.fromtimestamp(caminho.stat().st_mtime).astimezone())
-    return ResultadoDeSessao(
-        comando=registro.comando, arquivo_stream=caminho, inicio=datetime.fromisoformat(inicio),
-        fim=datetime.fromisoformat(fim), codigo_saida=registro.codigo_saida, tempo_esgotado=registro.tempo_esgotado,
-        leitura=leitura,
-    )
-
-
-def resultados_da_telemetria(registros: Sequence[SessaoRegistrada]) -> tuple[ResultadoDeSessao, ...]:
-    """As invocações relidas dos streams gravados, como a bancada as mede."""
-    return tuple(_relido(registro) for registro in registros)

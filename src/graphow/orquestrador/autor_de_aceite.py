@@ -49,7 +49,8 @@ from graphow.orquestrador.saida_do_aceite import (
     e_cache,
     limite_de_um_teste,
 )
-from graphow.orquestrador.sessoes_de_papel import Conferencia, PedidoDePapel
+from graphow.orquestrador.recuperacao_das_sessoes import Conferencia
+from graphow.orquestrador.sessoes_de_papel import PedidoDePapel
 from graphow.orquestrador.suite import ResultadoDaSuite, rodar_suite
 from graphow.orquestrador.suite_sem_rastro import sem_o_que_a_suite_escreve
 from graphow.orquestrador.validacao_json import validar_contra_esquema

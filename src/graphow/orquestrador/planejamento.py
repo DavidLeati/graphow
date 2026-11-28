@@ -43,7 +43,8 @@ from graphow.orquestrador.gravacao_do_plano import PlanoParaGravar, gravar_plano
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal
 from graphow.orquestrador.replanejamento import bloco_da_recusa, retirados_pela_recusa
 from graphow.orquestrador.saidas import IdsFixados, Plano, conferir_plano
-from graphow.orquestrador.sessoes_de_papel import PedidoDePapel, saida_conferida_da_telemetria
+from graphow.orquestrador.recuperacao_das_sessoes import saida_conferida_da_telemetria
+from graphow.orquestrador.sessoes_de_papel import PedidoDePapel
 from graphow.orquestrador.spec_do_goal import SpecDoGoal, montar_spec_do_goal
 from graphow.orquestrador.validacao_json import validar_contra_esquema
 
