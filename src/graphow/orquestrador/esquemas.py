@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from graphow.core import aceite as a
+from graphow.orquestrador.propostas_de_aprendizado import CAMPO_APRENDIZADOS, CAMPO_RETIRADOS
 from graphow.orquestrador.saida_do_verificador import ALCANCES, PARECERES_DA_DIFERENCA, PARECERES_DO_CONFERIDO
 
 PAPEL_PLANEJADOR: str = "planejador"
@@ -172,7 +173,9 @@ PARECER_DO_CONFERIDO: dict[str, Any] = _objeto(
 )
 
 
-def _esquema_da_verificacao(achado: Mapping[str, Any], extras: Mapping[str, Any] | None = None) -> dict[str, Any]:
+def _esquema_da_verificacao(
+    achado: Mapping[str, Any], extras: Mapping[str, Any] | None = None, opcionais_dos_extras: tuple[str, ...] = ()
+) -> dict[str, Any]:
     """O schema de uma verificação com o achado dado e os campos a mais (os pareceres dos conferidos, na conferência).
 
     O verificador não declara mais os comandos: o orquestrador os tira do
@@ -188,12 +191,22 @@ def _esquema_da_verificacao(achado: Mapping[str, Any], extras: Mapping[str, Any]
             "diferencas": _lista_de(PARECER_DA_DIFERENCA),
             **(extras or {}),
         },
-        opcionais=("diferencas",),
+        opcionais=("diferencas", *opcionais_dos_extras),
     )
 
 
-ESQUEMA_DA_VERIFICACAO: dict[str, Any] = _esquema_da_verificacao(ACHADO)
-ESQUEMA_DA_CONFERENCIA: dict[str, Any] = _esquema_da_verificacao(ACHADO_DA_CONFERENCIA, {"conferidos": _lista_de(PARECER_DO_CONFERIDO)})
+# A proposta de aprendizado do marco final (orquestrador/propostas_de_aprendizado.py). Os campos vazios passam no schema
+# de propósito: quem os recusa, com a mensagem, é a conferência da saída (orquestrador/conferencia_das_propostas.py).
+PROPOSTA_DE_APRENDIZADO: dict[str, Any] = _objeto({"afirmacao": TEXTO_LIVRE, "como_aplicar": TEXTO_LIVRE, "origem": TEXTO_LIVRE})
+PROPOSTAS: dict[str, Any] = {CAMPO_APRENDIZADOS: _lista_de(PROPOSTA_DE_APRENDIZADO)}
+
+# O marco intermediário não propõe aprendizado: o schema dele é o da verificação sem os campos da proposta.
+ESQUEMA_DO_MARCO: dict[str, Any] = _esquema_da_verificacao(ACHADO)
+ESQUEMA_DA_VERIFICACAO: dict[str, Any] = _esquema_da_verificacao(ACHADO, PROPOSTAS, (CAMPO_APRENDIZADOS,))
+ESQUEMA_DA_CONFERENCIA: dict[str, Any] = _esquema_da_verificacao(
+    ACHADO_DA_CONFERENCIA, {"conferidos": _lista_de(PARECER_DO_CONFERIDO), **PROPOSTAS, CAMPO_RETIRADOS: LISTA_DE_TEXTOS},
+    (CAMPO_APRENDIZADOS, CAMPO_RETIRADOS),
+)
 
 ESQUEMA_DA_SEGUNDA_OPINIAO: dict[str, Any] = _objeto(
     {"criterios": LISTA_DE_TEXTOS, "decisoes": LISTA_DE_TEXTOS, "alcance": ALCANCE, "motivo": TEXTO}
@@ -205,7 +218,7 @@ ESQUEMA_POR_PAPEL: Mapping[str, Mapping[str, Any]] = {
     PAPEL_EXECUTOR: ESQUEMA_DA_EXECUCAO,
     PAPEL_REVISOR: ESQUEMA_DA_REVISAO,
     PAPEL_VERIFICADOR: ESQUEMA_DA_VERIFICACAO,
-    PAPEL_VERIFICADOR_DO_MARCO: ESQUEMA_DA_VERIFICACAO,
+    PAPEL_VERIFICADOR_DO_MARCO: ESQUEMA_DO_MARCO,
     PAPEL_CONFERENCIA: ESQUEMA_DA_CONFERENCIA,
     PAPEL_SEGUNDA_OPINIAO: ESQUEMA_DA_SEGUNDA_OPINIAO,
 }

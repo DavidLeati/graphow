@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-84 módulos · 15069 linhas · 114 classes
+85 módulos · 15145 linhas · 115 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -37,7 +37,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/diff_das_correcoes.py`](#orquestradordiffdascorrecoes) | 85 | O diff das correções que vai à conferência: o resumo de todos os arquivos, o corpo do código primeiro e o aviso do corte. |
 | [`orquestrador/documento_do_goal.py`](#orquestradordocumentodogoal) | 136 | O documento do Goal no repositório: `docs/goals/<slug>.md`, a spec com o plano e as pendências. |
 | [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 166 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
-| [`orquestrador/esquemas.py`](#orquestradoresquemas) | 216 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
+| [`orquestrador/esquemas.py`](#orquestradoresquemas) | 229 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
 | [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 390 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
 | [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 81 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
 | [`orquestrador/fatia_de_conflito.py`](#orquestradorfatiadeconflito) | 323 | A fatia de conflito: no modo autônomo, o rebase que deu conflito, ou deixou vermelho a suíte ou o aceite, vira trabalho do executor. |
@@ -65,6 +65,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/nos_do_goal.py`](#orquestradornosdogoal) | 36 | Os nós que o laço grava sob o Goal, nas duas formas do livro-razão. |
 | [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
 | [`orquestrador/planejamento.py`](#orquestradorplanejamento) | 156 | O passo do plano: uma sessão do planejador, o documento do Goal commitado e o plano no livro-razão. |
+| [`orquestrador/propostas_de_aprendizado.py`](#orquestradorpropostasdeaprendizado) | 57 | A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio. |
 | [`orquestrador/rastro.py`](#orquestradorrastro) | 235 | O rastro de cada critério do Goal: o que o prova, o que o cobre, quem o atestou e o que o fere. |
 | [`orquestrador/rebase_no_clone.py`](#orquestradorrebasenoclone) | 234 | O rebase da branch do Goal sobre a base que andou, feito pelo orquestrador no clone do Goal. |
 | [`orquestrador/recuperacao_das_sessoes.py`](#orquestradorrecuperacaodassessoes) | 112 | A telemetria das sessões de papel: a linha que nasce em andamento, o fim dela e o que se relê do stream gravado. |
@@ -78,7 +79,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/retirada_de_criterio.py`](#orquestradorretiradadecriterio) | 107 | Retirar um critério: a única saída do humano para fechar o Goal com um critério que a verificação reprova. |
 | [`orquestrador/revisao_da_fatia.py`](#orquestradorrevisaodafatia) | 192 | A revisão por fatia, só na fatia de risco: uma sessão nova julga o diff contra os critérios dela antes do commit. |
 | [`orquestrador/saida_do_aceite.py`](#orquestradorsaidadoaceite) | 378 | A saída do autor de aceite e a conferência dela: a forma, o lugar dos testes e o vermelho de antes da implementação. |
-| [`orquestrador/saida_do_verificador.py`](#orquestradorsaidadoverificador) | 336 | A saída do verificador como objeto tipado: os pareceres, os comandos e os achados, com a gravidade decidida pelo código. |
+| [`orquestrador/saida_do_verificador.py`](#orquestradorsaidadoverificador) | 342 | A saída do verificador como objeto tipado: os pareceres, os comandos e os achados, com a gravidade decidida pelo código. |
 | [`orquestrador/saidas.py`](#orquestradorsaidas) | 254 | A saída de cada papel como objeto tipado, com a conferência que o schema não faz. |
 | [`orquestrador/salvaguarda_do_humano.py`](#orquestradorsalvaguardadohumano) | 157 | A salvaguarda do repositório do humano, guardada fora dele: a recuperação sobrevive a um `git gc --prune=now`. |
 | [`orquestrador/sed_e_awk.py`](#orquestradorsedeawk) | 45 | Quando o `sed` e o `awk` rodam comando: a trava os trata como texto que ela não lê (orquestrador/git_no_comando.py). |
@@ -671,7 +672,10 @@ Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o exe
 | `PARECER_DA_DIFERENCA` | `dict[str, Any]` | `_objeto({'criterio': TEXTO_LIVRE, 'teste': TEXTO, 'parecer': {'type': '…` |
 | `ACHADO_DA_CONFERENCIA` | `dict[str, Any]` | `_objeto({**ACHADO['properties'], 'persiste': TEXTO_LIVRE, 'regressao': …` |
 | `PARECER_DO_CONFERIDO` | `dict[str, Any]` | `_objeto({'achado': TEXTO, 'parecer': {'type': 'string', 'enum': list(PA…` |
-| `ESQUEMA_DA_VERIFICACAO` | `dict[str, Any]` | `_esquema_da_verificacao(ACHADO)` |
+| `PROPOSTA_DE_APRENDIZADO` | `dict[str, Any]` | `_objeto({'afirmacao': TEXTO_LIVRE, 'como_aplicar': TEXTO_LIVRE, 'origem…` |
+| `PROPOSTAS` | `dict[str, Any]` | `{CAMPO_APRENDIZADOS: _lista_de(PROPOSTA_DE_APRENDIZADO)}` |
+| `ESQUEMA_DO_MARCO` | `dict[str, Any]` | `_esquema_da_verificacao(ACHADO)` |
+| `ESQUEMA_DA_VERIFICACAO` | `dict[str, Any]` | `_esquema_da_verificacao(ACHADO, PROPOSTAS, (CAMPO_APRENDIZADOS,))` |
 | `ESQUEMA_DA_CONFERENCIA` | `dict[str, Any]` | `_esquema_da_verificacao(ACHADO_DA_CONFERENCIA, {'conferidos': _lista_de…` |
 | `ESQUEMA_DA_SEGUNDA_OPINIAO` | `dict[str, Any]` | `_objeto({'criterios': LISTA_DE_TEXTOS, 'decisoes': LISTA_DE_TEXTOS, 'al…` |
 | `ESQUEMA_POR_PAPEL` | `Mapping[str, Mapping[str, Any]]` | `{PAPEL_PLANEJADOR: ESQUEMA_DO_PLANO, PAPEL_AUTOR_DE_ACEITE: ESQUEMA_DO_…` |
@@ -1549,6 +1553,31 @@ O passo do plano: uma sessão do planejador, o documento do Goal commitado e o p
 
 - `planejar(contexto: ContextoDoGoal, estado: EstadoDoGoal) -> Parada | None` — O plano já pago, ou uma sessão do planejador; grava o plano, ou diz por que não deu.
 
+## `orquestrador/propostas_de_aprendizado.py`
+
+A proposta de aprendizado que o verificador do marco final devolve: o que vale para o proximo Goal do repositorio.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPO_APRENDIZADOS` | `str` | `'aprendizados'` |
+| `CAMPO_RETIRADOS` | `str` | `'retirados'` |
+| `LIMITE_DE_PROPOSTAS` | `int` | `3` |
+
+### `PropostaDeAprendizado`
+
+*DTO imutável* — Uma proposta como o verificador a devolveu: o que vale, como aplicar e de onde saiu.
+
+**Campos:** `afirmacao: str`, `como_aplicar: str`, `origem: str`
+
+- `de_json(item: Mapping[str, Any]) -> 'PropostaDeAprendizado'` — A proposta do JSON; o campo que falta fica vazio, e a conferência o acusa.
+- `chave() -> str` `[property]` — A afirmação normalizada, para comparar com os vigentes e com as pendentes.
+
+### Funções do módulo
+
+- `chave_da_afirmacao(texto: str) -> str` — A afirmação sem diferença de caixa nem de espaço: a repetição se confere por ela.
+- `propostas_do_json(dados: Mapping[str, Any]) -> tuple[PropostaDeAprendizado, ...]` — As propostas da saída; vazio quando o papel não as tem no schema.
+- `retirados_do_json(dados: Mapping[str, Any]) -> tuple[str, ...]` — Os ids que a conferência retira; vazio quando o papel não os tem no schema.
+
 ## `orquestrador/rastro.py`
 
 O rastro de cada critério do Goal: o que o prova, o que o cobre, quem o atestou e o que o fere.
@@ -1966,7 +1995,7 @@ A saída do verificador como objeto tipado: os pareceres, os comandos e os achad
 
 *DTO imutável* — O que o verificador devolveu de um marco, ou do Goal inteiro na verificação final.
 
-**Campos:** `resumo: str`, `criterios: tuple[Parecer, ...]`, `decisoes: tuple[Parecer, ...]`, `achados: tuple[Achado, ...]`, `comandos: tuple[ComandoRodado, ...]`, `diferencas: tuple[ParecerDaDiferenca, ...]`, `conferidos: tuple[ParecerDoConferido, ...]`
+**Campos:** `resumo: str`, `criterios: tuple[Parecer, ...]`, `decisoes: tuple[Parecer, ...]`, `achados: tuple[Achado, ...]`, `comandos: tuple[ComandoRodado, ...]`, `diferencas: tuple[ParecerDaDiferenca, ...]`, `conferidos: tuple[ParecerDoConferido, ...]`, `propostas: tuple[PropostaDeAprendizado, ...]`, `retirados: tuple[str, ...]`
 
 - `de_json(dados: Mapping[str, Any]) -> 'Verificacao'` — A verificação como o verificador a devolveu.
 - `confirmados() -> tuple[str, ...]` `[property]` — Os achados conferidos que a conferência deu por corrigidos.

@@ -51,6 +51,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from graphow.core import aceite as a
+from graphow.orquestrador.propostas_de_aprendizado import PropostaDeAprendizado, propostas_do_json, retirados_do_json
 
 ORIGEM_DO_VERIFICADOR: str = "verificador"
 ORIGEM_DO_ORQUESTRADOR: str = "orquestrador"
@@ -257,6 +258,9 @@ class Verificacao:
     comandos: tuple[ComandoRodado, ...] = ()
     diferencas: tuple[ParecerDaDiferenca, ...] = ()
     conferidos: tuple[ParecerDoConferido, ...] = ()
+    # As propostas de aprendizado e as retiradas do marco final (orquestrador/propostas_de_aprendizado.py).
+    propostas: tuple[PropostaDeAprendizado, ...] = ()
+    retirados: tuple[str, ...] = ()
 
     @classmethod
     def de_json(cls, dados: Mapping[str, Any]) -> "Verificacao":
@@ -269,6 +273,8 @@ class Verificacao:
             comandos=_comandos(dados.get("comandos")),
             diferencas=tuple(ParecerDaDiferenca.de_json(item) for item in dados.get("diferencas", [])),
             conferidos=tuple(ParecerDoConferido.de_json(item) for item in dados.get("conferidos", [])),
+            propostas=propostas_do_json(dados),
+            retirados=retirados_do_json(dados),
         )
 
     @property
