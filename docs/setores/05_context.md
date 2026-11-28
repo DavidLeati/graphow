@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-26 módulos · 3272 linhas · 29 classes
+27 módulos · 3371 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,6 +23,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/fechamento.py`](#contextfechamento) | 194 | Seção de fechamento: como uma sessão encerrada se apresenta a quem a retoma. |
 | [`context/fechamento_do_goal.py`](#contextfechamentodogoal) | 148 | O fechamento do Goal: a vista do Goal que o laço integrou abre pelo que ele deixou. |
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
+| [`context/lista_por_promover.py`](#contextlistaporpromover) | 99 | A lista do que espera promoção, por Projeto: a leitura do comando `aprendizados-por-promover`. |
 | [`context/materializer.py`](#contextmaterializer) | 142 | Motor de materialização de vistas de contexto com orçamento de tokens. |
 | [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
@@ -239,6 +240,32 @@ Os tipos legados na vista: contados numa linha, nunca listados um a um.
 - `contar_legado(nos: Sequence[NoGrafo]) -> Mapping[TipoNo, int]` — Quantos nós de cada tipo legado há no conjunto; o tipo que não aparece fica fora.
 - `descrever_legado(contagem: Mapping[TipoNo, int]) -> str` — A linha da contagem: `45 Setor, 2271 Run`.
 - `montar_secao_do_legado(descendentes: Sequence[NoGrafo]) -> SecaoContexto` — Uma linha com os legados que pendem do alvo; vazia quando nenhum pende.
+
+## `context/lista_por_promover.py`
+
+A lista do que espera promoção, por Projeto: a leitura do comando `aprendizados-por-promover`.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `SEM_PENDENCIA` | `str` | `'Nenhum aprendizado espera promocao.'` |
+| `COMO_PROMOVER` | `tuple[str, ...]` | `("Como promover: na tela de Memoria ('graphow web'), ao Projeto ou ao g…` |
+
+### `AprendizadoPorPromover`
+
+*DTO imutável* — Um aprendizado que espera promoção, com o que a lista diz dele.
+
+**Campos:** `id: str`, `afirmacao: str`, `origens: tuple[str, ...]`, `registrado_por: str`, `registrado_em: str`
+
+### `PendenciaDoProjeto`
+
+*DTO imutável* — Os aprendizados de um Projeto que esperam promoção, os mais novos primeiro.
+
+**Campos:** `id: str`, `rotulo: str`, `itens: tuple[AprendizadoPorPromover, ...]`
+
+### Funções do módulo
+
+- `listar_por_promover(view: GrafoView, id_projeto: str) -> tuple[PendenciaDoProjeto, ...]` — Um grupo por Projeto com pendência, ou só o do Projeto dado; sem Projeto dado, todos.
+- `texto_da_lista(grupos: tuple[PendenciaDoProjeto, ...]) -> tuple[str, ...]` — As linhas da lista e, no fim, como promover e como descartar.
 
 ## `context/materializer.py`
 
