@@ -6,7 +6,8 @@ from typing import Any
 from graphow.kernel.fechamento_do_goal import motivos_para_nao_fechar
 from graphow.orquestrador.contexto_do_laco import OpcoesDoLaco
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
-from graphow.orquestrador.saida_do_verificador import MARCA_DA_CONFERENCIA, Verificacao, conferir_verificacao
+from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.saida_do_verificador import MARCA_DA_CONFERENCIA, Verificacao
 from graphow.orquestrador.status import formatar_status
 
 from tests.orquestrador.apoio_laco import (

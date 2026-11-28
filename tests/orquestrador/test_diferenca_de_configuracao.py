@@ -31,7 +31,8 @@ from graphow.orquestrador.gravacao_do_aceite import commit_da_configuracao
 from graphow.orquestrador.leitura_do_goal import VerificacaoRegistrada, ler_estado
 from graphow.orquestrador.pedidos_do_humano import PEDIDO_RETIRAR_CRITERIO, NovoPedido
 from graphow.orquestrador.saida_do_aceite import ExecucaoDeAceite
-from graphow.orquestrador.saida_do_verificador import ParecerDaDiferenca, Verificacao, conferir_verificacao
+from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.saida_do_verificador import ParecerDaDiferenca, Verificacao
 
 from tests.orquestrador.apoio_git import criar_repositorio, git
 from tests.orquestrador.apoio_laco import (

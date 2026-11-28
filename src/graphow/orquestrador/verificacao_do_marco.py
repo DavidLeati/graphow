@@ -55,7 +55,8 @@ from graphow.orquestrador.gravacao_da_verificacao import RegistroDaVerificacao, 
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, MarcoRegistrado
 from graphow.orquestrador.saida_do_aceite import TESTE_DA_SUITE_COM_O_ACEITE, ExecucaoDeAceite
 from graphow.orquestrador.comandos_do_stream import chamadas_bash
-from graphow.orquestrador.saida_do_verificador import TITULO_DA_SUITE_VERMELHA, ComandoRodado, Verificacao, conferir_verificacao
+from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.saida_do_verificador import TITULO_DA_SUITE_VERMELHA, ComandoRodado, Verificacao
 from graphow.orquestrador.segunda_opiniao import com_a_segunda_opiniao
 from graphow.orquestrador.sessoes_de_papel import PedidoDePapel
 from graphow.orquestrador.suite import LIMITE_DO_TRECHO, ResultadoDaSuite, arquivos_ocultos, rodar_suite

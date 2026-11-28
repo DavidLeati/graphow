@@ -9,7 +9,8 @@ from graphow.kernel.fechamento_do_goal import motivos_para_nao_fechar
 from graphow.orquestrador.contexto_do_laco import MotivoDaParada, OpcoesDoLaco
 from graphow.orquestrador.esquemas import ESQUEMA_DA_CONFERENCIA
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, ler_estado
-from graphow.orquestrador.saida_do_verificador import MARCA_DO_TETO, Verificacao, conferir_verificacao
+from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.saida_do_verificador import MARCA_DO_TETO, Verificacao
 from graphow.orquestrador.validacao_json import validar_contra_esquema
 
 from tests.orquestrador.apoio_laco import (

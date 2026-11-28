@@ -15,7 +15,8 @@ from typing import Any
 from graphow.orquestrador.contexto_do_laco import OpcoesDoLaco
 from graphow.orquestrador.documento_do_goal import com_pendencias
 from graphow.orquestrador.leitura_do_goal import ler_estado
-from graphow.orquestrador.saida_do_verificador import Achado, Parecer, Verificacao, conferir_verificacao
+from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.saida_do_verificador import Achado, Parecer, Verificacao
 from graphow.orquestrador.regra_da_conferencia import RegraDaConferencia
 from graphow.orquestrador.tipo_da_verificacao import TIPO_CONFERENCIA, TipoDaVerificacao
 

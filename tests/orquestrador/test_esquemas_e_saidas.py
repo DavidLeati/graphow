@@ -17,7 +17,8 @@ from graphow.orquestrador.esquemas import (
     caminho_do_prompt,
 )
 from graphow.orquestrador.comandos_do_stream import chamadas_bash
-from graphow.orquestrador.saida_do_verificador import Verificacao, conferir_verificacao
+from graphow.orquestrador.conferencia_da_saida import conferir_verificacao
+from graphow.orquestrador.saida_do_verificador import Verificacao
 from graphow.orquestrador.saidas import (
     IdsFixados,
     Plano,
