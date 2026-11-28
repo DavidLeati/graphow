@@ -17,6 +17,7 @@ from pathlib import Path
 from graphow.core import aceite as a
 from graphow.core.exceptions import GraphowError
 from graphow.orquestrador import modelo_do_goal as m
+from graphow.orquestrador.aprendizados_do_goal import bloco_de_aprendizados
 from graphow.orquestrador.aprovacao_do_plano import aprovar_o_plano
 from graphow.orquestrador.atendimento_dos_pedidos import conferir_pedido
 from graphow.orquestrador.autor_de_aceite import escrever_aceite
@@ -234,6 +235,7 @@ class Orquestrador:
                 modelos=self._dependencias.modelos, modo_de_permissao=self._dependencias.modo_de_permissao,
                 tempo_limite_s=self._dependencias.tempo_limite_da_sessao_s, banco_dos_hooks=pasta / "descartavel.db",
                 esperar=self._dependencias.esperar, registrar_trava_mexida=registro.trava_mexida,
+                bloco_de_aprendizados=lambda: bloco_de_aprendizados(livro.view(), estado.id_goal),
                 janela=JanelaDoHumano(ConfiguracaoDaJanela(Path(configuracao.repositorio), pasta / PASTA_DA_SALVAGUARDA,
                                                            registro.humano_mexido, leitor_dos_outros_goals(livro),
                                                            pasta / JANELA_GRAVADA)),

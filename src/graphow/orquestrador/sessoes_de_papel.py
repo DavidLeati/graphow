@@ -102,6 +102,8 @@ class ConfiguracaoDasSessoes:
     esperar: Callable[[float], None] = time.sleep
     recuos_s: tuple[float, ...] = RECUOS_DO_ERRO_DA_API_S
     registrar_trava_mexida: RegistroDaTravaMexida | None = None
+    # O bloco dos aprendizados que alcancam o Goal, lido da view do momento; vazio quando nenhum vigente alcanca.
+    bloco_de_aprendizados: Callable[[], str] | None = None
     janela: JanelaDoHumano = field(default_factory=JanelaDoHumano)
 
 
@@ -192,7 +194,7 @@ class SessoesDePapel:
 
     def _retomar_ate_conferir(self, pedido: PedidoDePapel, resultados: list[ResultadoDeSessao]) -> RespostaDePapel:
         """A sessão, e as retomadas (uma, ou as que o pedido dá) com os problemas enquanto a saída não confere."""
-        resultados.append(self._invocar_com_recuo(pedido, pedido.briefing, ""))
+        resultados.append(self._invocar_com_recuo(pedido, self._briefing_com_o_bloco(pedido), ""))
         dados, problemas = _conferida(pedido, tuple(resultados))
         while problemas and len(resultados) <= pedido.retomadas and not resultados[-1].tempo_esgotado:
             sessao = resultados[-1].session_id or resultados[0].session_id
@@ -201,6 +203,11 @@ class SessoesDePapel:
             resultados.append(self._invocar_com_recuo(pedido, pedido_de_correcao_da_saida(problemas), sessao))
             dados, problemas = _conferida(pedido, tuple(resultados))
         return RespostaDePapel(None if problemas else dados, problemas, tuple(resultados))
+
+    def _briefing_com_o_bloco(self, pedido: PedidoDePapel) -> str:
+        """O briefing do papel e, depois dele, o bloco dos aprendizados do Goal; sem bloco, o briefing como e."""
+        bloco = self._configuracao.bloco_de_aprendizados() if self._configuracao.bloco_de_aprendizados else ""
+        return f"{pedido.briefing}\n\n{bloco}" if bloco else pedido.briefing
 
     def _invocar_com_recuo(self, pedido: PedidoDePapel, prompt: str, retomar: str) -> ResultadoDeSessao:
         """A invocação; no erro passageiro da API, a mesma de novo depois de cada espera; no limite de uso, a recusa."""
