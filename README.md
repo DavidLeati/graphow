@@ -509,11 +509,14 @@ Sobre eles, o que vale:
 ```bash
 graphow bancada rodar --arquitetura enxuta --projeto estoque-loja --saida ../bancada-saida
 graphow bancada rodar --arquitetura orquestrar --projeto todos --saida ../bancada-saida
+graphow bancada rodar --arquitetura orquestrar --projeto estoque-loja --saida ../bancada-saida --memoria-de ../bancada-saida/orquestrar-estoque-loja-20261011-153000
 graphow bancada auditar --execucao ../bancada-saida/enxuta-estoque-loja-20261011-153000
 graphow bancada historico --execucao ../bancada-saida/orquestrar-estoque-loja-20261011-153000
 graphow bancada placar --saida ../bancada-saida
 graphow bancada medir-laboratorio --laboratorio ../graphow-lab
 ```
+
+**Memória entre execuções.** `--memoria-de <pasta da execução anterior>` (só na arquitetura `orquestrar`, repetível, uma pasta por projeto) copia o banco dessa execução para a nova antes do laço, sem abrir o original, e roda o Goal novo no mesmo Projeto dela: o id do Projeto chega ao laço por argumento, porque as execuções de uma rodada correm em threads do mesmo processo. A pasta tem de ser de uma execução `orquestrar` do mesmo projeto, com o banco e o `orquestrar.json`, ou a bancada recusa a rodada antes de criar qualquer pasta. Com `--projeto todos`, só herdam os projetos que têm pasta. As sessões e o custo contados são só os do Goal novo. A execução registra `memoria` (a pasta, o projeto e os vigentes do começo) em `execucao.json`, e a CLI imprime uma linha com isso. A bancada não aceita `--modelo-*`.
 
 O `rodar` mede também o **histórico** da entrega (`bancada/historico.py`): num clone, faz checkout de cada commit que a branch ganhou depois da semente e roda a suíte do plano. Cada commit conta como verde, como vermelho esperado (o do trailer `Graphow-Aceite: vermelho`) ou como vermelho inesperado. O histórico verde commit a commit se mede aqui, porque o rebase roda a suíte só na ponta refeita. As sessões `claude -p` passam por `graphow.sessoes`, o caminho único que acha o executável e dá a cada execução um banco próprio: os hooks nunca escrevem no banco do usuário. Os dados (sementes, specs, sondas, prompts e a linha de base) vivem em [`bancada/`](bancada/), e o [`bancada/README.md`](bancada/README.md) diz o que cada número significa, quanto uma rodada custa e como ler o placar.
 
@@ -556,14 +559,15 @@ Rode uma suíte por vez na máquina.
 
 ---
 
-## O que falta (fase 5)
+## O que sobra depois da fase 5
 
-A memória em camadas existe como recurso, mas o laço do orquestrador ainda não a usa. O que não existe:
+A memória em camadas está ligada ao laço: o verificador propõe, o fechamento promove no autônomo, as sessões de papel leem os aprendizados e o repositório leva o arquivo de conhecimento. O que não existe ou não foi medido:
 
-- O orquestrador não registra nem promove aprendizados no fechamento do Goal.
-- O briefing de cada papel não leva os aprendizados que alcançam o Goal.
-- A vista do Goal não tem a seção de fechamento que a Sessao tem, e não há o par `contem` de Goal para `Aprendizado`.
-- O arquivo de conhecimento por repositório, commitado pelo orquestrador, não existe: o acervo de `graphow notas-gerar` é uma projeção que se gera à parte.
+- **A utilidade dos aprendizados.** O caminho existe, da proposta ao briefing do Goal seguinte, e os testes o provam com o `claude` falso. Nenhuma sessão real nem rodada da bancada com `--memoria-de` mediu se eles ajudam, e o bloco que cada sessão recebe custa tokens que ninguém mediu.
+- **O supervisionado não promove no fechamento.** A promoção é do dono, na tela, e a promoção global é sempre dele.
+- **Não há gesto de descartar proposta.** A conferência retira a pendente que as correções tornaram falsa, mas a que passa vai promovida no autônomo, e só a curadoria ou uma consolidação a corrige depois.
+- **A consolidação chega um Goal depois.** O gatilho conta os vigentes de antes do fechamento, e sem proposta válida do verificador nada sai.
+- **A bancada herda o banco, não o arquivo.** Não há `--conhecimento <arquivo>`, e a bancada não aceita `--modelo-*`.
 
 ---
 
