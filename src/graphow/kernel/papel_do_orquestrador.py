@@ -55,6 +55,7 @@ from graphow.kernel.matriz_papeis import (
     PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO,
 )
 from graphow.kernel.patch_models import ItemPatch, OperacaoPatch, PropostaPatch, ResultadoValidacao
+from graphow.kernel.portas_da_memoria import PortaDaMemoria
 
 PORTAO: str = "RoleGate"
 # O portão do plano do `graphow orquestrar`, no Goal: só o humano o escreve.
@@ -89,9 +90,8 @@ PROPRIEDADES_RESERVADAS_POR_TIPO: Mapping[TipoNo, frozenset[str]] = {
     TipoNo.APRENDIZADO: PROPRIEDADES_DE_APRENDIZADO_RESERVADAS_AO_HUMANO,
 }
 
-# Promover memória é do humano; a aresta que a promove fica fora do laço.
-ARESTAS_NEGADAS_AO_ORQUESTRADOR: frozenset[TipoAresta] = frozenset({TipoAresta.VALE_PARA})
 # As arestas que o livro-razão do Goal usa; nenhuma outra (substitui, motivada_por...) é do laço.
+# O `vale_para`, que promove memória, só passa pela porta de kernel/portas_da_memoria.py.
 ARESTAS_DO_ORQUESTRADOR: frozenset[TipoAresta] = frozenset(
     {
         TipoAresta.PRODUZ, TipoAresta.CONTEM, TipoAresta.ESCOPA, TipoAresta.ORIENTA, TipoAresta.DECOMPOE,
@@ -117,6 +117,7 @@ class _Lote:
     conduzido: bool
     governam: frozenset[str]
     alcance: AlcanceDoGoal
+    porta: PortaDaMemoria
     tipos_novos: Mapping[str, TipoNo] = field(default_factory=dict)
 
     def e_do_orquestrador(self, id_no: str) -> bool:
@@ -156,7 +157,8 @@ def _montar_lote(proposta: PropostaPatch, estado: GrafoEstado, goal: str) -> _Lo
     conduzido = goal in criados or adota or (goal_existente is not None and CAMPO_DA_CONDUCAO in goal_existente.propriedades)
     governam = frozenset(origem for tipo, origem, destino in arestas if tipo in ARESTAS_QUE_GOVERNAM_O_GOAL and destino == goal)
     alcance = AlcanceDoGoal.montar(goal, estado, novas, criados=criados)
-    return _Lote(estado, goal, criados, conduzido, governam | alcance.contidos, alcance, tipos)
+    porta = PortaDaMemoria.montar(goal, estado, alcance, operacoes=proposta.operacoes, tipos=tipos)
+    return _Lote(estado, goal, criados, conduzido, governam | alcance.contidos, alcance, porta, tipos)
 
 
 def _arestas_novas(proposta: PropostaPatch) -> Iterable[tuple[str, str, str]]:
@@ -268,8 +270,8 @@ def _motivo_na_aresta(segmentos: Sequence[str], item: ItemPatch, lote: _Lote) ->
         return "o orquestrador nao edita aresta: ela nasce inteira e fica como nasceu"
     valor = item.value if isinstance(item.value, dict) else {}
     tipo, origem, destino = str(valor.get("tipo", "")), str(valor.get("origem_id", "")), str(valor.get("destino_id", ""))
-    if tipo in {negada.value for negada in ARESTAS_NEGADAS_AO_ORQUESTRADOR}:
-        return f"a aresta '{tipo}' promove memoria, e promover e do humano"
+    if tipo == TipoAresta.VALE_PARA.value:
+        return lote.porta.motivo_do_vale_para(origem, destino)
     if tipo not in {usada.value for usada in ARESTAS_DO_ORQUESTRADOR}:
         return f"o orquestrador nao cria aresta '{tipo}': o livro-razao do Goal nao a usa"
     governa = _chega_ao_que_governa_o_goal(tipo, destino, lote)

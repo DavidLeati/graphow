@@ -10,7 +10,7 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 
 ## Inventário
 
-24 módulos · 3649 linhas · 26 classes
+25 módulos · 3752 linhas · 27 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -23,14 +23,15 @@ Os quatro portões de governança, a conversão de JSON Patch em eventos e o com
 | [`kernel/fechamento_do_goal.py`](#kernelfechamentodogoal) | 265 | O Goal só fecha com a prova: a verificação final limpa no commit atual, todo critério atendido e nenhum bloqueante aberto. |
 | [`kernel/forma_e_identidade.py`](#kernelformaeidentidade) | 158 | Forma e identidade de cada operação do lote, conferidas pelo SchemaGate antes dos outros portões. |
 | [`kernel/invariant_gate.py`](#kernelinvariantgate) | 232 | Portão 3: Validação de Invariantes de Integridade Relacional do Grafo (Invariant Gate). |
-| [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 392 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
+| [`kernel/livro_do_aceite.py`](#kernellivrodoaceite) | 393 | O livro do aceite não se reescreve: o que prova que o Goal está pronto só cresce, e só por quem pode escrevê-lo. |
 | [`kernel/localizacao.py`](#kernellocalizacao) | 195 | Localização de uma Evidence: de onde veio o fato, onde nele e o trecho literal. |
 | [`kernel/matriz_papeis.py`](#kernelmatrizpapeis) | 21 | O que só o humano escreve num Projeto e num Aprendizado. |
 | [`kernel/observadores.py`](#kernelobservadores) | 54 | Notificação pós-commit dos eventos aceitos pelos quatro portões. |
-| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 324 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
+| [`kernel/papel_do_orquestrador.py`](#kernelpapeldoorquestrador) | 326 | O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que ele conduz. |
 | [`kernel/pares_da_contencao.py`](#kernelparesdacontencao) | 32 | Pares de `contem` da forma nova da contenção, apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/pares_do_aceite.py`](#kernelparesdoaceite) | 31 | Pares de tipos das arestas do aceite no centro (ontologia 1.7.0), apartados para o SchemaGate caber no limite do arquivo. |
 | [`kernel/patch_models.py`](#kernelpatchmodels) | 183 | Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902). |
+| [`kernel/portas_da_memoria.py`](#kernelportasdamemoria) | 100 | As portas estreitas da memória no contrato do orquestrador (T5b), apartadas para o contrato caber no limite do arquivo. |
 | [`kernel/rastreio_projeto.py`](#kernelrastreioprojeto) | 179 | Rastreio do Projeto ancestral de um nó, resistente a ciclos na hierarquia. |
 | [`kernel/retirada_do_criterio.py`](#kernelretiradadocriterio) | 37 | O Criterio sai da conta do fechamento só pelo pedido do humano que o retira: `retirar_criterio` dele, ou `recusar_plano` do Goal. |
 | [`kernel/role_gate.py`](#kernelrolegate) | 81 | Portão 2: Validação de Contratos de Permissão por Papel (Role Gate). |
@@ -343,7 +344,6 @@ O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que 
 | `CAMPO_STATUS` | `str` | `'status'` |
 | `TIPOS_CRIADOS_PELO_ORQUESTRADOR` | `frozenset[TipoNo]` | `frozenset({TipoNo.PROJETO, TipoNo.GOAL, TipoNo.TASK, TipoNo.DECISION, T…` |
 | `PROPRIEDADES_RESERVADAS_POR_TIPO` | `Mapping[TipoNo, frozenset[str]]` | `{TipoNo.PROJETO: PROPRIEDADES_DE_PROJETO_RESERVADAS_AO_HUMANO, TipoNo.G…` |
-| `ARESTAS_NEGADAS_AO_ORQUESTRADOR` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.VALE_PARA})` |
 | `ARESTAS_DO_ORQUESTRADOR` | `frozenset[TipoAresta]` | `frozenset({TipoAresta.PRODUZ, TipoAresta.CONTEM, TipoAresta.ESCOPA, Tip…` |
 | `ARESTAS_ATE_O_QUE_GOVERNA_O_GOAL` | `Mapping[str, frozenset[TipoNo]]` | `{TipoAresta.FERE.value: frozenset({TipoNo.CRITERIO, TipoNo.DECISION}), …` |
 | `ARESTAS_QUE_GOVERNAM_O_GOAL` | `frozenset[str]` | `frozenset({TipoAresta.ESCOPA.value, TipoAresta.ORIENTA.value})` |
@@ -352,7 +352,7 @@ O papel `orquestrador`: o laço em código que grava o livro-razão do Goal que 
 
 *DTO imutável* — O estado de antes, o Goal que o lote conduz e o alcance dele, com o que o próprio lote cria e liga.
 
-**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal`, `tipos_novos: Mapping[str, TipoNo]`
+**Campos:** `estado: GrafoEstado`, `goal: str`, `criados: frozenset[str]`, `conduzido: bool`, `governam: frozenset[str]`, `alcance: AlcanceDoGoal`, `porta: PortaDaMemoria`, `tipos_novos: Mapping[str, TipoNo]`
 
 - `e_do_orquestrador(id_no: str) -> bool` — O nó nasce neste lote ou foi criado pelo orquestrador.
 - `dentro(id_no: str) -> bool` — O nó é o Goal do lote, algo que ele contém ou o que o contém.
@@ -426,6 +426,33 @@ Modelos imutáveis e sanitizadores para operações JSON Patch (RFC 6902).
 **Campos:** `CHAVES_PROIBIDAS: frozenset[str]`
 
 - `sanitizar_item(item: ItemPatch) -> None` — Verifica se o caminho ou valores contêm propriedades proibidas.
+
+## `kernel/portas_da_memoria.py`
+
+As portas estreitas da memória no contrato do orquestrador (T5b), apartadas para o contrato caber no limite do arquivo.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `CAMPO_STATUS` | `str` | `'status'` |
+| `STATUS_CONCLUIDO` | `str` | `'concluido'` |
+| `SEGMENTOS_DA_PROPRIEDADE` | `int` | `4` |
+| `PROPRIEDADES_DA_PROMOCAO` | `frozenset[str]` | `frozenset({'promovido_por', 'promovido_por_papel', 'promovido_no_goal'})` |
+| `RECUSA_BASE` | `str` | `"a aresta 'vale_para' promove memoria, e promover e do humano"` |
+
+### `PortaDaMemoria`
+
+*DTO imutável* — O que a porta do `vale_para` precisa saber do lote: o Goal, o alcance dele, o modo e se o lote o fecha.
+
+**Campos:** `goal: str`, `alcance: AlcanceDoGoal`, `estado: GrafoEstado`, `modo: str`, `fecha: bool`, `tipos_novos: Mapping[str, TipoNo]`
+
+- `montar(goal: str, estado: GrafoEstado, alcance: AlcanceDoGoal) -> 'PortaDaMemoria'` — A porta do lote: o modo vem do Goal gravado, e o fechamento, das operações do lote.
+- `motivo_do_vale_para(origem: str, destino: str) -> str` — Por que o `vale_para` fica fora da porta; vazio quando o lote fecha o Goal autônomo e promove o aprendizado dele ao Projeto.
+
+### Funções do módulo
+
+- `e_gesto_da_promocao(item: ItemPatch) -> bool` — A operação é a aresta `vale_para` ou a proveniência da promoção: o lote que fecha o Goal pode levá-las, e o contrato diz quando.
+- `fecha_o_goal(operacoes: Sequence[ItemPatch], goal: str) -> bool` — O lote conclui o Goal com o commit integrado: escreve `status: concluido` e `integrado_em`.
+- `modo_do_goal(estado: GrafoEstado, goal: str) -> str` — O `modo` da configuração do laço no Goal; vazio quando ele não a tem.
 
 ## `kernel/rastreio_projeto.py`
 
