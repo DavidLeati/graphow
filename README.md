@@ -181,7 +181,7 @@ A coordenação é um laço em código (`src/graphow/orquestrador/`). Uma só ch
 4. **Portão do plano.** No modo supervisionado, o laço para e espera `--aprovar-plano` (ou a ferramenta `aprovar_plano`). A aprovação vale para o commit dos testes de aceite.
 5. **Execução, marco a marco.** Para cada fatia pronta, uma sessão nova do executor recebe um briefing montado por código: a spec, o texto inteiro dos critérios (com os testes que os provam) e das decisões, os arquivos e os commits anteriores. A fatia de correção recebe também cada achado com a prova e as chamadas que o reproduzem, e o pedido de escrever antes o teste de regressão. O executor devolve `pronto`, `duvida` ou `falhou`. Antes do commit, o orquestrador confere a entrega, e **o aceite fica intocado** (`orquestrador/aceite_intocado.py`): é recusada a fatia que mexe em `aceite/`, cria arquivo com o nome do runner de teste, define hook de pytest que decide o resultado ou usa `skip-worktree` ou `assume-unchanged`. Depois roda a suíte do plano, sem os testes de aceite. A fatia de risco passa por uma sessão nova de revisão. Aprovada, a fatia vira um commit, e o commit vira `Artifact`. O que não vira commit vai a um `.patch` e sai da área.
 6. **Verificação por marco.** Com as fatias do marco concluídas, uma sessão nova verifica o commit, sem nada de quem implementou. Há três tipos (`orquestrador/tipo_da_verificacao.py`): **marco** (`--modelo-marco`), a primeira verificação de um marco intermediário, que confere só os critérios dele; **caçada** (`--modelo-verificador`), a primeira verificação final, adversarial, que sonda as bordas que os critérios e as decisões implicam; e **conferência** (`--modelo-conferencia`), depois de cada ciclo de correção, que reproduz cada achado tratado e procura regressão. A sessão dá um parecer por critério, com prova (o comando e o que viu), e os achados. Os comandos rodados ela não declara: o orquestrador os tira do stream da sessão (`orquestrador/comandos_do_stream.py`).
-7. **Fechamento.** O Goal só fecha com a verificação final limpa no commit atual, `atende` em cada critério e nenhum bloqueante aberto. Quem recusa o resto é o kernel. No modo autônomo, o orquestrador integra por fast-forward na base; no supervisionado, para com "pronto para integrar", e a chamada seguinte vê a branch integrada e fecha.
+7. **Fechamento.** O Goal só fecha com a verificação final limpa no commit atual, `atende` em cada critério e nenhum bloqueante aberto. Quem recusa o resto é o kernel. No modo autônomo, o orquestrador integra por fast-forward na base e, no mesmo lote que fecha o Goal, promove ao Projeto os aprendizados que o Goal propôs; no supervisionado, para com "pronto para integrar", que lista as propostas que houver (a promoção delas é do dono), e a chamada seguinte vê a branch integrada e fecha.
 
 ### Verificação, gravidade e correção
 
@@ -189,6 +189,7 @@ A coordenação é um laço em código (`src/graphow/orquestrador/`). Uma só ch
 - **A gravidade é do código.** O verificador diz, por achado, os critérios e as decisões que ele toca e o `alcance` da entrada: `uso_previsto` ou `extremo`. O achado de uso previsto que toca critério ou decisão é bloqueante, mesmo o defeito que já existia. O que fica sem citação, ou é julgado extremo, passa por uma segunda opinião (uma sessão curta, sem ferramentas). Sem resposta, é bloqueante.
 - **O teto.** Uma verificação abre no máximo 5 bloqueantes novos (`TETO_DE_BLOQUEANTES`). O resto vira acompanhamento marcado "excedeu o teto do ciclo", visível nas pendências.
 - **A conferência.** Cada achado conferido ganha `corrigido` ou `persiste`, com a prova. Só `corrigido` o resolve. A regra que decide `atende` mora num ponto só (`orquestrador/regra_da_conferencia.py`).
+- **Propostas de aprendizado.** Só a caçada e a conferência do marco final podem propor, em `aprendizados`, até 3 aprendizados por verificação (`afirmacao`, `como_aplicar` e `origem`), e a conferência pode retirar, em `retirados`, a proposta pendente que as correções tornaram falsa. O marco intermediário não tem o campo. Antes de o kernel ver o lote, o código recusa e devolve à mesma sessão a proposta com campo vazio, com origem fora do Goal, repetida ou além da terceira (`orquestrador/conferencia_das_propostas.py`). O que acontece com as aprovadas está em "Memória em camadas".
 - **Correção.** Os bloqueantes do ciclo viram uma fatia de correção só. São até dois ciclos por marco (`--ciclos-de-correcao`), e a segunda falha da correção a divide numa fatia por achado. O acompanhamento fica como pendência do Goal, no documento e no `--status`.
 
 ### Integração e rebase
@@ -196,6 +197,8 @@ A coordenação é um laço em código (`src/graphow/orquestrador/`). Uma só ch
 Antes de fechar, o orquestrador confere no git a ponta real da branch: o commit que o humano fez nela depois da verificação impede o fechamento. A integração leva a base a um commit dado, e não ao que o nome da branch aponta, com `git update-ref <base> <ponta> <antigo>`, que o git recusa se a base andou no meio (`orquestrador/refs_do_humano.py`).
 
 Se a base andou desde que a branch do Goal saiu dela, o orquestrador faz o rebase da branch no clone e roda a suíte e, com ela verde, os testes de aceite de todos os critérios. Verde, o rebase vai ao livro-razão antes de as refs andarem, numa `Evidence` `rebase_do_goal` com as duas bases, as duas pontas e o commit novo de cada antigo. Se o rebase não mudou arquivo que um critério cobre, a verificação final segue valendo (a ponta guarda o commit verificado em `equivalente_a`); se mudou, ela roda de novo. Com conflito, suíte vermelha ou aceite vermelho, o supervisionado desfaz o rebase e para em `conflito_com_a_base`; o autônomo abre uma fatia de conflito no marco final.
+
+**O arquivo de conhecimento.** Com a base em dia, e antes de integrar (ou de parar em "pronto para integrar"), o orquestrador gera o arquivo de conhecimento do repositório (`<repo>/docs/conhecimento.md`) e o commita sozinho na branch do Goal, com o trailer `Graphow-Conhecimento: docs/conhecimento.md`, se o conteúdo mudou (`orquestrador/commit_do_conhecimento.py`). Esse commit não conta como código, como o documento do Goal (`orquestrador/fora_do_codigo.py`), e a verificação final segue valendo para a ponta. Antes do rebase, os commits do arquivo saem do topo da branch, e o arquivo é gerado de novo sobre a base nova. Sem aprendizado e sem o arquivo no repositório, o laço não cria nada, e o repositório que ignora o caminho no `.gitignore` não o recebe: a parada ou o fechamento avisa.
 
 ### Saídas do humano
 
@@ -212,12 +215,12 @@ O Goal parado tem saída. Cada uma é uma `Decision` do humano (`orquestrador/pe
 
 ### Modelos e sessões de papel
 
-Cada papel tem a sua flag: `--modelo-planejador`, `--modelo-aceite`, `--modelo-executor`, `--modelo-revisor`, `--modelo-verificador`, `--modelo-marco`, `--modelo-conferencia` e `--modelo-segunda_opiniao`. O padrão é `opus`, menos o aceite, o marco, a conferência e a segunda opinião, que são `sonnet`. A sessão roda com o prompt do papel (`orquestrador/prompts/`, cada um abaixo de 5 KB) em `--append-system-prompt-file`, o schema em `--json-schema` (conferido de novo em código, e a saída que não confere volta à mesma sessão por `--resume`, uma vez), sem servidor MCP (`--strict-mcp-config`) e sem os hooks, skills e subagentes do usuário (`--setting-sources project`). O modo de permissão é `--permissao` (padrão `bypassPermissions`), e os limites são `--tempo-limite` (60 min por sessão) e `--tempo-limite-suite` (30 min).
+Cada papel tem a sua flag: `--modelo-planejador`, `--modelo-aceite`, `--modelo-executor`, `--modelo-revisor`, `--modelo-verificador`, `--modelo-marco`, `--modelo-conferencia` e `--modelo-segunda_opiniao`. O padrão é `opus`, menos o aceite, o marco, a conferência e a segunda opinião, que são `sonnet`. A fatia que corrige um bloqueante tem a flag dela, `--modelo-correcao` (padrão `opus`), e não segue o `--modelo-executor`. A sessão roda com o prompt do papel (`orquestrador/prompts/`, cada um abaixo de 5 KB) em `--append-system-prompt-file`, o schema em `--json-schema` (conferido de novo em código, e a saída que não confere volta à mesma sessão por `--resume`, uma vez), sem servidor MCP (`--strict-mcp-config`) e sem os hooks, skills e subagentes do usuário (`--setting-sources project`). O modo de permissão é `--permissao` (padrão `bypassPermissions`), e os limites são `--tempo-limite` (60 min por sessão) e `--tempo-limite-suite` (30 min).
 
 ### Saber onde está
 
-- `--status` mostra onde o Goal está, o modo e de onde ele veio, o custo e as pendências.
-- `--rastro` responde, por critério: que testes de aceite o provam e em que commit do aceite, que fatias o cobrem, que verificação o julgou por último (com a marca de conferência) e que `Achado` o fere (`orquestrador/rastro.py`). A rota `/api/rastro` da web devolve o mesmo dado.
+- `--status` mostra onde o Goal está, o modo e de onde ele veio, o custo, as pendências e os aprendizados do Goal.
+- `--rastro` responde, por critério: que testes de aceite o provam e em que commit do aceite, que fatias o cobrem, que verificação o julgou por último (com a marca de conferência) e que `Achado` o fere (`orquestrador/rastro.py`). Os dois trazem "Aprendizados do Goal: N", um por linha, com o id, a afirmação e o estado (`promovido`, ao Projeto; `retirado`, na verificação que o retirou; ou `por promover`). A rota `/api/rastro` da web devolve o mesmo dado, com a chave `aprendizados`.
 - **A `Evidence` é conferida na leitura** (`orquestrador/conferencia_da_evidencia.py`). A verificação, a revisão de risco e o rebase afirmam o que o código era num commit. Quem as lê pergunta ao git se os arquivos afirmados mudaram até a ponta da branch: `vigente`, `desatualizada` (com os arquivos), `sem_ancora` ou `nao_conferida` (sem repositório à mão, como a `Evidence` das sessões MCP). A marca aparece no `--status`, no `--rastro`, na vista e na web, e o briefing da conferência entrega os pareceres que não valem mais como histórico.
 
 ### A trava do git
@@ -393,6 +396,7 @@ graphow orquestrar --goal goal-relatorio --cancelar --motivo "o pedido mudou"
 # Ciclos de correção por marco (padrão 2) e o modelo de cada tipo de verificação
 graphow orquestrar --spec docs/pedido.md --repo . --modo autonomo --ciclos-de-correcao 0
 graphow orquestrar --goal goal-relatorio --modelo-verificador opus --modelo-marco sonnet --modelo-conferencia sonnet
+graphow orquestrar --goal goal-relatorio --modelo-correcao sonnet
 
 # Os hooks de sessão (chamados pelo ambiente)
 graphow harness --fase inicio --entrada-hook
@@ -408,6 +412,12 @@ graphow skill-instalar --destino ~/.claude/skills
 # Projetar os aprendizados promovidos em notas Markdown, e conferir o acervo
 graphow notas-gerar --destino notas
 graphow notas-gerar --destino notas --conferir
+
+# O que espera promoção, por Projeto (só lê), e o arquivo de conhecimento do repositório
+graphow aprendizados-por-promover
+graphow aprendizados-por-promover --projeto proj-relatorio
+graphow conhecimento-gerar --repo .
+graphow conhecimento-gerar --repo . --conferir
 
 # Medir o peso do grafo que está no banco
 graphow medir-escala
