@@ -8,7 +8,7 @@ Este índice é o mapa: pilares, roteamento por intenção, regras de engenharia
 e o inventário das alas. O catálogo detalhado de cada ala vive em
 [`docs/setores/`](setores/), um dossiê por pacote.
 
-**16 alas · 310 módulos · 42469 linhas · 481 classes**
+**16 alas · 310 módulos · 42481 linhas · 481 classes**
 
 ---
 
@@ -62,11 +62,11 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 
 | # | Ala | Pacote | Módulos | Linhas | Classes |
 | ---: | :--- | :--- | ---: | ---: | ---: |
-| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 12 | 1128 | 33 |
+| 01 | [Núcleo Ontológico](setores/01_core.md) | `graphow.core` | 12 | 1132 | 33 |
 | 02 | [Kernel de Escrita (PatchBoard)](setores/02_kernel.md) | `graphow.kernel` | 25 | 3821 | 27 |
 | 03 | [Persistência Append-Only](setores/03_storage.md) | `graphow.storage` | 12 | 1631 | 35 |
 | 04 | [Projeção Determinística](setores/04_projection.md) | `graphow.projection` | 13 | 1760 | 19 |
-| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 27 | 3371 | 31 |
+| 05 | [Divulgação Progressiva](setores/05_context.md) | `graphow.context` | 27 | 3378 | 31 |
 | 06 | [Linhagem e Ramificação](setores/06_lineage.md) | `graphow.lineage` | 4 | 282 | 7 |
 | 07 | [Integração com Harness](setores/07_harness.md) | `graphow.harness` | 14 | 1472 | 18 |
 | 08 | [Observabilidade e Taxonomia MAST](setores/08_observability.md) | `graphow.observability` | 5 | 517 | 12 |
@@ -77,7 +77,7 @@ Verificadas por AST em `tests/qualidade/`. Uma violação quebra a suíte.
 | 13 | [Acervo de Notas como Projeção](setores/13_notas.md) | `graphow.notas` | 7 | 585 | 9 |
 | 14 | [Sessões claude -p](setores/14_sessoes.md) | `graphow.sessoes` | 6 | 757 | 11 |
 | 15 | [Bancada de Medição](setores/15_bancada.md) | `graphow.bancada` | 15 | 2084 | 29 |
-| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 91 | 15780 | 120 |
+| 16 | [Orquestrador em Código](setores/16_orquestrador.md) | `graphow.orquestrador` | 91 | 15781 | 120 |
 
 ### Missão de cada ala
 

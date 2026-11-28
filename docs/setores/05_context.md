@@ -10,7 +10,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 
 ## Inventário
 
-27 módulos · 3371 linhas · 31 classes
+27 módulos · 3378 linhas · 31 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -25,7 +25,7 @@ Recorta o subgrafo relevante ao alvo por papel e o renderiza sob orçamento estr
 | [`context/legado.py`](#contextlegado) | 57 | Os tipos legados na vista: contados numa linha, nunca listados um a um. |
 | [`context/lista_por_promover.py`](#contextlistaporpromover) | 99 | A lista do que espera promoção, por Projeto: a leitura do comando `aprendizados-por-promover`. |
 | [`context/materializer.py`](#contextmaterializer) | 142 | Motor de materialização de vistas de contexto com orçamento de tokens. |
-| [`context/memoria.py`](#contextmemoria) | 168 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
+| [`context/memoria.py`](#contextmemoria) | 175 | O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que a vista carrega. |
 | [`context/orientacao.py`](#contextorientacao) | 67 | As decisões que valem para um trabalho: as que o orientam e as que orientam quem o contém. |
 | [`context/panorama.py`](#contextpanorama) | 138 | Seção de panorama: os filhos de um contêiner resumidos, em vez de listados. |
 | [`context/pendencias_de_memoria.py`](#contextpendenciasdememoria) | 168 | O pedido de memória como projeção: o que falta condensar e o que falta consolidar. |
@@ -320,7 +320,7 @@ O Aprendizado como o grafo o lê: alcance, origem, substituição e a linha que 
 - `ja_vale_para(id_aprendizado: str, id_alvo: str, view: GrafoView) -> bool` — Diz se o aprendizado já tem `vale_para` chegando no alvo.
 - `origens_de(no: NoGrafo, view: GrafoView) -> tuple[str, ...]` — De onde o aprendizado saiu: os destinos das arestas `deriva_de`.
 - `identificar_substituto(id_aprendizado: str, view: GrafoView) -> str | None` — O primeiro Aprendizado que substituiu o informado, promovido ou não, se houver.
-- `substitutos_de(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]` — Os Aprendizados de onde parte `substitui` chegando neste, em ordem estável.
+- `substitutos_de(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]` — Os Aprendizados de onde parte `substitui` chegando neste, em ordem estável; o que a conferência retirou não conta.
 - `substituidos_por(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]` — Os Aprendizados que este substitui: a linha do consolidado diz quem ele absorveu.
 - `substituto_promovido(id_aprendizado: str, view: GrafoView) -> str | None` — O substituto que já tem alcance, se houver: só ele tira o antigo da vista.
 - `identificar_contradicoes(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]` — Evidences que contradizem o aprendizado: sinal de que ele precisa de revisão.

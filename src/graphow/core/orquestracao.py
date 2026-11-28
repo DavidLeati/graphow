@@ -43,6 +43,10 @@ ACAO_DE_CONDENSAR: str = "condensar_sessao"
 ACAO_DE_CONSOLIDAR: str = "consolidar_aprendizados"
 ACOES_ABERTAS_PELO_GRAFO: frozenset[str] = frozenset({ACAO_DE_CONDENSAR, ACAO_DE_CONSOLIDAR})
 
+# No Aprendizado que a verificação final propôs: o número da verificação cuja conferência o retirou.
+# O retirado não promove nem espera promoção: a leitura da memória não o conta como substituto.
+CAMPO_RETIRADO_NA_VERIFICACAO: str = "retirado_na_verificacao"
+
 
 def ler_textos(valor: object) -> tuple[str, ...]:
     """Lista de textos não vazios, sem repetição e na ordem dada; um texto solto vira lista de um."""

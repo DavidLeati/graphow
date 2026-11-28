@@ -17,6 +17,7 @@ aprendizados que alcançam um alvo fica em `context/aprendizados_aplicaveis.py`.
 
 from graphow.context.secoes import em_uma_linha, formatar_no_em_linha
 from graphow.core.models import NoGrafo
+from graphow.core.orquestracao import CAMPO_RETIRADO_NA_VERIFICACAO
 from graphow.core.types import TipoAresta, TipoNo
 from graphow.projection.graph_view import GrafoView
 
@@ -84,9 +85,9 @@ def identificar_substituto(id_aprendizado: str, view: GrafoView) -> str | None:
 
 
 def substitutos_de(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]:
-    """Os Aprendizados de onde parte `substitui` chegando neste, em ordem estável."""
+    """Os Aprendizados de onde parte `substitui` chegando neste, em ordem estável; o que a conferência retirou não conta."""
     entradas = view.obter_arestas_entrada(id_aprendizado, TipoAresta.SUBSTITUI)
-    return tuple(id_no for id_no in sorted(aresta.origem_id for aresta in entradas) if _eh_aprendizado(id_no, view))
+    return tuple(id_no for id_no in sorted(aresta.origem_id for aresta in entradas) if _eh_aprendizado_em_pe(id_no, view))
 
 
 def substituidos_por(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]:
@@ -112,6 +113,12 @@ def _eh_aprendizado(id_no: str, view: GrafoView) -> bool:
     """Diz se o id nomeia um Aprendizado presente na projeção."""
     no = view.obter_no(id_no)
     return no is not None and no.tipo == TipoNo.APRENDIZADO
+
+
+def _eh_aprendizado_em_pe(id_no: str, view: GrafoView) -> bool:
+    """O Aprendizado presente na projeção que nenhuma conferência retirou (CAMPO_RETIRADO_NA_VERIFICACAO)."""
+    no = view.obter_no(id_no)
+    return no is not None and no.tipo == TipoNo.APRENDIZADO and no.obter_propriedade(CAMPO_RETIRADO_NA_VERIFICACAO) is None
 
 
 def identificar_contradicoes(id_aprendizado: str, view: GrafoView) -> tuple[str, ...]:

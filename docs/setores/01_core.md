@@ -10,7 +10,7 @@ Vocabulário da ontologia (versão 2.0.0: a escrita aceita o livro-razão e a me
 
 ## Inventário
 
-12 módulos · 1128 linhas · 33 classes
+12 módulos · 1132 linhas · 33 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -22,7 +22,7 @@ Vocabulário da ontologia (versão 2.0.0: a escrita aceita o livro-razão e a me
 | [`core/models.py`](#coremodels) | 196 | Modelos imutáveis do Grafo, Nós, Arestas e Metadados Temporais. |
 | [`core/modo_do_projeto.py`](#coremododoprojeto) | 88 | O modo de um Projeto e a conversão da governança antiga para ele. |
 | [`core/ontologia.py`](#coreontologia) | 119 | Versão declarada do vocabulário da ontologia e a impressão digital que a checa. |
-| [`core/orquestracao.py`](#coreorquestracao) | 55 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
+| [`core/orquestracao.py`](#coreorquestracao) | 59 | Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisão e na Decision de aceite. |
 | [`core/repositorio.py`](#corerepositorio) | 92 | Onde um caminho mora: a raiz do repositório git, a chave que a identifica e o nome da pasta. |
 | [`core/types.py`](#coretypes) | 142 | Definições de enumerações e tipos de valor base para a ontologia do Graphow. |
 
@@ -344,6 +344,7 @@ Propriedades que a orquestração grava na Task, no Goal, na Evidence de revisã
 | `ACAO_DE_CONDENSAR` | `str` | `'condensar_sessao'` |
 | `ACAO_DE_CONSOLIDAR` | `str` | `'consolidar_aprendizados'` |
 | `ACOES_ABERTAS_PELO_GRAFO` | `frozenset[str]` | `frozenset({ACAO_DE_CONDENSAR, ACAO_DE_CONSOLIDAR})` |
+| `CAMPO_RETIRADO_NA_VERIFICACAO` | `str` | `'retirado_na_verificacao'` |
 
 ### Funções do módulo
 

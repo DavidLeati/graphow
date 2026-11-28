@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-from graphow.context.memoria import aprendizados_vigentes
+from graphow.context.memoria import aprendizados_vigentes, substitutos_de
 from graphow.context.pendencias_de_memoria import alcances_por_consolidar, vigentes_no_alcance
 from graphow.core.types import TipoAresta
 from graphow.orquestrador.contexto_do_laco import MotivoDaParada, OpcoesDoLaco
 from graphow.orquestrador.aprendizados_do_goal import vigentes_que_alcancam
+from graphow.orquestrador.consolidacao_do_projeto import consolidacao_do_projeto
 
 from tests.orquestrador.apoio_das_propostas import (
     APR_1,
@@ -110,3 +111,23 @@ def test_a_consolidacao_invalida_volta_a_sessao_e_sem_a_corrigir_nada_sai_edge_c
     assert len(_vigentes_do_projeto(bancada)) == 13
     assert not any(bancada.kernel.obter_view().obter_arestas_saida(id_, TipoAresta.SUBSTITUI) for id_ in ids_dos_aprendizados(bancada))
     assert len(aprendizados_vigentes(bancada.kernel.obter_view(), "9999")) == 14
+
+
+def test_a_consolidacao_que_a_conferencia_retira_deixa_o_projeto_por_consolidar_edge_case(tmp_path: Path) -> None:
+    """T5g.5: retirada a consolidacao, o `substitui` gravado nao a faz esperar promocao; o Projeto segue por consolidar e pede de novo."""
+    roteiro = roteiro_completo()
+    roteiro["verificador"][0] = com(roteiro["verificador"][0], aprendizados=[_consolidacao(*ABSORVIDOS)])
+    roteiro["verificador"][-1] = com(roteiro["verificador"][-1], retirados=[APR_1])
+    bancada = montar_bancada(tmp_path, roteiro)
+    semear_vigentes(bancada, 13)
+
+    parada = bancada.orquestrador().rodar("goal-soma", AUTONOMO_COM_ORCAMENTO)
+
+    assert parada.fechou, parada.mensagem
+    view = bancada.kernel.obter_view()
+    projeto = projeto_do_goal(bancada)
+    assert len(_vigentes_do_projeto(bancada)) == 13
+    assert [lotado.id for lotado in alcances_por_consolidar(projeto, view)] == [projeto]
+    pedido = consolidacao_do_projeto(view, projeto)
+    assert pedido.pedida and set(ABSORVIDOS) <= pedido.ids
+    assert not any(substitutos_de(id_, view) for id_ in ABSORVIDOS)

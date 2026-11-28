@@ -14,6 +14,7 @@ from typing import Any
 
 from graphow.core import aceite as a
 from graphow.core import modo_do_projeto as modos
+from graphow.core import orquestracao as orq
 from graphow.core.repositorio import gerar_slug
 from graphow.kernel.papel_do_orquestrador import CAMPO_APROVACAO_DO_PLANO as CAMPO_DA_APROVACAO
 
@@ -233,7 +234,7 @@ def id_da_fatia(slug: str, codigo: str) -> str:
 # No Aprendizado que a verificação final propõe (orquestrador/gravacao_das_propostas.py): o número da verificação
 # que o propôs e, se uma conferência o retirou, o da que o retirou. O fechamento não promove o retirado.
 CAMPO_PROPOSTO_NA_VERIFICACAO: str = "proposto_na_verificacao"
-CAMPO_RETIRADO_NA_VERIFICACAO: str = "retirado_na_verificacao"
+CAMPO_RETIRADO_NA_VERIFICACAO: str = orq.CAMPO_RETIRADO_NA_VERIFICACAO
 # Na Evidence da verificação: os Aprendizados que ela propôs e, fora do marco final, quantas propostas e retiradas descartou.
 CAMPO_APRENDIZADOS_PROPOSTOS: str = "aprendizados_propostos"
 CAMPO_PROPOSTAS_DESCARTADAS: str = "propostas_descartadas"

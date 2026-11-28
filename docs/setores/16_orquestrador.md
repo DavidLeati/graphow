@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-91 módulos · 15780 linhas · 120 classes
+91 módulos · 15781 linhas · 120 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -65,7 +65,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/leituras_do_git.py`](#orquestradorleiturasdogit) | 184 | Quais invocações do git a trava deixa o agente rodar: só as leituras, com as opções que não gravam nem rodam nada. |
 | [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 355 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
 | [`orquestrador/modelo_da_fatia.py`](#orquestradormodelodafatia) | 19 | O modelo da sessão do executor numa fatia: o da execução, o da correção e o que o plano sugeriu. |
-| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 248 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
+| [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 249 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
 | [`orquestrador/modo_do_laco.py`](#orquestradormododolaco) | 31 | O modo que o laço usa num Goal novo, lido do grafo sem gravar nada, e a linha que o diz. |
 | [`orquestrador/nos_do_goal.py`](#orquestradornosdogoal) | 36 | Os nós que o laço grava sob o Goal, nas duas formas do livro-razão. |
 | [`orquestrador/pedidos_do_humano.py`](#orquestradorpedidosdohumano) | 165 | Os pedidos do humano ao laço: cada saída que ele tem de um Goal parado, gravada como Decision dele. |
@@ -1546,7 +1546,7 @@ Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a config
 | `STATUS_BLOQUEADO` | `str` | `'bloqueado'` |
 | `PREFIXO_DA_SESSAO_DO_GOAL` | `str` | `'orq-sessao-'` |
 | `CAMPO_PROPOSTO_NA_VERIFICACAO` | `str` | `'proposto_na_verificacao'` |
-| `CAMPO_RETIRADO_NA_VERIFICACAO` | `str` | `'retirado_na_verificacao'` |
+| `CAMPO_RETIRADO_NA_VERIFICACAO` | `str` | `orq.CAMPO_RETIRADO_NA_VERIFICACAO` |
 | `CAMPO_APRENDIZADOS_PROPOSTOS` | `str` | `'aprendizados_propostos'` |
 | `CAMPO_PROPOSTAS_DESCARTADAS` | `str` | `'propostas_descartadas'` |
 | `CAMPO_PROMOVIDO_POR` | `str` | `'promovido_por'` |
