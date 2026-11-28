@@ -10,7 +10,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 
 ## Inventário
 
-80 módulos · 14952 linhas · 114 classes
+81 módulos · 14960 linhas · 114 classes
 
 | Módulo | Linhas | Papel |
 | :--- | ---: | :--- |
@@ -36,7 +36,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/documento_do_goal.py`](#orquestradordocumentodogoal) | 136 | O documento do Goal no repositório: `docs/goals/<slug>.md`, a spec com o plano e as pendências. |
 | [`orquestrador/entrada_do_goal.py`](#orquestradorentradadogoal) | 166 | De onde o laço parte: o Goal que uma spec cria (ou retoma), o Goal do gerente que ele adota e a configuração. |
 | [`orquestrador/esquemas.py`](#orquestradoresquemas) | 216 | Os schemas da saída de cada papel: o que o planejador, o autor de aceite, o executor e o verificador devolvem. |
-| [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 399 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
+| [`orquestrador/execucao_da_fatia.py`](#orquestradorexecucaodafatia) | 390 | O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, o commit e o registro. |
 | [`orquestrador/falhas_da_api.py`](#orquestradorfalhasdaapi) | 81 | O limite de uso da conta e o erro passageiro da API: não são falha do papel, nem da fatia. |
 | [`orquestrador/fatia_de_conflito.py`](#orquestradorfatiadeconflito) | 323 | A fatia de conflito: no modo autônomo, o rebase que deu conflito, ou deixou vermelho a suíte ou o aceite, vira trabalho do executor. |
 | [`orquestrador/foto_do_humano.py`](#orquestradorfotodohumano) | 237 | A foto do repositório do humano em volta de cada sessão de papel: a camada da trava que não lê o comando. |
@@ -57,6 +57,7 @@ O `graphow orquestrar`: o laço que planeja, executa, verifica e fecha um Goal s
 | [`orquestrador/leitura_do_shell.py`](#orquestradorleituradoshell) | 399 | A leitura de um comando Bash em comandos simples, para a trava do git decidir sobre cada um. |
 | [`orquestrador/leituras_do_git.py`](#orquestradorleiturasdogit) | 184 | Quais invocações do git a trava deixa o agente rodar: só as leituras, com as opções que não gravam nem rodam nada. |
 | [`orquestrador/livro_razao.py`](#orquestradorlivrorazao) | 350 | O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`. |
+| [`orquestrador/modelo_da_fatia.py`](#orquestradormodelodafatia) | 17 | O modelo da sessão do executor numa fatia: o da execução, o da correção e o que o plano sugeriu. |
 | [`orquestrador/modelo_do_goal.py`](#orquestradormodelodogoal) | 231 | Como o orquestrador guarda um Goal no livro-razão: ids, propriedades e a configuração do laço. |
 | [`orquestrador/modo_do_laco.py`](#orquestradormododolaco) | 31 | O modo que o laço usa num Goal novo, lido do grafo sem gravar nada, e a linha que o diz. |
 | [`orquestrador/nos_do_goal.py`](#orquestradornosdogoal) | 36 | Os nós que o laço grava sob o Goal, nas duas formas do livro-razão. |
@@ -663,7 +664,6 @@ O passo de uma fatia: a sessão do executor, a conferência do git e da suíte, 
 | `STATUS_PRONTO` | `str` | `'pronto'` |
 | `STATUS_DUVIDA` | `str` | `'duvida'` |
 | `STATUS_TESTE_ERRADO` | `str` | `'teste_errado'` |
-| `MODELO_DA_CORRECAO` | `str` | `'opus'` |
 
 ### `Tentativa`
 
@@ -1338,6 +1338,18 @@ O livro-razão do Goal, gravado pelo orquestrador com o papel `orquestrador`.
 - `fora_do_commit(declarados: Iterable[str], do_commit: Sequence[str]) -> str` — O que foi declarado e o commit não traz, como trecho da observação do Artifact; vazio quando ele traz tudo.
 - `juntar_observacoes() -> str` — As observações que não estão vazias, numa frase só.
 - `operacoes_do_projeto(view: GrafoView, projeto: ProjetoDoRepositorio) -> list[ItemPatch]` — O que o lote do primeiro Goal escreve do Projeto: criá-lo com a raiz, ou gravar a raiz no ambiente do hook que ainda não a diz.
+
+## `orquestrador/modelo_da_fatia.py`
+
+O modelo da sessão do executor numa fatia: o da execução, o da correção e o que o plano sugeriu.
+
+| Constante | Tipo | Valor |
+| :--- | :--- | :--- |
+| `MODELO_DA_CORRECAO` | `str` | `'opus'` |
+
+### Funções do módulo
+
+- `modelo_da_fatia(contexto: ContextoDoGoal, fatia: FatiaRegistrada) -> str` — O modelo do executor: o configurado, ou o que o plano sugeriu quando a configuração pede; a correção, sempre Opus.
 
 ## `orquestrador/modelo_do_goal.py`
 

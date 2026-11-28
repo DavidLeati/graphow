@@ -68,6 +68,7 @@ from graphow.orquestrador.git_do_goal import (
 )
 from graphow.orquestrador.historico_da_correcao import tentativas_anteriores
 from graphow.orquestrador.leitura_do_goal import EstadoDoGoal, FatiaRegistrada
+from graphow.orquestrador.modelo_da_fatia import modelo_da_fatia
 from graphow.orquestrador.livro_razao import propriedade
 from graphow.orquestrador.rebase_no_clone import fora_da_referencia, mudados_desde
 from graphow.orquestrador.revisao_da_fatia import PedidoDeRevisao, RejeicaoDaRevisao, de_risco, revisar_fatia
@@ -80,8 +81,6 @@ from graphow.orquestrador.suite_sem_rastro import sem_o_que_a_suite_escreve
 STATUS_PRONTO: str = "pronto"
 STATUS_DUVIDA: str = "duvida"
 STATUS_TESTE_ERRADO: str = "teste_errado"
-# A correção de um bloqueante é o trabalho que já falhou uma vez: roda no modelo mais forte.
-MODELO_DA_CORRECAO: str = "opus"
 
 
 @dataclass(frozen=True)
@@ -116,7 +115,7 @@ def executar_fatia(contexto: ContextoDoGoal, estado: EstadoDoGoal, fatia: FatiaR
             papel=PAPEL_EXECUTOR, id_goal=contexto.id_goal, pasta=contexto.area, fatia=fatia.id, tentativa=numero,
             briefing=briefing_do_executor(estado, fatia, _contexto_da_fatia(contexto, estado, numero, fatia=fatia)),
             conferir=lambda dados: SaidaDoExecutor.de_json(dados).conferir(),
-            modelo=_modelo(contexto, fatia), orcamento_restante_usd=contexto.restante(), referencia_do_selo=tentativa.referencia,
+            modelo=modelo_da_fatia(contexto, fatia), orcamento_restante_usd=contexto.restante(), referencia_do_selo=tentativa.referencia,
             esquema=ESQUEMA_DA_EXECUCAO_AUTONOMA if contexto.configuracao.modo == m.MODO_AUTONOMO else None,
         )
     )
@@ -367,14 +366,6 @@ def _contexto_da_fatia(contexto: ContextoDoGoal, estado: EstadoDoGoal, numero: i
     diff = git.resumo_do_diff("HEAD~1", "HEAD") if entregues else ""
     return ContextoDaFatia(tentativa=numero, entregues=tuple(f"- {linha}" for linha in entregues), diff_da_anterior=diff,
                            correcoes_anteriores=tentativas_anteriores(git, estado, fatia))
-
-
-def _modelo(contexto: ContextoDoGoal, fatia: FatiaRegistrada) -> str:
-    """O modelo do executor: o configurado, ou o que o plano sugeriu quando a configuração pede; a correção, sempre Opus."""
-    if fatia.texto(m.CAMPO_CORRIGE):
-        return MODELO_DA_CORRECAO
-    configurado = contexto.sessoes.modelo_do_papel(PAPEL_EXECUTOR)
-    return fatia.texto(m.CAMPO_MODELO) or "opus" if configurado == "sugerido" else configurado
 
 
 def _mensagem(contexto: ContextoDoGoal, fatia: FatiaRegistrada, saida: SaidaDoExecutor) -> str:
