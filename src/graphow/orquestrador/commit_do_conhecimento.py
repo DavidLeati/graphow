@@ -8,9 +8,12 @@ sozinho na branch do Goal, com o trailer `Graphow-Conhecimento`. Depois da
 integração não dá para commitar: a área já saiu, e o commit ficaria fora da
 base.
 
-O commit só sai quando o conteúdo mudou, e vem sempre por último na branch. Ele
-não muda o commit do código (orquestrador/fora_do_codigo.py), e por isso a
-verificação final segue valendo. A base que andou ganha o rebase, e antes dele os
+O commit só sai quando o conteúdo mudou. O arquivo só é regravado quando o texto
+difere do gravado com a quebra de linha do checkout desfeita (`ler_arquivo`): com
+`core.autocrlf=true` ele vem em CRLF, e regravá-lo com LF faria o `status` listar
+uma mudança que o commit recusa. Ele vem sempre por último na branch e não muda o
+commit do código (orquestrador/fora_do_codigo.py), e por isso a verificação final
+segue valendo. A base que andou ganha o rebase, e antes dele os
 commits do arquivo saem do topo (`tirar_da_ponta`, todos os empilhados): o rebase
 leva só os commits do Goal, e o arquivo é gerado de novo sobre a base nova. O arquivo nunca vai à
 fatia de conflito, que é de um modelo.
@@ -72,7 +75,8 @@ def commitar_o_conhecimento(contexto: ContextoDoGoal) -> bool:
         return False
     if not conhecimento.entradas and ler_arquivo(contexto.area) is None:
         return False
-    gravar_arquivo(contexto.area, conhecimento.texto)
+    if ler_arquivo(contexto.area) != conhecimento.texto:
+        gravar_arquivo(contexto.area, conhecimento.texto)
     if not contexto.git.mudancas(CAMINHO_DO_ARQUIVO):
         return False
     corpo = f"O arquivo e a projecao dos aprendizados vigentes do Projeto, com os que o Goal {contexto.id_goal} promove."
